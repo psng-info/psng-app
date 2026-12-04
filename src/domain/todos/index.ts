@@ -6,3 +6,6 @@ export * from './view';
 export * from './mood';
 export * from './related';
 export * from './write';
+export * from './links';
+export * from './belongs';
+export * from './bpsa';

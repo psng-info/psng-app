@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { useTodosData } from '@/data/repos/todos';
 import { formatDate, startOfDay } from '@/domain/dates';
+import { koordinationHolders } from '@/domain/people';
 import { parseTodos } from '@/domain/todos';
+import { useTeam } from '@/features/access/CurrentUser';
 
 /** Heute als lokale Mitternacht. Ändert sich nur, wenn der Tag wechselt. */
 export function useToday(): Date {
@@ -14,6 +16,11 @@ export function useToday(): Date {
 export function useTodos() {
   const query = useTodosData();
   const today = useToday();
-  const todos = useMemo(() => parseTodos(query.data, today), [query.data, today]);
+  const team = useTeam();
+  const koordination = useMemo(() => koordinationHolders(team), [team]);
+  const todos = useMemo(
+    () => parseTodos(query.data, today, { koordination }),
+    [query.data, today, koordination],
+  );
   return { ...query, todos, today };
 }
