@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { useAuth } from '@/auth/useAuth';
-import { findAccess, useAccessList } from '@/data/repos/access';
+import { findAccess, normEmail, useAccessList } from '@/data/repos/access';
 import { SheetsError } from '@/data/sheets/SheetsAdapter';
 import { Button } from '@/ui/shadcn/button';
 import { CurrentUserContext, type AccessInfo } from './CurrentUser';
@@ -15,7 +15,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
   const info = useMemo<AccessInfo | null>(() => {
     if (!signedIn || !access.data) return null;
     const entry = findAccess(access.data, email);
-    return entry ? { user: entry, team: access.data } : null;
+    return entry ? { user: { ...entry, email: normEmail(email) }, team: access.data } : null;
   }, [signedIn, email, access.data]);
 
   if (!signedIn) return <LoginScreen />;

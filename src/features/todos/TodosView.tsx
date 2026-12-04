@@ -18,10 +18,12 @@ import {
   goalsOf,
   groupTodos,
   GROUP_KEYS,
+  linkTargets,
   personOptions,
   tilesFor,
   type ConflictFn,
   type GroupKey,
+  type LinkTarget,
   type NewTodoFields,
   type Todo,
   type SinceKey,
@@ -39,6 +41,7 @@ import {
 } from '@/ui/blocks';
 import { OFFLINE_HINT, useOnline } from '@/data/online';
 import { Button } from '@/ui/shadcn/button';
+import { useBpsaTodos } from '@/features/bpsa/useBpsaTodos';
 import { GoalsSection } from './GoalsSection';
 import { NewTodoSheet } from './NewTodoSheet';
 import { NoteSheet } from './NoteSheet';
@@ -70,6 +73,7 @@ function errorText(err: unknown): string {
  */
 export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: string }) {
   const { todos, today, isPending, error, refetch, isFetching, dataUpdatedAt, data } = useTodos();
+  const bpsa = useBpsaTodos();
   const online = useOnline();
   const team = useTeam();
   const isMember = useMemo(() => memberMatcher(team), [team]);
@@ -123,6 +127,11 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
   const period = useMemo(() => goalPeriod(todos, today), [todos, today]);
   const persons = useMemo(() => personOptions(todos), [todos]);
   const areas = useMemo(() => areaOptions(todos), [todos]);
+  // Verknüpfungen nur, wenn BPSA-Daten geladen sind (also nur für die Rolle bpsa).
+  const links = useMemo(
+    () => (bpsa.data ? linkTargets([...todos, ...bpsa.todos]) : new Map<string, LinkTarget[]>()),
+    [bpsa.data, bpsa.todos, todos],
+  );
   const shown = useMemo(
     () => filterTodos(todos, filters, today, { tiles, keepIds: pending }),
     [todos, filters, today, tiles, pending],
@@ -241,6 +250,12 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
               Angezeigt wird der zuletzt gespeicherte Stand.
             </ErrorBanner>
           )}
+          {bpsa.enabled && bpsa.isError && (
+            <p role="status" className="text-muted text-sm">
+              BPSA-Sheet nicht erreichbar. Verknüpfungen zu BPSA werden nicht angezeigt.
+            </p>
+          )}
+          <GoalsSection goals={goals} period={period} today={today} />
           <Section title="Lage">
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-7">
               {tiles.map((t) => (
@@ -255,7 +270,6 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
               ))}
             </div>
           </Section>
-          <GoalsSection goals={goals} period={period} today={today} />
 
           <Section title="Liste" count={`(${shown.length})`}>
             <div className="flex flex-col gap-4">
@@ -355,6 +369,8 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
                                 pending={pending.has(t.id)}
                                 highlight={focusId === t.id}
                                 isMember={isMember}
+                                showSource={bpsa.enabled}
+                                linked={links.get(t.id.toUpperCase()) ?? []}
                                 conflict={conflict && !t.isDone ? conflict(t) : null}
                                 onComplete={startComplete}
                                 onNote={setNoteFor}

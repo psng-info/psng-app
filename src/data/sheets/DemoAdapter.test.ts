@@ -32,7 +32,18 @@ describe('DemoAdapter', () => {
 
   it('liefert die Demo-Zugangsliste', async () => {
     const [access] = await new DemoAdapter(0).batchGet(SHEET_IDS.lectures, [RANGES.access]);
-    expect(access?.[1]).toEqual(['demo@example.org', 'Demo', 'kern, hr, admin']);
+    expect(access?.[1]).toEqual([
+      'demo@example.org',
+      'Demo',
+      'kern, hr, admin, koordination, bpsa',
+      'DM',
+    ]);
+  });
+
+  it('bedient das BPSA-Sheet', async () => {
+    const [bpsa] = await new DemoAdapter(0).batchGet(SHEET_IDS.bpsa, [RANGES.bpsa]);
+    expect(bpsa?.[0]).toContain('Verknüpft');
+    expect(bpsa?.length).toBeGreaterThan(5);
   });
 
   it('Schreiben ändert nur die Kopie im Speicher', async () => {

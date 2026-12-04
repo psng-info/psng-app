@@ -6,8 +6,19 @@ export const LEVELS = ['Schritt', 'Projekt', 'Ziel'] as const;
 export const MODES = ['selbst', 'koordinieren', 'entscheiden', 'delegieren'] as const;
 export const PRIOS = ['A', 'B', 'C'] as const;
 
+/** Aus welchem Sheet das To-do stammt. */
+export type TodoSource = 'psng' | 'bpsa';
+
 export interface Todo {
   id: string;
+  /** Sheet, aus dem die Zeile gelesen wurde. */
+  source: TodoSource;
+  /** Spalte „Owner“ (Kürzel, nur BPSA-Sheet), sonst leer. */
+  owner: string;
+  /** Spalte „Kontext“ (BPSA, PSNG, Beide; nur BPSA-Sheet), sonst leer. */
+  context: string;
+  /** Spalte „Verknüpft“: IDs verknüpfter To-dos (nur BPSA-Sheet), sonst leer. */
+  linked: string[];
   title: string;
   /** Status aus dem Sheet, leer = „offen“. */
   status: string;
@@ -23,7 +34,8 @@ export interface Todo {
   waitingFor: string;
   delegatedTo: string;
   nextStep: string;
-  source: string;
+  /** Spalte „Quelle“ (Freitext, z. B. „Wiki Q4“). */
+  quelle: string;
   link: string;
   /** Datumsfelder im Sheet-Format (Text). */
   created: string;
@@ -40,7 +52,7 @@ export interface Todo {
   waiting: boolean;
   /** Letzte Berührung: spätestes von Geändert, Erledigt, Erfasst. */
   touched: Date | null;
-  /** „Delegiert an“, sonst „Wartet auf“, sonst „Koordination“. */
+  /** „Delegiert an“, sonst „Wartet auf“, sonst die Rolleninhaber der Koordination (Fallback „Koordination“). BPSA: bevorzugt „Owner“. */
   owners: string[];
   /** Zeilennummer im Sheet (Kopfzeile = 1). */
   row: number;

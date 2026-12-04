@@ -4,6 +4,8 @@ export const SHEET_IDS = {
   todos: '1RconQa9454jAwtibcp2kcoZAnAh2dK1ZhHHMBG1oCJM',
   hr: '10PYamzuwl_9-cnoJOkbl0SO1sWvPrRWuhy8u0SaVS7Y',
   lectures: '12bBZKGjUA_ilIqYgz5racmCWZL_M7uBIjLLYsDlwfeI',
+  /** BPSA-Sheet: nur lesen, nur für die Rolle bpsa sichtbar (ADR 0006). */
+  bpsa: '1avCLBCcHPuVjUGJbWeNXFikxHw9cHQzM6aQhsij8ueE',
 } as const;
 
 /** Tab-Namen, so wie sie im Sheet stehen (ohne Quoting). */
@@ -30,8 +32,10 @@ export const RANGES = {
     reports: "'Talk-Berichte'!A1:T400",
     speakerForm: "'Speaker-Formular'!A1:AD400",
   },
-  access: 'Zugang!A1:C200',
+  access: 'Zugang!A1:D200',
   todos: "'To-dos'!A1:R1000",
+  /** Spalten trotzdem über die Kopfzeile finden: Owner, Kontext, Verknüpft stehen hinten. */
+  bpsa: "'To-dos'!A1:U1000",
   hr: {
     kandidaten: 'Kandidaten!A1:AA1000',
     abbrueche: 'Abbrüche!A1:AC1000',
@@ -44,9 +48,16 @@ const MINUTE = 60_000;
 export const REFETCH = {
   talks: 15 * MINUTE,
   todos: 5 * MINUTE,
+  bpsa: 5 * MINUTE,
   hr: 10 * MINUTE,
 } as const;
-export const STALE_MS = { talks: MINUTE, todos: MINUTE, hr: MINUTE, access: 10 * MINUTE } as const;
+export const STALE_MS = {
+  talks: MINUTE,
+  todos: MINUTE,
+  bpsa: MINUTE,
+  hr: MINUTE,
+  access: 10 * MINUTE,
+} as const;
 
 export const GOOGLE_CLIENT_ID: string = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
 

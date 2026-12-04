@@ -5,6 +5,7 @@ import { AuthContext, type AuthState } from '@/auth/useAuth';
 import { AdapterProvider } from '@/data/AdapterContext';
 import { DemoAdapter } from '@/data/sheets/DemoAdapter';
 import { SheetsError } from '@/data/sheets/SheetsAdapter';
+import { makePerson } from '@/domain/people';
 import { CurrentUserContext } from '@/features/access/CurrentUser';
 import { TodosView } from './TodosView';
 
@@ -21,12 +22,13 @@ const auth: AuthState = {
 
 function setup(param?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const user = { email: 'demo@example.org', name: 'Demo', roles: new Set(['kern' as const]) };
+  const person = makePerson({ name: 'Demo', emails: ['demo@example.org'], roles: ['kern'] });
+  const user = { ...person, email: 'demo@example.org' };
   render(
     <QueryClientProvider client={client}>
       <AuthContext.Provider value={auth}>
         <AdapterProvider>
-          <CurrentUserContext.Provider value={{ user, team: [{ ...user }] }}>
+          <CurrentUserContext.Provider value={{ user, team: [person] }}>
             <TodosView {...(param ? { param } : {})} />
           </CurrentUserContext.Provider>
         </AdapterProvider>

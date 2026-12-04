@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ownersOf, parseTodos, splitPeople } from './parse';
-import { TODAY, todoValues, todos } from './test-helpers';
+import { TODAY, TODO_HEADER, todoValues, todos } from './test-helpers';
 
 describe('splitPeople / ownersOf', () => {
   it('trennt an Komma und „und“, entfernt Klammern und Dubletten', () => {
@@ -11,6 +11,7 @@ describe('splitPeople / ownersOf', () => {
     expect(ownersOf('Polina', 'Stela')).toEqual(['Polina']);
     expect(ownersOf('', 'Stela')).toEqual(['Stela']);
     expect(ownersOf('', '')).toEqual(['Koordination']);
+    expect(ownersOf('', '', [])).toEqual(['Koordination']);
   });
 });
 
@@ -72,5 +73,59 @@ describe('parseTodos', () => {
     expect(t[0]?.touched).toEqual(new Date(2026, 10, 20));
     expect(t[1]?.touched).toEqual(new Date(2026, 10, 1));
     expect(t[2]?.touched).toBeNull();
+  });
+});
+
+describe('Koordination als Rolle', () => {
+  it('ownersOf: ohne Delegierte und ohne Wartet auf die Rolleninhaber', () => {
+    expect(ownersOf('', '', ['Ben', 'Cem'])).toEqual(['Ben', 'Cem']);
+    expect(ownersOf('Meta', '', ['Ben'])).toEqual(['Meta']);
+    expect(ownersOf('', 'Stela', ['Ben'])).toEqual(['Stela']);
+  });
+  it('parseTodos reicht die Rolleninhaber durch', () => {
+    const t = parseTodos(
+      todoValues([{ ID: 'T01' }, { ID: 'T02', 'Delegiert an': 'Meta' }]),
+      TODAY,
+      {
+        koordination: ['Ben'],
+      },
+    );
+    expect(t.map((x) => x.owners)).toEqual([['Ben'], ['Meta']]);
+  });
+});
+
+describe('optionale Spalten Owner, Kontext, Verknüpft', () => {
+  it('PSNG-Sheet ohne die Spalten: leer, source psng', () => {
+    const t = todos([{}])[0]!;
+    expect(t).toMatchObject({ source: 'psng', owner: '', context: '', linked: [] });
+  });
+  it('liest die Spalten über den Kopfzeilen-Namen, auch in anderer Reihenfolge', () => {
+    const t = parseTodos(
+      [
+        ['Verknüpft', 'ID', 'Kontext', 'To-do', 'Owner'],
+        ['t52, B07 ; T61', 'B01', 'Beide', 'Etwas', 'AB, CD'],
+      ],
+      TODAY,
+      { source: 'bpsa' },
+    )[0]!;
+    expect(t).toMatchObject({
+      source: 'bpsa',
+      context: 'Beide',
+      owner: 'AB, CD',
+      linked: ['T52', 'B07', 'T61'],
+      owners: ['AB', 'CD'],
+    });
+  });
+  it('gekürzte Zeilen (API schneidet leere Endzellen ab): Felder leer', () => {
+    const t = parseTodos(
+      [
+        [...TODO_HEADER, 'Owner', 'Kontext', 'Verknüpft'],
+        ['B01', 'Kurz'],
+      ],
+      TODAY,
+      { source: 'bpsa' },
+    )[0]!;
+    expect(t).toMatchObject({ owner: '', context: '', linked: [], status: 'offen' });
+    expect(t.owners).toEqual(['Koordination']);
   });
 });

@@ -1,47 +1,50 @@
 import { useQuery } from '@tanstack/react-query';
+import { findPerson, makePerson, normEmail, ROLES, type Person, type Role } from '@/domain/people';
 import { col, rowsOf, type Values } from '@/domain/rows';
+import { norm } from '@/domain/text';
 import { RANGES, SHEET_IDS, STALE_MS } from '../config';
 import { useSheets } from '../AdapterContext';
 import { SheetsError } from '../sheets/SheetsAdapter';
 import { requireColumns } from '../sheets/table';
 
-export type Role = 'kern' | 'hr' | 'admin';
-const ROLES: readonly Role[] = ['kern', 'hr', 'admin'];
-
-export interface AccessEntry {
-  email: string;
-  name: string;
-  roles: Set<Role>;
-}
-
-export const normEmail = (e: string): string => e.trim().toLowerCase();
+export type { Role };
+export type AccessEntry = Person;
+export { normEmail, findPerson as findAccess };
 
 /**
- * Tab Zugang: E-Mail, Name, Rollen (kommagetrennt). Unbekannte Rollen werden ignoriert.
- * Wer auf der Liste steht, aber keine gültige Rolle hat, bekommt `kern` (die Liste selbst ist die Freigabe).
+ * Tab Zugang: E-Mail, Name, Rollen (kommagetrennt), optional Kürzel (Spalte über die Kopfzeile gefunden).
+ * Zeilen mit gleichem Namen sind eine Person: E-Mails gesammelt, Rollen vereinigt.
+ * Unbekannte Rollen werden ignoriert. Wer auf der Liste steht, aber keine gültige Rolle hat, bekommt `kern`
+ * (die Liste selbst ist die Freigabe).
  */
-export function parseAccess(values: Values): AccessEntry[] {
+export function parseAccess(values: Values): Person[] {
   requireColumns(values, ['E-Mail', 'Name', 'Rollen'], 'Zugang');
-  const out: AccessEntry[] = [];
+  interface Draft {
+    name: string;
+    kuerzel: string;
+    emails: string[];
+    roles: Set<Role>;
+  }
+  const byName = new Map<string, Draft>();
   for (const row of rowsOf(values)) {
     const email = normEmail(col(row, 'E-Mail'));
     if (!email.includes('@')) continue;
-    const roles = new Set<Role>();
+    const name = col(row, 'Name') || email.split('@')[0] || email;
+    const key = norm(name);
+    const draft = byName.get(key) ?? { name, kuerzel: '', emails: [], roles: new Set<Role>() };
+    byName.set(key, draft);
+    draft.emails.push(email);
+    draft.kuerzel ||= (row['Kürzel'] ?? '').trim();
     for (const part of col(row, 'Rollen')
       .toLowerCase()
       .split(/[\s,;]+/)) {
       const role = ROLES.find((r) => r === part);
-      if (role) roles.add(role);
+      if (role) draft.roles.add(role);
     }
-    if (roles.size === 0) roles.add('kern');
-    out.push({ email, name: col(row, 'Name') || email.split('@')[0] || email, roles });
   }
-  return out;
-}
-
-export function findAccess(list: AccessEntry[], email: string): AccessEntry | undefined {
-  const wanted = normEmail(email);
-  return list.find((e) => e.email === wanted);
+  return [...byName.values()].map((d) =>
+    makePerson({ ...d, roles: d.roles.size ? d.roles : ['kern'] }),
+  );
 }
 
 /** Zugangsliste aus dem Lecture-Sheet. Erst laden, wenn angemeldet. */

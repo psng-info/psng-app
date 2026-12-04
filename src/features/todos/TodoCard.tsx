@@ -1,12 +1,13 @@
 import { Check, CircleAlert, ExternalLink, LoaderCircle, NotebookPen } from 'lucide-react';
 import { formatShort } from '@/domain/dates';
-import type { ConflictInfo, GroupKey, Todo } from '@/domain/todos';
+import type { ConflictInfo, GroupKey, LinkTarget, Todo } from '@/domain/todos';
 import { OwnerChip, Pill, type Tone } from '@/ui/blocks';
 import { OFFLINE_HINT, useOnline } from '@/data/online';
 import { Button } from '@/ui/shadcn/button';
 import { Checkbox } from '@/ui/shadcn/checkbox';
 import { cn } from '@/ui/lib/utils';
 import { dueLabel, isSafeLink } from './format';
+import { LinkBadges } from './LinkBadges';
 
 const statusTone = (status: string): Tone =>
   status === 'erledigt' ? 'ok' : status === 'wartet' ? 'warn' : 'neutral';
@@ -30,6 +31,9 @@ export function TodoCard({
   conflict,
   onComplete,
   onNote,
+  readOnly = false,
+  showSource = false,
+  linked = [],
 }: {
   todo: Todo;
   today: Date;
@@ -39,8 +43,14 @@ export function TodoCard({
   highlight?: boolean;
   isMember: (owner: string) => boolean;
   conflict?: ConflictInfo | null;
-  onComplete: (t: Todo) => void;
-  onNote: (t: Todo) => void;
+  onComplete?: (t: Todo) => void;
+  onNote?: (t: Todo) => void;
+  /** Ohne Abhaken und Notiz (BPSA-Sheet: nur lesen). */
+  readOnly?: boolean;
+  /** Pille PSNG oder BPSA zeigen. */
+  showSource?: boolean;
+  /** Verknüpfte To-dos (aufgelöst), als Badges „↔ ID“. */
+  linked?: LinkTarget[];
 }) {
   const online = useOnline();
   const completed = t.status === 'erledigt' || pending;
@@ -60,17 +70,19 @@ export function TodoCard({
       )}
     >
       <div className="flex items-start gap-1">
-        <span className="flex size-11 shrink-0 items-center justify-center">
-          <Checkbox
-            checked={completed}
-            disabled={t.isDone || pending || !online}
-            title={online ? undefined : OFFLINE_HINT}
-            onCheckedChange={() => onComplete(t)}
-            aria-label={`Als erledigt markieren: ${t.title}`}
-            className="relative after:absolute after:-inset-3 after:content-['']"
-          />
-        </span>
-        <div className="min-w-0 flex-1 pt-2.5">
+        {!readOnly && onComplete && (
+          <span className="flex size-11 shrink-0 items-center justify-center">
+            <Checkbox
+              checked={completed}
+              disabled={t.isDone || pending || !online}
+              title={online ? undefined : OFFLINE_HINT}
+              onCheckedChange={() => onComplete(t)}
+              aria-label={`Als erledigt markieren: ${t.title}`}
+              className="relative after:absolute after:-inset-3 after:content-['']"
+            />
+          </span>
+        )}
+        <div className={cn('min-w-0 flex-1 pt-2.5', readOnly && 'pl-1')}>
           <p className="flex flex-wrap items-baseline gap-x-2">
             <span className="text-muted font-mono text-xs">{t.id}</span>
             <span className={cn('font-medium break-words', completed && 'line-through')}>
@@ -78,7 +90,7 @@ export function TodoCard({
             </span>
           </p>
         </div>
-        {!t.isDone && (
+        {!readOnly && onNote && !t.isDone && (
           <Button
             variant="ghost"
             size="icon"
@@ -107,6 +119,13 @@ export function TodoCard({
         {group !== 'Ebene' && t.level && <Pill>{t.level}</Pill>}
         {group !== 'Modus' && t.mode && <Pill>{t.mode}</Pill>}
         {t.area && <Pill>{t.area}</Pill>}
+        {showSource && (
+          <Pill tone="accent">
+            <span className="sr-only">Quelle: </span>
+            {t.source === 'bpsa' ? 'BPSA' : 'PSNG'}
+          </Pill>
+        )}
+        {t.context && <Pill>Kontext {t.context}</Pill>}
         {conflict && (
           <span title={conflict.reason}>
             <Pill tone="crit">{conflict.label}</Pill>
@@ -124,8 +143,9 @@ export function TodoCard({
         )}
       </div>
 
-      {(t.waitingFor || showBei || t.nextStep || t.note) && (
+      {(t.owner || t.waitingFor || showBei || t.nextStep || t.note) && (
         <dl className="mt-3 space-y-1 pl-1">
+          {t.owner && <Row term="Owner">{t.owner}</Row>}
           {t.waitingFor && <Row term="Wartet auf">{t.waitingFor}</Row>}
           {showBei && (
             <Row term="Bei">
@@ -137,8 +157,10 @@ export function TodoCard({
         </dl>
       )}
 
+      <LinkBadges targets={linked} />
+
       <p className="text-muted mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 pl-1 font-mono text-xs">
-        {t.source && <span>{t.source}</span>}
+        {t.quelle && <span>{t.quelle}</span>}
         {isSafeLink(t.link) && (
           <a
             href={t.link}

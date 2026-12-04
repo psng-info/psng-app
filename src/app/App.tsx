@@ -6,17 +6,19 @@ import type { ConflictFn } from '@/domain/todos';
 import { AccessGate } from '@/features/access/AccessGate';
 import { useHasRole } from '@/features/access/CurrentUser';
 import { UserMenu } from '@/features/access/UserMenu';
+import { BpsaView } from '@/features/bpsa';
 import { HrView } from '@/features/hr';
 import { TalksView } from '@/features/talks';
 import { TodosView } from '@/features/todos';
 import { cn } from '@/ui/lib/utils';
-import { navigate, useHashRoute, type View } from './router';
+import { navigate, useHashRoute, type Route, type View } from './router';
 import { useTheme, type Theme } from './theme';
 
-const TABS: { view: View; label: string; hrOnly?: boolean }[] = [
+const TABS: { view: View; label: string; hrOnly?: boolean; bpsaOnly?: boolean }[] = [
   { view: 'talks', label: 'Talks' },
   { view: 'todos', label: 'To-dos' },
   { view: 'kandidaten', label: 'Kandidat:innen', hrOnly: true },
+  { view: 'bpsa', label: 'BPSA', bpsaOnly: true },
 ];
 
 const THEME_NEXT: Record<Theme, Theme> = { system: 'light', light: 'dark', dark: 'system' };
@@ -37,7 +39,10 @@ export function App() {
 
 function Shell() {
   const isHr = useHasRole('hr');
-  const route = useHashRoute();
+  const isBpsa = useHasRole('bpsa');
+  // Ohne Rolle bpsa gibt es #/bpsa nicht: wie jede unbekannte Route führt es zu den Talks.
+  const hashRoute = useHashRoute();
+  const route: Route = hashRoute.view === 'bpsa' && !isBpsa ? { view: 'talks' } : hashRoute;
   const { theme, setTheme } = useTheme();
   const ThemeIcon = THEME_ICON[theme];
 
@@ -56,7 +61,7 @@ function Shell() {
           <h1 className="font-display text-lg font-semibold">PSNG Orga</h1>
 
           <nav aria-label="Hauptnavigation" className="ml-6 hidden gap-1 md:flex">
-            <TabLinks active={route.view} isHr={isHr} />
+            <TabLinks active={route.view} isHr={isHr} isBpsa={isBpsa} />
           </nav>
 
           <button
@@ -76,7 +81,7 @@ function Shell() {
         aria-label="Hauptnavigation mobil"
         className="glass border-line fixed inset-x-0 bottom-0 z-40 flex border-t pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        <TabLinks active={route.view} isHr={isHr} mobile />
+        <TabLinks active={route.view} isHr={isHr} isBpsa={isBpsa} mobile />
       </nav>
 
       <main id="inhalt" tabIndex={-1} className="mx-auto max-w-[1180px] px-4 py-6 outline-none">
@@ -84,6 +89,7 @@ function Shell() {
         {route.view === 'todos' &&
           (isHr ? <TodosWithHr param={route.param} /> : <TodosView param={route.param} />)}
         {route.view === 'kandidaten' && (isHr ? <HrView /> : <NoHrAccess />)}
+        {route.view === 'bpsa' && <BpsaView />}
       </main>
     </div>
   );
@@ -126,15 +132,17 @@ function NoHrAccess() {
 function TabLinks({
   active,
   isHr,
+  isBpsa,
   mobile = false,
 }: {
   active: View;
   isHr: boolean;
+  isBpsa: boolean;
   mobile?: boolean;
 }) {
   return (
     <>
-      {TABS.filter((t) => isHr || !t.hrOnly).map((tab) => (
+      {TABS.filter((t) => (isHr || !t.hrOnly) && (isBpsa || !t.bpsaOnly)).map((tab) => (
         <a
           key={tab.view}
           href={`#/${tab.view}`}

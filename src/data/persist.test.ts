@@ -24,6 +24,14 @@ describe('Lesecache: was gespeichert wird', () => {
     expect(keys.sort()).toEqual(['access', 'talks', 'todos']);
   });
 
+  it('speichert die BPSA-To-dos wie die To-dos (beim Abmelden wird alles gelöscht)', () => {
+    const qc = clientWith([{ key: ['bpsa-todos'] }]);
+    const keys = dehydrate(qc, { shouldDehydrateQuery: shouldPersist }).queries.map(
+      (q) => q.queryKey[0],
+    );
+    expect(keys).toEqual(['bpsa-todos']);
+  });
+
   it('speichert HR-Daten nie', () => {
     const qc = clientWith([{ key: HR_QUERY_KEY, meta: HR_META }, { key: ['todos'] }]);
     const keys = dehydrate(qc, { shouldDehydrateQuery: shouldPersist }).queries.map(

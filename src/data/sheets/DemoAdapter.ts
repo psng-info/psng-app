@@ -13,6 +13,9 @@ interface TalksFixture {
 interface TodosFixture {
   todos: Values;
 }
+interface BpsaFixture {
+  bpsa: Values;
+}
 interface HrFixture {
   kandidaten: Values;
   abbrueche: Values;
@@ -23,8 +26,8 @@ interface HrFixture {
 export const DEMO_EMAIL = 'demo@example.org';
 
 const DEMO_ACCESS: Values = [
-  ['E-Mail', 'Name', 'Rollen'],
-  [DEMO_EMAIL, 'Demo', 'kern, hr, admin'],
+  ['E-Mail', 'Name', 'Rollen', 'Kürzel'],
+  [DEMO_EMAIL, 'Demo', 'kern, hr, admin, koordination, bpsa', 'DM'],
 ];
 
 /** Fixtures werden nur im Demo-Build mitgeliefert: bei `VITE_DATA=sheets` fällt dieser Zweig weg. */
@@ -32,13 +35,15 @@ async function loadFixtures(): Promise<Map<string, Values>> {
   if (import.meta.env.VITE_DATA === 'sheets') {
     throw new SheetsError('unknown', 'Demo-Daten sind in diesem Build nicht enthalten.');
   }
-  const [talks, todos, hr] = await Promise.all([
+  const [talks, todos, bpsa, hr] = await Promise.all([
     import('../../../tests/fixtures/talks.json'),
     import('../../../tests/fixtures/todos.json'),
+    import('../../../tests/fixtures/bpsa.json'),
     import('../../../tests/fixtures/hr.json'),
   ]);
   const t: TalksFixture = talks.default;
   const d: TodosFixture = todos.default;
+  const b: BpsaFixture = bpsa.default;
   const h: HrFixture = hr.default;
   const key = (id: string, tab: string) => `${id}|${tab}`;
   return new Map<string, Values>([
@@ -49,6 +54,7 @@ async function loadFixtures(): Promise<Map<string, Values>> {
     [key(SHEET_IDS.lectures, TABS.speakerForm), t.speakerForm],
     [key(SHEET_IDS.lectures, TABS.access), DEMO_ACCESS],
     [key(SHEET_IDS.todos, TABS.todos), d.todos],
+    [key(SHEET_IDS.bpsa, TABS.todos), b.bpsa],
     [key(SHEET_IDS.hr, TABS.kandidaten), h.kandidaten],
     [key(SHEET_IDS.hr, TABS.abbrueche), h.abbrueche],
     [key(SHEET_IDS.hr, TABS.formular), h.formular],

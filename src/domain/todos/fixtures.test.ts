@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { makePerson } from '@/domain/people';
+import bpsaFixture from '../../../tests/fixtures/bpsa.json';
 import fixture from '../../../tests/fixtures/todos.json';
+import { belongsTo } from './belongs';
+import { linkTargets } from './links';
 import { goalPeriod, goalsOf } from './goals';
 import { todosMood } from './mood';
 import { parseTodos } from './parse';
@@ -58,5 +62,35 @@ describe('Fixture todos.json (heute 26.11.2026)', () => {
   it('Mood und nächste ID', () => {
     expect(todosMood(t, TODAY).score).toBe(62);
     expect(nextTodoId(fixture.todos)).toBe('T118');
+  });
+});
+
+describe('Fixture bpsa.json (heute 26.11.2026)', () => {
+  const b = parseTodos(bpsaFixture.bpsa, TODAY, { source: 'bpsa' });
+  const all = [...t, ...b];
+
+  it('liest 6 BPSA-To-dos mit IDs B01 ff.', () => {
+    expect(b.map((x) => x.id)).toEqual(['B01', 'B02', 'B03', 'B04', 'B05', 'B06']);
+    expect(b.every((x) => x.source === 'bpsa')).toBe(true);
+  });
+
+  it('Verknüpfungen: eine gefundene T-ID, eine fehlende, Rückrichtung', () => {
+    const targets = linkTargets(all);
+    expect(targets.get('B01')?.[0]).toEqual({
+      id: 'T52',
+      found: true,
+      title: 'Beispiel-To-do T52 (Partnerships)',
+      status: 'läuft',
+    });
+    expect(targets.get('B01')?.map((x) => x.id)).toEqual(['T52', 'B03']); // B03 verweist zurück
+    expect(targets.get('B02')).toEqual([{ id: 'T999', found: false }]);
+    expect(targets.get('T52')?.map((x) => x.id)).toEqual(['B01']);
+    expect(targets.get('T61')?.map((x) => x.id)).toEqual(['B03']);
+  });
+
+  it('Kontext-Werte und Owner des Demo-Nutzers', () => {
+    expect(new Set(b.map((x) => x.context))).toEqual(new Set(['Beide', 'BPSA', 'PSNG']));
+    const demo = makePerson({ name: 'Demo', kuerzel: 'DM' });
+    expect(b.filter((x) => belongsTo(x, demo)).map((x) => x.id)).toEqual(['B01', 'B02', 'B03']);
   });
 });

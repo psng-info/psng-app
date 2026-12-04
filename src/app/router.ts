@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-export type View = 'talks' | 'todos' | 'kandidaten';
+export type View = 'talks' | 'todos' | 'kandidaten' | 'bpsa';
 export interface Route {
   view: View;
   param?: string;
@@ -18,6 +18,7 @@ export function parseHash(hash: string): Route {
     }
   }
   if (first === 'kandidaten') return { view: 'kandidaten' };
+  if (first === 'bpsa') return { view: 'bpsa' };
   if (first === 'talks' && second) {
     try {
       return { view: 'talks', param: decodeURIComponent(second) };

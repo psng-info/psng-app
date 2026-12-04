@@ -10,6 +10,7 @@ Diese Dateien sind **synthetisch und anonymisiert**. Sie enthalten keine echten 
 ## Dateien
 - `talks.json`: `lectures`, `speakers`, `steps`, `reports`, `speakerForm`
 - `todos.json`: `todos`
+- `bpsa.json`: `bpsa` (BPSA-Sheet: PSNG-Spalten plus Owner, Kontext, Verknüpft; B01 verweist auf T52 aus `todos.json`, B02 auf eine nicht vorhandene ID; Owner-Kürzel `DM` gehört dem Demo-Nutzer)
 - `hr.json`: `kandidaten`, `abbrueche`, `formular`, `notizen`
 
 Format: rohe 2D-String-Arrays wie von der Sheets-API (Zeile 1 = Kopfzeile).

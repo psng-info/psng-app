@@ -15,6 +15,9 @@ describe('parseHash', () => {
     expect(parseHash('#/todos')).toEqual({ view: 'todos' });
     expect(parseHash('#/kandidaten')).toEqual({ view: 'kandidaten' });
   });
+  it('erkennt bpsa', () => {
+    expect(parseHash('#/bpsa')).toEqual({ view: 'bpsa' });
+  });
   it('liest die To-do-ID aus #/todos/<id>', () => {
     expect(parseHash('#/todos/T07')).toEqual({ view: 'todos', param: 'T07' });
     expect(parseHash('#/todos/')).toEqual({ view: 'todos' });
