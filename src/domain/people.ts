@@ -42,9 +42,16 @@ export function findPerson(people: Person[], email: string): Person | undefined 
   return people.find((p) => p.emails.includes(wanted));
 }
 
-/** Namen aller Personen mit Rolle `koordination`. Ersetzt den Platzhalter „Koordination“ als Owner. */
+/**
+ * Vornamen aller Personen mit Rolle `koordination`. Ersetzt den Platzhalter „Koordination“ als Owner.
+ * Vorname statt vollem Namen, weil „Delegiert an“ Vornamen enthält: so erscheint niemand doppelt im Person-Filter.
+ */
 export function koordinationHolders(people: Person[]): string[] {
-  return [...new Set(people.filter((p) => p.roles.has('koordination')).map((p) => p.name))];
+  return [
+    ...new Set(
+      people.filter((p) => p.roles.has('koordination')).map((p) => p.aliases[0] ?? p.name),
+    ),
+  ];
 }
 
 /** Gleicher Name, unabhängig von Schreibweise (Groß-/Kleinschreibung, Akzente, Leerraum). */

@@ -31,3 +31,14 @@ describe('findPerson / koordinationHolders', () => {
     expect(koordinationHolders(people.slice(0, 1))).toEqual([]);
   });
 });
+
+describe('koordinationHolders mit vollem Namen', () => {
+  it('liefert den Vornamen, wie er in „Delegiert an“ steht', () => {
+    const p = makePerson({
+      name: 'Lennert van de Kreeke',
+      kuerzel: 'LVDK',
+      roles: ['koordination'],
+    });
+    expect(koordinationHolders([p])).toEqual(['Lennert']);
+  });
+});

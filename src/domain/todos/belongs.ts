@@ -30,7 +30,8 @@ export function belongsTo(
   if (kuerzel && tokensOf(todo.owner).some((t) => t.toLowerCase() === kuerzel)) return true;
 
   const holder =
-    person.roles.has('koordination') || koordinationHolders.some((h) => sameName(h, person.name));
+    person.roles.has('koordination') ||
+    koordinationHolders.some((h) => [person.name, ...person.aliases].some((n) => sameName(h, n)));
   if (
     holder &&
     todo.source === 'psng' &&
