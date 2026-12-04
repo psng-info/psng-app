@@ -7,7 +7,7 @@ import { cn } from '@/ui/lib/utils';
 /** „TT.MM.JJJJ HH:MM“ für den Offline-Hinweis. */
 function standLong(updatedAt: number): string {
   const d = new Date(updatedAt);
-  return `${d.toLocaleDateString('de-DE')} ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`;
+  return `${d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })} ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`;
 }
 
 /** „HH:MM“ des letzten Abrufs, leer ohne Abruf. */
