@@ -85,9 +85,17 @@ Bereich `'To-dos'!A1:R1000`, Refetch 5 Minuten. Spalten: ID, To-do, Status, Eben
 Bereiche: `Kandidaten!A1:AA1000`, `Abbrüche!A1:AC1000`, `'Formularantworten 1'!A1:U500`, `Notizen!A1:E2000`. Stufen, Checkliste (10 Schritte), Fortschritt, Flags, Widerspruch zu To-dos, Mood wie Referenz-Modul `H` (Zeilen 799–1053). Schreiben nur in Kandidaten (Zeile per `norm(Vorname Nachname)`), nie für Abbrüche oder „Nur Formular“. Erlaubte Pipeline-Status beim Schreiben: Neu eingegangen, Warte auf Termin, 1:1 geführt, Probeaufgabe läuft, Review, Core, Helper, Pause, Abgesagt. Kontaktdaten nur nach Klick, nie in Listen, nie in Suche-Treffern angezeigt, nie offline gespeichert.
 
 ## Zugang
-Tab `Zugang` im Lecture-Sheet: E-Mail, Name, Rollen (kommagetrennt: kern, hr, admin). Vergleich der Login-E-Mail klein geschrieben. Namen dieser Liste sind die Teamnamen (Owner-Auswahl, Avatare/Initialen).
+Tab `Zugang` im Lecture-Sheet: E-Mail, Name, Rollen (kommagetrennt: kern, hr, admin, koordination, bpsa), optional Kürzel (Spalte über die Kopfzeile; Fallback: Name in Großbuchstaben). Mehrere Zeilen mit gleichem Namen sind eine Person (E-Mails gesammelt, Rollen vereinigt). Vergleich der Login-E-Mail klein geschrieben und getrimmt. Alias einer Person ist der Vorname. Namen dieser Liste sind die Teamnamen (Owner-Auswahl, Avatare/Initialen).
 
-## Offene Fragen
+## BPSA-Tab (nur lesen, ADR 0006)
+Nur für die Rolle `bpsa`. Sheet `1avCLBCcHPuVjUGJbWeNXFikxHw9cHQzM6aQhsij8ueE`, Bereich `'To-dos'!A1:U1000`, Refetch 5 Minuten, IDs `B01` ff. Spalten wie PSNG-To-dos plus `Owner` (Kürzel, kommagetrennt), `Kontext` (BPSA, PSNG, Beide), `Verknüpft` (kommagetrennte IDs, auch T-IDs). Fehlende Spalten oder gekürzte Zeilen sind leer. Ansicht `#/bpsa`: gleiche Karte wie bei den To-dos, aber ohne Abhaken, Notiz und Anlegen. Filter: Status (Standard offen und läuft), Prio, Kontext, Bereich, Suche. Link „Im Sheet bearbeiten“. Fehler (403, 404, Netz) zeigen „BPSA-Sheet nicht erreichbar“, PSNG läuft weiter. „Neu laden“ lädt BPSA und PSNG neu.
+
+**Verknüpfungen:** Badge „↔ T52“ pro ID in beiden Tabs (im PSNG-Tab nur, wenn BPSA-Daten geladen sind). Klick zeigt Titel und Status, unbekannte IDs sind grau („ID nicht gefunden“). Gepflegt wird nur `Verknüpft` im BPSA-Sheet, die Rückrichtung erzeugt die App.
+
+**Koordination als Rolle:** Wo kein Owner steht (Delegiert an und Wartet auf leer), zählen die Namen aller Personen mit Rolle `koordination`, ohne Rolleninhaber der Platzhalter „Koordination“.
+
+**Zuordnung `belongsTo(todo, person, koordinationHolders)`** (für „Meine To-dos“): (a) `Owner` enthält das Kürzel, (b) `Owner` leer, Quelle PSNG, Modus selbst, koordinieren oder entscheiden und Person bei der Koordination, (c) `Delegiert an` enthält den Vornamen als ganzes Wort.
+
 1. Mood-Meter im UI zeigen? (im Dashboard war es eine „Spielerei“; die Berechnung existiert in der Domain)
 2. Tab `Konfiguration` (Schritte, Rollen): Spalten mit Lennert abstimmen, bevor er angelegt wird.
 3. Talk-ID-Migration (Spalte `ID`, L001 ff.): eigene Aufgabe, Apps Script betroffen.

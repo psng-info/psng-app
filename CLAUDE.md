@@ -16,6 +16,7 @@ Lies diese Datei vor jeder Aufgabe. Wenn etwas unklar ist oder einer Anforderung
 | Koordination To-dos | `1RconQa9454jAwtibcp2kcoZAnAh2dK1ZhHHMBG1oCJM` | To-dos (IDs T01 ff.) |
 | HR-Sheet | `10PYamzuwl_9-cnoJOkbl0SO1sWvPrRWuhy8u0SaVS7Y` | Kandidaten, Abbrüche, Notizen, Members, Formularantworten 1 |
 | PSNG Lectures & Speaker | `12bBZKGjUA_ilIqYgz5racmCWZL_M7uBIjLLYsDlwfeI` | Lectures, Speaker, Talk-Schritte, Talk-Berichte, Speaker-Formular, Info, Zugang |
+| BPSA To-dos (nur lesen, nur Rolle `bpsa`) | `1avCLBCcHPuVjUGJbWeNXFikxHw9cHQzM6aQhsij8ueE` | To-dos (IDs B01 ff., zusätzlich Owner, Kontext, Verknüpft) |
 
 Regeln:
 - Lesen per `spreadsheets.values.batchGet`, alle Bereiche einer Ansicht in einem Aufruf (Google erlaubt ca. 60 Lesezugriffe pro Minute und Nutzer).
@@ -40,11 +41,11 @@ Regeln:
   - `src/app/`: App-Rahmen, Router, Provider.
 - **Server-State:** TanStack Query (Cache, Refetch, optimistische Updates mit Rollback). Kein Redux.
 - **Konfiguration statt Code:** Ablauf-Schritte und Standardrollen der Talks stehen als Standardwerte in `src/domain/talks/steps.ts` und sollen später über einen Tab `Konfiguration` im Lecture-Sheet überschreibbar sein. Teamnamen kommen aus dem Tab `Zugang` (das HR-Sheet ist nur für die Rolle `hr` freigegeben).
-- **Routing:** Hash-Routen `#/todos`, `#/kandidaten`, `#/talks`, `#/talks/<key>` (eigener kleiner Hook, keine Router-Bibliothek).
+- **Routing:** Hash-Routen `#/todos`, `#/kandidaten`, `#/talks`, `#/talks/<key>`, `#/bpsa` (nur Rolle `bpsa`, sonst wie eine unbekannte Route) (eigener kleiner Hook, keine Router-Bibliothek).
 
 ## Zugang und Rollen
 - Nur das Kernteam. Erlaubte Google-Konten stehen im Tab `Zugang` im Lecture-Sheet (E-Mail, Name, Rollen). Wer nicht drauf steht, sieht nach dem Login nur einen Hinweis.
-- Rollen: `kern` (To-dos, Talks), `hr` (zusätzlich Kandidat:innen), `admin` (Zugang verwalten, KI-Limits).
+- Rollen: `kern` (To-dos, Talks), `hr` (zusätzlich Kandidat:innen), `admin` (Zugang verwalten, KI-Limits), `koordination` (Owner der To-dos ohne Person, statt Platzhalter „Koordination“), `bpsa` (Tab BPSA, nur lesen, ADR 0006). Mehrere Zeilen mit gleichem Namen im Tab `Zugang` sind eine Person, die Spalte `Kürzel` ist optional.
 - Die Liste regelt nur, was die App zeigt. Echter Schutz bleibt die Freigabe der Sheets in Google Drive: das HR-Sheet nur für Leute mit Rolle `hr` freigeben.
 
 ## Funktionsumfang v1

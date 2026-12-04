@@ -10,7 +10,7 @@ const KEY = 'query-client';
 export const CACHE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 
 /** Schlüssel-Anfänge, die offline gespeichert werden dürfen. HR ist bewusst nicht dabei (CLAUDE.md). */
-export const PERSISTED_KEYS: readonly string[] = ['talks', 'todos', 'access'];
+export const PERSISTED_KEYS: readonly string[] = ['talks', 'todos', 'bpsa-todos', 'access'];
 
 /** Cache-Buster: bei neuer App-Version wird der alte Cache verworfen. */
 export const APP_VERSION: string = import.meta.env.VITE_APP_VERSION ?? 'dev';
