@@ -102,3 +102,6 @@ Nur für die Rolle `bpsa`. Sheet `1avCLBCcHPuVjUGJbWeNXFikxHw9cHQzM6aQhsij8ueE`,
 4. Avatare: Initialen statt Fotos (öffentliches Repo). Fotos nur, wenn das Team zustimmt.
 5. Produktions-Domain (Vorschlag `app.psng.info`).
 6. „Owner fehlt“ beim YouTube-Schritt (Schnitt/Upload) erscheint bei fast jedem Talk, weil dieser Schritt keinen Standard-Owner hat. Soll es einen geben (z. B. Medien-Team) oder soll der Hinweis bei diesem Schritt entfallen?
+
+## Meine To-dos (Startseite, nur lesen, ADR 0006)
+Route `#/meine`, erster Tab, Fallback für unbekannte Routen. Auswahl: `belongsTo(todo, person, koordinationHolders)` über PSNG und (mit Rolle `bpsa`) BPSA. Status: Standard offen und läuft, Schalter „auch geparkt“. Gruppen nach Deadline (`TT.MM.JJJJ`, ungültig = ohne): Überfällig (vor heute), Diese Woche (heute bis Sonntag), Später, Ohne Deadline; leere Gruppen fehlen. Sortierung: Prio A, B, C, ohne Prio, dann Deadline, dann ID. Ist eine BPSA-Zeile mit einer ausgewählten PSNG-Zeile verknüpft (beide Richtungen), steht sie eingerückt darunter und nicht noch einmal separat. PSNG-Karten verlinken auf `#/todos/<ID>` zum Abhaken. „Ansicht als“ (nur echte Rolle `admin`) wählt eine andere Person für diese Ansicht, nichts wird gespeichert; BPSA-Zeilen nur, wenn echte Anmeldung und betrachtete Person Rolle `bpsa` haben. Logik: `src/domain/todos/mine.ts`.

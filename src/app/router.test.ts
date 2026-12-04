@@ -7,9 +7,15 @@ afterEach(() => {
 });
 
 describe('parseHash', () => {
-  it('nimmt talks als Standard', () => {
-    expect(parseHash('')).toEqual({ view: 'talks' });
-    expect(parseHash('#/unbekannt')).toEqual({ view: 'talks' });
+  it('nimmt meine als Standard und Fallback', () => {
+    expect(parseHash('')).toEqual({ view: 'meine' });
+    expect(parseHash('#/')).toEqual({ view: 'meine' });
+    expect(parseHash('#/unbekannt')).toEqual({ view: 'meine' });
+    expect(parseHash('#/meine')).toEqual({ view: 'meine' });
+  });
+  it('erkennt talks ohne und mit Schlüssel', () => {
+    expect(parseHash('#/talks')).toEqual({ view: 'talks' });
+    expect(parseHash('#/talks/')).toEqual({ view: 'talks' });
   });
   it('erkennt todos und kandidaten', () => {
     expect(parseHash('#/todos')).toEqual({ view: 'todos' });
@@ -37,7 +43,7 @@ describe('parseHash', () => {
 describe('useHashRoute', () => {
   it('folgt navigate()', () => {
     const { result } = renderHook(() => useHashRoute());
-    expect(result.current.view).toBe('talks');
+    expect(result.current.view).toBe('meine');
     act(() => {
       navigate('talks', 'a b');
       window.dispatchEvent(new HashChangeEvent('hashchange'));

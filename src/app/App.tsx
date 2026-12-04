@@ -7,6 +7,7 @@ import { AccessGate } from '@/features/access/AccessGate';
 import { useHasRole } from '@/features/access/CurrentUser';
 import { UserMenu } from '@/features/access/UserMenu';
 import { BpsaView } from '@/features/bpsa';
+import { MeineView } from '@/features/meine';
 import { HrView } from '@/features/hr';
 import { TalksView } from '@/features/talks';
 import { TodosView } from '@/features/todos';
@@ -15,6 +16,7 @@ import { navigate, useHashRoute, type Route, type View } from './router';
 import { useTheme, type Theme } from './theme';
 
 const TABS: { view: View; label: string; hrOnly?: boolean; bpsaOnly?: boolean }[] = [
+  { view: 'meine', label: 'Meine' },
   { view: 'talks', label: 'Talks' },
   { view: 'todos', label: 'To-dos' },
   { view: 'kandidaten', label: 'Kandidat:innen', hrOnly: true },
@@ -40,9 +42,9 @@ export function App() {
 function Shell() {
   const isHr = useHasRole('hr');
   const isBpsa = useHasRole('bpsa');
-  // Ohne Rolle bpsa gibt es #/bpsa nicht: wie jede unbekannte Route führt es zu den Talks.
+  // Ohne Rolle bpsa gibt es #/bpsa nicht: wie jede unbekannte Route führt es zur Startseite „Meine“.
   const hashRoute = useHashRoute();
-  const route: Route = hashRoute.view === 'bpsa' && !isBpsa ? { view: 'talks' } : hashRoute;
+  const route: Route = hashRoute.view === 'bpsa' && !isBpsa ? { view: 'meine' } : hashRoute;
   const { theme, setTheme } = useTheme();
   const ThemeIcon = THEME_ICON[theme];
 
@@ -85,6 +87,7 @@ function Shell() {
       </nav>
 
       <main id="inhalt" tabIndex={-1} className="mx-auto max-w-[1180px] px-4 py-6 outline-none">
+        {route.view === 'meine' && <MeineView />}
         {route.view === 'talks' && <TalksView param={route.param} />}
         {route.view === 'todos' &&
           (isHr ? <TodosWithHr param={route.param} /> : <TodosView param={route.param} />)}

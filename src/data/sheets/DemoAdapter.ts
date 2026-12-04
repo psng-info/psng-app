@@ -28,6 +28,7 @@ export const DEMO_EMAIL = 'demo@example.org';
 const DEMO_ACCESS: Values = [
   ['E-Mail', 'Name', 'Rollen', 'Kürzel'],
   [DEMO_EMAIL, 'Demo', 'kern, hr, admin, koordination, bpsa', 'DM'],
+  ['meta@example.org', 'Meta Beispiel', 'kern', 'MT'],
 ];
 
 /** Fixtures werden nur im Demo-Build mitgeliefert: bei `VITE_DATA=sheets` fällt dieser Zweig weg. */
