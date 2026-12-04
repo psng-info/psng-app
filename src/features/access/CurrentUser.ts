@@ -1,16 +1,15 @@
 import { createContext, useContext } from 'react';
-import type { AccessEntry, Role } from '@/data/repos/access';
+import type { Person, Role } from '@/domain/people';
 
-export interface CurrentUser {
+/** Die angemeldete Person samt der E-Mail, mit der sie sich angemeldet hat. */
+export interface CurrentUser extends Person {
   email: string;
-  name: string;
-  roles: Set<Role>;
 }
 
 export interface AccessInfo {
   user: CurrentUser;
   /** Alle Personen der Zugangsliste (Teamnamen für Owner-Auswahl). */
-  team: AccessEntry[];
+  team: Person[];
 }
 
 export const CurrentUserContext = createContext<AccessInfo | null>(null);
@@ -27,7 +26,7 @@ export function useCurrentUser(): CurrentUser {
 }
 
 /** Teamliste aus dem Tab Zugang. */
-export function useTeam(): AccessEntry[] {
+export function useTeam(): Person[] {
   return useAccessInfo().team;
 }
 
