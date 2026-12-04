@@ -41,7 +41,7 @@ Regeln:
   - `src/app/`: App-Rahmen, Router, Provider.
 - **Server-State:** TanStack Query (Cache, Refetch, optimistische Updates mit Rollback). Kein Redux.
 - **Konfiguration statt Code:** Ablauf-Schritte und Standardrollen der Talks stehen als Standardwerte in `src/domain/talks/steps.ts` und sollen später über einen Tab `Konfiguration` im Lecture-Sheet überschreibbar sein. Teamnamen kommen aus dem Tab `Zugang` (das HR-Sheet ist nur für die Rolle `hr` freigegeben).
-- **Routing:** Hash-Routen `#/todos`, `#/kandidaten`, `#/talks`, `#/talks/<key>`, `#/bpsa` (nur Rolle `bpsa`, sonst wie eine unbekannte Route) (eigener kleiner Hook, keine Router-Bibliothek).
+- **Routing:** Hash-Routen `#/meine` (Startseite und Fallback für unbekannte Routen), `#/todos`, `#/kandidaten`, `#/talks`, `#/talks/<key>`, `#/bpsa` (nur Rolle `bpsa`, sonst wie eine unbekannte Route) (eigener kleiner Hook, keine Router-Bibliothek).
 
 ## Zugang und Rollen
 - Nur das Kernteam. Erlaubte Google-Konten stehen im Tab `Zugang` im Lecture-Sheet (E-Mail, Name, Rollen). Wer nicht drauf steht, sieht nach dem Login nur einen Hinweis.
@@ -49,10 +49,11 @@ Regeln:
 - Die Liste regelt nur, was die App zeigt. Echter Schutz bleibt die Freigabe der Sheets in Google Drive: das HR-Sheet nur für Leute mit Rolle `hr` freigeben.
 
 ## Funktionsumfang v1
-1. **To-dos:** Lage-Kacheln, Ziele mit Fortschritt, Liste mit Filtern (Modus, Person, Bereich, Bearbeitet), abhaken, Notiz, neues To-do. Neue To-dos bekommen ID, Quelle und Erfasst-Datum.
-2. **Kandidat:innen:** Pipeline, Handlungsbedarf, Personenkarten mit Checkliste. Kontaktdaten nur auf Klick, nie in Listen.
-3. **Talks:** nächster Talk, Handlungsbedarf, Talks als aufklappbare Karten mit Ablauf in 19 Schritten (Owner, Fälligkeit, Log), Eckdaten, Speaker, Nachbereitung, verknüpfte To-dos, Zahlen, Speaker-Pool.
-4. **KI (v2, nach v1):** „Mit Claude verarbeiten“: Notizen rein, Vorschlag für Sheet-Änderungen raus, Vorschau, erst nach Klick schreiben. Als Vercel Function (`api/claude.ts`), API-Schlüssel nur als Umgebungsvariable bei Vercel. Die Function prüft das Google-Token (nur Leute aus `Zugang`), begrenzt Anfragen pro Person und Tag, schickt keine Kontaktdaten. Standardmodell Haiku, Sonnet nur für schwierige Fälle. Ausgabenlimit in der Claude Console.
+1. **Meine To-dos (Startseite, nur lesen):** alle To-dos der angemeldeten Person (`belongsTo`), gruppiert nach Deadline (Überfällig, Diese Woche, Später, Ohne Deadline), Standard offen und läuft, Schalter „auch geparkt“. BPSA-Zeilen nur mit Rolle `bpsa`, als Kind unter der verknüpften PSNG-Zeile. Abhaken über Link nach `#/todos/<ID>`. „Ansicht als“ nur für `admin`: ändert nur die Auswahl dieser Ansicht, Rechte und BPSA-Abfrage folgen der echten Anmeldung.
+2. **To-dos:** Lage-Kacheln, Ziele mit Fortschritt, Liste mit Filtern (Modus, Person, Bereich, Bearbeitet), abhaken, Notiz, neues To-do. Neue To-dos bekommen ID, Quelle und Erfasst-Datum.
+3. **Kandidat:innen:** Pipeline, Handlungsbedarf, Personenkarten mit Checkliste. Kontaktdaten nur auf Klick, nie in Listen.
+4. **Talks:** nächster Talk, Handlungsbedarf, Talks als aufklappbare Karten mit Ablauf in 19 Schritten (Owner, Fälligkeit, Log), Eckdaten, Speaker, Nachbereitung, verknüpfte To-dos, Zahlen, Speaker-Pool.
+5. **KI (v2, nach v1):** „Mit Claude verarbeiten“: Notizen rein, Vorschlag für Sheet-Änderungen raus, Vorschau, erst nach Klick schreiben. Als Vercel Function (`api/claude.ts`), API-Schlüssel nur als Umgebungsvariable bei Vercel. Die Function prüft das Google-Token (nur Leute aus `Zugang`), begrenzt Anfragen pro Person und Tag, schickt keine Kontaktdaten. Standardmodell Haiku, Sonnet nur für schwierige Fälle. Ausgabenlimit in der Claude Console.
 
 ## Design
 - **Richtung:** ruhig, wissenschaftlich, seriös. Kein Counterculture- oder Esoterik-Look. Marke PSNG: Rosé/Pink (`#c94a6e`, `#dc776b`). Schriften selbst gehostet (fontsource): Space Grotesk (Überschriften), Atkinson Hyperlegible (Text), IBM Plex Mono (Zahlen, IDs).

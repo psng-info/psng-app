@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react';
 
-export type View = 'talks' | 'todos' | 'kandidaten' | 'bpsa';
+export type View = 'meine' | 'talks' | 'todos' | 'kandidaten' | 'bpsa';
 export interface Route {
   view: View;
   param?: string;
 }
 
-/** Wandelt einen Hash wie `#/talks/abc` oder `#/todos/T07` in eine Route um. Unbekanntes führt zu `talks`. */
+/** Wandelt einen Hash wie `#/talks/abc` oder `#/todos/T07` in eine Route um. Unbekanntes führt zu `meine` (Startseite). */
 export function parseHash(hash: string): Route {
   const [, first, second] = hash.replace(/^#/, '').split('/');
   if (first === 'todos') {
@@ -19,14 +19,15 @@ export function parseHash(hash: string): Route {
   }
   if (first === 'kandidaten') return { view: 'kandidaten' };
   if (first === 'bpsa') return { view: 'bpsa' };
-  if (first === 'talks' && second) {
+  if (first === 'talks') {
+    if (!second) return { view: 'talks' };
     try {
       return { view: 'talks', param: decodeURIComponent(second) };
     } catch {
       return { view: 'talks' };
     }
   }
-  return { view: 'talks' };
+  return { view: 'meine' };
 }
 
 export function navigate(view: View, param?: string): void {

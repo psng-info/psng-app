@@ -16,10 +16,11 @@ Das BPSA-Team führt seine To-dos in einem eigenen Sheet. Einige Personen im Ker
 - **Fehler bleiben isoliert.** Eigene Abfrage `bpsa-todos`. Ist das Sheet nicht erreichbar (403, 404, Netz), läuft PSNG weiter, die App zeigt „BPSA-Sheet nicht erreichbar“ ohne Zellinhalte.
 - **Koordination ist eine Rolle, keine Person.** Wo früher der Platzhalter „Koordination“ als Owner stand, stehen jetzt die Namen aller Personen mit Rolle `koordination` (Fallback „Koordination“, wenn niemand sie hat). Mehrere Zeilen im Tab `Zugang` mit gleichem Namen sind eine Person. Der neue Tab-Wert `Kürzel` ist optional, Fallback ist der Name in Großbuchstaben.
 - **Verknüpfungen** pflegt nur das BPSA-Sheet (`Verknüpft`). Die App ergänzt die Rückrichtung (z. B. T52 zeigt B01). Unbekannte IDs erscheinen grau mit „ID nicht gefunden“.
+- **Meine To-dos** (Startseite `#/meine`) führen PSNG und BPSA nach `belongsTo` zusammen, ohne Zeilen zu verschmelzen: eine mit einer PSNG-Zeile verknüpfte BPSA-Zeile steht als Kind darunter, beide bleiben eigene Karten. BPSA erscheint nur, wenn die echte Anmeldung Rolle `bpsa` hat. Die Admin-Funktion „Ansicht als“ ändert nur die Auswahl der Ansicht (lokaler Zustand), nie Rechte oder Abfragen; eine Person ohne Rolle `bpsa` sieht dort keine BPSA-Zeilen.
 - **Lesecache:** `bpsa-todos` wird wie To-dos offline gespeichert und beim Abmelden mit allem anderen gelöscht.
 
 ## Folgen
 
 - Jede Freigabe des BPSA-Sheets ist eine Zugriffsentscheidung und gehört in die Personalwechsel-Checkliste (Runbook).
-- `belongsTo` (Zuordnung eines To-dos zu einer Person) liegt in der Domain bereit und wird für „Meine To-dos“ genutzt.
+- `belongsTo` (Zuordnung eines To-dos zu einer Person) liegt in der Domain und wird von „Meine To-dos“ genutzt.
 - Schreiben ins BPSA-Sheet wäre eine eigene Entscheidung mit eigener ADR.

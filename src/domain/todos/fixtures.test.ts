@@ -83,7 +83,7 @@ describe('Fixture bpsa.json (heute 26.11.2026)', () => {
       status: 'läuft',
     });
     expect(targets.get('B01')?.map((x) => x.id)).toEqual(['T52', 'B03']); // B03 verweist zurück
-    expect(targets.get('B02')).toEqual([{ id: 'T999', found: false }]);
+    expect(targets.get('B02')?.map((x) => x.id)).toEqual(['T999', 'T116']);
     expect(targets.get('T52')?.map((x) => x.id)).toEqual(['B01']);
     expect(targets.get('T61')?.map((x) => x.id)).toEqual(['B03']);
   });
