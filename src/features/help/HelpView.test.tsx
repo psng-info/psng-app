@@ -1,8 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { DOCS, FORMS, SHEETS, formEditUrl, formFillUrl, sheetUrl } from '@/app/sources';
+import { DOCS, FORMS, INTERN, SHEETS, formEditUrl, formFillUrl, sheetUrl } from '@/app/sources';
 import { makePerson, type Role } from '@/domain/people';
 import { CurrentUserContext } from '@/features/access/CurrentUser';
+import { INITIAL_INVITE } from '@/domain/feedback';
+import { FeedbackContext } from '@/features/feedback/useFeedback';
 import { HelpView } from './HelpView';
 import { IntroContext } from './useIntro';
 
@@ -20,7 +22,16 @@ function setup(roles: Role[]) {
           openIntro: () => undefined,
         }}
       >
-        <HelpView />
+        <FeedbackContext.Provider
+          value={{
+            openFeedback: () => undefined,
+            invite: INITIAL_INVITE,
+            inviteLater: () => undefined,
+            inviteNever: () => undefined,
+          }}
+        >
+          <HelpView />
+        </FeedbackContext.Provider>
       </IntroContext.Provider>
     </CurrentUserContext.Provider>,
   );
@@ -71,6 +82,47 @@ describe('HelpView', () => {
     expect(screen.getAllByRole('link', { name: 'Ausfüllen (neuer Tab)' })).toHaveLength(
       FORMS.length,
     );
+  });
+});
+
+describe('PSNG intern', () => {
+  it('ist ein dritter Hauptbereich mit Einleitung und drei Unterpunkten', () => {
+    setup(['kern']);
+    expect(screen.getByRole('heading', { level: 2, name: 'PSNG intern' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Wie das PSNG intern aufgebaut ist und wo was liegt. Die zentrale Quelle bleibt das Wiki.',
+      ),
+    ).toBeInTheDocument();
+    for (const t of ['Wissen und Beschlüsse', 'Ablagen im Drive', 'Prozesse (SOPs)']) {
+      expect(screen.getByRole('heading', { level: 3, name: t })).toBeInTheDocument();
+    }
+    expect(screen.getByText('Weitere SOPs stehen im Wiki unter SOPs.')).toBeInTheDocument();
+  });
+
+  it('zeigt den HR-Ordner nur mit Rolle hr', () => {
+    setup(['kern']);
+    expect(screen.queryByRole('link', { name: 'HR (neuer Tab)' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Lecture Series (neuer Tab)' })).toBeInTheDocument();
+  });
+
+  it('zeigt den HR-Ordner mit Rolle hr', () => {
+    setup(['kern', 'hr']);
+    expect(screen.getByRole('link', { name: 'HR (neuer Tab)' })).toHaveAttribute(
+      'href',
+      'https://drive.google.com/drive/folders/1plp_1ZUZbn2diryBI-oQ4BGADbP0UrCF',
+    );
+  });
+
+  it('hat gültige, eindeutige Links', () => {
+    const hrefs = INTERN.flatMap((g) => g.links.map((l) => l.href));
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+    for (const h of hrefs) expect(h.startsWith('https://')).toBe(true);
+  });
+
+  it('hat oben den Knopf „Feedback geben“', () => {
+    setup(['kern']);
+    expect(screen.getByRole('button', { name: 'Feedback geben' })).toBeInTheDocument();
   });
 });
 

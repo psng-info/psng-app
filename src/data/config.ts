@@ -14,6 +14,7 @@ export const TABS = {
   speaker: 'Speaker',
   steps: 'Talk-Schritte',
   reports: 'Talk-Berichte',
+  feedback: 'Feedback',
   speakerForm: 'Speaker-Formular',
   access: 'Zugang',
   todos: 'To-dos',
@@ -33,6 +34,8 @@ export const RANGES = {
     speakerForm: "'Speaker-Formular'!A1:AD400",
   },
   access: 'Zugang!A1:D200',
+  /** Nur die Kopfzeile: Feedback wird angehängt, nie gelesen. */
+  feedback: 'Feedback!A1:Z1',
   /** Spalten trotzdem über die Kopfzeile finden: Owner, Kontext, Verknüpft stehen (sobald angelegt) hinten. */
   todos: "'To-dos'!A1:Z1000",
   /** Spalten trotzdem über die Kopfzeile finden: Owner, Kontext, Verknüpft stehen hinten. */

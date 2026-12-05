@@ -5,6 +5,7 @@ import type { ConflictFn } from '@/domain/todos';
 import { AccessGate } from '@/features/access/AccessGate';
 import { useHasRole } from '@/features/access/CurrentUser';
 import { BpsaView } from '@/features/bpsa';
+import { FeedbackBanner, FeedbackProvider } from '@/features/feedback';
 import { HelpView, IntroBanner, IntroProvider } from '@/features/help';
 import { HrView } from '@/features/hr';
 import { SettingsView } from '@/features/settings';
@@ -21,7 +22,9 @@ export function App() {
   return (
     <AccessGate>
       <IntroProvider>
-        <Shell />
+        <FeedbackProvider>
+          <Shell />
+        </FeedbackProvider>
       </IntroProvider>
     </AccessGate>
   );
@@ -63,6 +66,7 @@ function Shell() {
         className="mx-auto max-w-[1280px] px-4 py-6 outline-none lg:px-8 lg:py-8"
       >
         <IntroBanner />
+        <FeedbackBanner />
         {route.view === 'talks' && <TalksView param={route.param} />}
         {route.view === 'todos' && (
           <TodosRoute
