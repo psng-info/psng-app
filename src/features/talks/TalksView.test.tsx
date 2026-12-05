@@ -9,14 +9,14 @@ import { TalksView } from './TalksView';
 
 const TODAY = new Date(2026, 10, 26);
 
-function setup() {
+function setup(param?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <AuthProvider>
         <AdapterProvider>
           <AccessGate>
-            <TalksView today={TODAY} />
+            <TalksView today={TODAY} {...(param ? { param } : {})} />
           </AccessGate>
         </AdapterProvider>
       </AuthProvider>
@@ -25,40 +25,34 @@ function setup() {
 }
 
 describe('TalksView (Demo-Daten)', () => {
-  it('zeigt Hero, Kachel-Filter und klappt Karten auf', async () => {
+  it('zeigt den nächsten Talk, filtert über die Zahlenzeile und öffnet das Detail', async () => {
     setup();
 
-    const hero = await screen.findByRole('article', { name: 'Nächster Talk' });
-    expect(within(hero).getByText('in 4 Tagen')).toBeInTheDocument();
-    expect(within(hero).getByText(/Zwei Perspektiven/)).toBeInTheDocument();
+    const next = await screen.findByRole('region', { name: 'Nächster Talk' });
+    expect(within(next).getByText(/in 4 Tagen/)).toBeInTheDocument();
+    expect(within(next).getByText(/Zwei Perspektiven/)).toBeInTheDocument();
 
-    const heading = screen.getByRole('heading', { level: 3, name: /^Talks/ });
-    const list = heading.closest('section') as HTMLElement;
-    expect(heading).toHaveTextContent('(12)');
+    const list = screen.getByRole('region', { name: 'Talkliste' });
+    expect(within(list).getByText('12 Talks')).toBeInTheDocument();
 
-    const tile = screen.getByRole('button', { name: /Anstehend/ });
-    fireEvent.click(tile);
-    expect(tile).toHaveAttribute('aria-pressed', 'true');
-    expect(heading).toHaveTextContent('(4 von 12)');
-    expect(screen.getByRole('button', { name: /Filter entfernen: Kachel/ })).toBeInTheDocument();
+    const filter = screen.getByRole('button', { name: /anstehend/ });
+    fireEvent.click(filter);
+    expect(filter).toHaveAttribute('aria-pressed', 'true');
+    expect(within(list).getByText('4 von 12 Talks')).toBeInTheDocument();
+  });
 
-    // Der nächste Talk ist offen, ein weiterer lässt sich per Klick öffnen
-    const summaries = within(list).getAllByText(/Breathing and Body/);
-    const details = summaries[0]?.closest('details');
-    expect(details).not.toHaveAttribute('open');
-    fireEvent.click(summaries[0] as HTMLElement);
-    expect(details).toHaveAttribute('open');
-    expect(within(details as HTMLElement).getByText(/^Ablauf/)).toBeVisible();
-    expect(
-      within(details as HTMLElement).getByRole('button', { name: /Kontakt anzeigen/ }),
-    ).toBeInTheDocument();
-    expect(within(details as HTMLElement).queryByText(/@/)).not.toBeInTheDocument();
+  it('Route mit Schlüssel öffnet das Detail mit Ablauf, Kontakt nur auf Klick', async () => {
+    setup('03.12.2026 · Selina Marquardt');
+    const sheet = await screen.findByRole('dialog');
+    expect(within(sheet).getByText(/^Ablauf/)).toBeVisible();
+    expect(within(sheet).getByRole('button', { name: /Kontakt anzeigen/ })).toBeInTheDocument();
+    expect(within(sheet).queryByText(/@/)).not.toBeInTheDocument();
   });
 
   it('schreibt: Owner eines Schritts ändern und einen Schritt abhaken', async () => {
     const append = vi.spyOn(DemoAdapter.prototype, 'append');
-    setup();
-    await screen.findByRole('article', { name: 'Nächster Talk' });
+    setup('03.12.2026 · Selina Marquardt');
+    await screen.findByRole('dialog');
 
     const edit = await screen.findByRole('button', {
       name: /^Raum bzw\. Zoom organisiert bearbeiten/,
@@ -79,7 +73,9 @@ describe('TalksView (Demo-Daten)', () => {
       }),
     ).toBeInTheDocument();
 
-    const box = screen.getAllByRole('checkbox', { name: /^Als erledigt markieren:/ })[0];
+    const box = screen
+      .getAllByRole('checkbox', { name: /^Als erledigt markieren:/ })
+      .find((b) => !/Raum/.test(b.getAttribute('aria-label') ?? ''));
     if (!box) throw new Error('kein offener Schritt');
     fireEvent.click(box);
     await waitFor(() => expect(append).toHaveBeenCalledTimes(2));

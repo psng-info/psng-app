@@ -1,13 +1,13 @@
-import { useMemo } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { norm } from '@/domain/text';
-import { TALK_TILES } from '@/domain/talks/model';
 import { cell } from '@/domain/talks/steps';
 import type { Talk } from '@/domain/talks/types';
-import { EmptyState, FilterBar, Section, SubHeading, type FilterChip } from '@/ui/blocks';
+import { EmptyState, SearchBox, Section, ToolbarSelect } from '@/ui/blocks';
+import { useIsDesktop } from '@/ui/lib/useMediaQuery';
 import { Button } from '@/ui/shadcn/button';
 import {
   NO_FILTERS,
-  WHEN_LABEL,
   countBy,
   groupTalks,
   hasActiveFilter,
@@ -17,24 +17,29 @@ import {
   type TalkFilters,
   type When,
 } from './filters';
-import { TalkCard } from './TalkCard';
-import type { TalkCtx } from './TalkBody';
+import { TalkRow } from './TalkRow';
 
+/**
+ * Talks als Zeilenliste, gruppiert in Anstehend, Vergangen und Ohne Termin. Suche und Auswahlfelder
+ * stehen in einer Zeile (unter 1024 px hinter „Filter“). Die Zahlenzeile darüber setzt `filters.tile`.
+ */
 export function TalkList({
   talks,
   filters,
   onFilters,
-  isOpen,
-  onToggle,
-  ctx,
+  selectedKey,
+  today,
+  onOpen,
 }: {
   talks: Talk[];
   filters: TalkFilters;
   onFilters: (f: TalkFilters) => void;
-  isOpen: (key: string) => boolean;
-  onToggle: (key: string) => void;
-  ctx: TalkCtx;
+  selectedKey: string | undefined;
+  today: Date;
+  onOpen: (key: string) => void;
 }) {
+  const isDesktop = useIsDesktop();
+  const [open, setOpen] = useState(false);
   const set = (patch: Partial<TalkFilters>): void => onFilters({ ...filters, ...patch });
   const search = norm(filters.q);
   const shown = useMemo(
@@ -45,87 +50,109 @@ export function TalkList({
 
   const whenCounts = (v: Exclude<When, ''>): number => talks.filter((t) => whenOf(t) === v).length;
   const withCounts = (pick: (t: Talk) => string[]) =>
-    countBy(talks, pick).map(([value, count]) => ({ value, label: value, count }));
-  const tile = TALK_TILES.find((x) => x.k === filters.tile);
-
-  const chips: FilterChip[] = [];
-  const chip = (id: string, label: string, patch: Partial<TalkFilters>): void => {
-    chips.push({ id, label, onClear: () => set(patch) });
-  };
-  if (filters.q) chip('q', `Suche: „${filters.q}“`, { q: '' });
-  if (tile) chip('tile', `Kachel: ${tile.label}`, { tile: '' });
-  if (filters.when) chip('when', `Zeitraum: ${WHEN_LABEL[filters.when]}`, { when: '' });
-  if (filters.series) chip('series', `Reihe: ${filters.series}`, { series: '' });
-  if (filters.status) chip('status', `Status: ${filters.status}`, { status: '' });
-  if (filters.owner) chip('owner', `Owner: ${filters.owner}`, { owner: '' });
+    countBy(talks, pick).map(([value, count]) => ({ value, label: `${value} (${count})` }));
+  // Ohne Tile: der Schnellfilter steht in der Zahlenzeile, hier zählen nur Suche und Auswahlfelder.
+  const dirty = hasActiveFilter({ ...filters, tile: '' });
 
   const count =
-    shown.length === talks.length ? `(${talks.length})` : `(${shown.length} von ${talks.length})`;
+    shown.length === talks.length ? String(talks.length) : `${shown.length} von ${talks.length}`;
 
   const block = (title: string, list: Talk[]) =>
     list.length > 0 && (
-      <div key={title}>
-        <SubHeading>
-          {title} ({list.length})
-        </SubHeading>
-        <ul className="flex flex-col gap-3">
+      <Section key={title} title={title} count={String(list.length)}>
+        <ul className="border-line bg-surface overflow-hidden rounded-[10px] border">
           {list.map((t) => (
-            <li key={t.key + t.row}>
-              <TalkCard talk={t} open={isOpen(t.key)} onToggle={onToggle} ctx={ctx} />
-            </li>
+            <TalkRow
+              key={t.key + t.row}
+              talk={t}
+              today={today}
+              selected={selectedKey === t.key}
+              onOpen={onOpen}
+            />
           ))}
         </ul>
-      </div>
+      </Section>
     );
 
   return (
-    <Section id="talks-liste" title="Talks" count={count}>
-      <FilterBar
-        search={{
-          label: 'Suche',
-          placeholder: 'Titel, Speaker, Ort …',
-          value: filters.q,
-          onChange: (q) => set({ q }),
-        }}
-        selects={[
-          {
-            id: 'when',
-            label: 'Zeitraum',
-            value: filters.when,
-            onChange: (v) => set({ when: v as When }),
-            options: [
-              { value: '', label: 'alle' },
-              { value: 'up', label: 'anstehend', count: whenCounts('up') },
-              { value: 'past', label: 'vergangen', count: whenCounts('past') },
-              { value: 'nodate', label: 'ohne Termin', count: whenCounts('nodate') },
-            ],
-          },
-          {
-            id: 'series',
-            label: 'Reihe',
-            value: filters.series,
-            onChange: (series) => set({ series }),
-            options: [{ value: '', label: 'alle' }, ...withCounts((t) => [cell(t.raw, 'Reihe')])],
-          },
-          {
-            id: 'status',
-            label: 'Status',
-            value: filters.status,
-            onChange: (status) => set({ status }),
-            options: [{ value: '', label: 'alle' }, ...withCounts((t) => [t.status])],
-          },
-          {
-            id: 'owner',
-            label: 'Owner',
-            value: filters.owner,
-            onChange: (owner) => set({ owner }),
-            options: [{ value: '', label: 'alle' }, ...withCounts(ownersOf)],
-          },
-        ]}
-        chips={chips}
-        onClearAll={() => onFilters(NO_FILTERS)}
-      />
-      <div className="mt-4 flex flex-col gap-6" aria-live="polite">
+    <section id="talks-liste" aria-label="Talkliste" className="scroll-mt-20 space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-w-0 basis-full items-center gap-2 sm:max-w-xs sm:flex-1 sm:basis-auto">
+          <SearchBox
+            value={filters.q}
+            onChange={(q) => set({ q })}
+            placeholder="Titel, Speaker, Ort …"
+            label="Talks durchsuchen"
+          />
+          {!isDesktop && (
+            <Button
+              type="button"
+              variant="outline"
+              aria-expanded={open}
+              aria-controls="talk-filter"
+              onClick={() => setOpen((v) => !v)}
+            >
+              <SlidersHorizontal aria-hidden="true" />
+              Filter
+              {dirty && <span className="bg-accent size-2 rounded-full" aria-label="aktiv" />}
+            </Button>
+          )}
+        </div>
+        <p className="text-muted font-mono text-[13px]" aria-live="polite">
+          {count} {talks.length === 1 ? 'Talk' : 'Talks'}
+        </p>
+      </div>
+      {(isDesktop || open) && (
+        <div
+          id="talk-filter"
+          role="group"
+          aria-label="Filter"
+          className="flex flex-wrap items-center gap-x-3 gap-y-2"
+        >
+          <ToolbarSelect
+            label="Zeitraum"
+            value={filters.when}
+            onChange={(v) => set({ when: v as When })}
+            options={[
+              { value: '', label: 'Alle Zeiträume' },
+              { value: 'up', label: `Anstehend (${whenCounts('up')})` },
+              { value: 'past', label: `Vergangen (${whenCounts('past')})` },
+              { value: 'nodate', label: `Ohne Termin (${whenCounts('nodate')})` },
+            ]}
+          />
+          <ToolbarSelect
+            label="Reihe"
+            value={filters.series}
+            onChange={(series) => set({ series })}
+            options={[
+              { value: '', label: 'Alle Reihen' },
+              ...withCounts((t) => [cell(t.raw, 'Reihe')]),
+            ]}
+          />
+          <ToolbarSelect
+            label="Status"
+            value={filters.status}
+            onChange={(status) => set({ status })}
+            options={[{ value: '', label: 'Alle Status' }, ...withCounts((t) => [t.status])]}
+          />
+          <ToolbarSelect
+            label="Owner"
+            value={filters.owner}
+            onChange={(owner) => set({ owner })}
+            options={[{ value: '', label: 'Alle Owner' }, ...withCounts(ownersOf)]}
+          />
+          {hasActiveFilter(filters) && (
+            <button
+              type="button"
+              onClick={() => onFilters(NO_FILTERS)}
+              className="text-accent min-h-11 px-2 text-[15px] underline underline-offset-2 md:min-h-10"
+            >
+              Filter zurücksetzen
+            </button>
+          )}
+        </div>
+      )}
+      <div className="flex flex-col gap-6 pt-2">
         {shown.length === 0 ? (
           <EmptyState
             action={
@@ -148,6 +175,6 @@ export function TalkList({
           </>
         )}
       </div>
-    </Section>
+    </section>
   );
 }

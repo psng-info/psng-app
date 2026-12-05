@@ -1,38 +1,55 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('Talks: Kachel filtern, Karte öffnen, Ablauf sehen', async ({ page }) => {
+const KEY = encodeURIComponent('03.12.2026 · Selina Marquardt');
+
+// Die Demo-Daten gehen von heute = 26.11.2026 aus.
+async function fixToday(page: Page): Promise<void> {
+  await page.clock.setFixedTime(new Date(2026, 10, 26, 10, 0));
+}
+
+test('Talks: Zahlenzeile filtern, Zeile öffnen, Ablauf sehen', async ({ page }) => {
   await page.goto('/#/talks');
-  await expect(page.getByRole('article', { name: 'Nächster Talk' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Nächster Talk' })).toBeVisible();
 
-  const tile = page.getByRole('button', { name: /^\d+\s*Gehalten/ });
-  await tile.click();
-  await expect(tile).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: /Filter entfernen: Kachel/ })).toBeVisible();
+  const held = page.getByRole('group', { name: 'Talks filtern' }).getByRole('button', {
+    name: /^\d+\s*gehalten/,
+  });
+  await held.click();
+  await expect(held).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: 'Anstehend' })).toHaveCount(0);
 
-  const card = page.locator('details').first();
-  await card.locator('summary').click();
-  await expect(card).toHaveAttribute('open', '');
-  await expect(card.getByRole('heading', { name: /^Ablauf/ })).toBeVisible();
-  await expect(card.getByRole('button', { name: /Kontakt anzeigen/ })).toBeVisible();
+  await held.click();
+  const list = page.getByRole('region', { name: 'Talkliste' });
+  await list.getByRole('button', { name: /Breathing and Body/ }).click();
+  await expect(page).toHaveURL(/#\/talks\/.+/);
+  const detail = page.getByRole('complementary', { name: 'Detail' });
+  await expect(detail.getByRole('heading', { name: /^Ablauf/ })).toBeVisible();
+  await expect(detail.getByRole('button', { name: /Kontakt anzeigen/ })).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/#\/talks$/);
+  await expect(detail.getByText('Talk auswählen')).toBeVisible();
 });
 
-test('Talks: kein horizontaler Überlauf bei 375px, auch mit offener Karte', async ({ page }) => {
+test('Talks: kein horizontaler Überlauf bei 375px, auch mit offenem Detail', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/#/talks');
-  await expect(page.getByRole('article', { name: 'Nächster Talk' })).toBeVisible();
-  await page.locator('details summary').nth(1).click();
-  await expect(page.locator('details[open]').first()).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Nächster Talk' })).toBeVisible();
+  await page
+    .getByRole('region', { name: 'Talkliste' })
+    .getByRole('button', { name: /Breathing and Body/ })
+    .click();
+  await expect(page.getByRole('dialog')).toBeVisible();
   const overflow = await page.evaluate<number>(
     'document.documentElement.scrollWidth - window.innerWidth',
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test('Talks: Schritt-Owner ändern, Schritt abhaken, Verknüpfte To-dos (Demo)', async ({ page }) => {
-  // Die Demo-Daten gehen von heute = 26.11.2026 aus.
-  await page.clock.setFixedTime(new Date(2026, 10, 26, 10, 0));
-  await page.goto('/#/talks');
-  const card = page.locator('details[open]').first();
+test('Talks: Schritt-Owner ändern, Schritt abhaken, Eckdaten ändern (Demo)', async ({ page }) => {
+  await fixToday(page);
+  await page.goto(`/#/talks/${KEY}`);
+  const card = page.getByRole('complementary', { name: 'Detail' });
   await expect(card.getByRole('heading', { name: /^Ablauf/ })).toBeVisible();
 
   // Owner und Notiz im Bottom-Sheet ändern
@@ -68,9 +85,9 @@ test('Talks: Schritt-Owner ändern, Schritt abhaken, Verknüpfte To-dos (Demo)',
 });
 
 test('Talks: Verknüpfte To-dos führen zum To-do', async ({ page }) => {
-  await page.clock.setFixedTime(new Date(2026, 10, 26, 10, 0));
-  await page.goto(`/#/talks/${encodeURIComponent('03.12.2026 · Selina Marquardt')}`);
-  const card = page.locator('details[open]').first();
+  await fixToday(page);
+  await page.goto(`/#/talks/${KEY}`);
+  const card = page.getByRole('complementary', { name: 'Detail' });
   await expect(card.getByRole('heading', { name: /^Verknüpfte To-dos \(1\)/ })).toBeVisible();
   await card.getByRole('link', { name: /T61/ }).click();
   await expect(page).toHaveURL(/#\/todos\/T61$/);
@@ -80,9 +97,9 @@ test('Talks: Verknüpfte To-dos führen zum To-do', async ({ page }) => {
 });
 
 test('Talks: Bericht direkt ausfüllen und speichern (Demo)', async ({ page }) => {
-  await page.clock.setFixedTime(new Date(2026, 10, 26, 10, 0));
-  await page.goto(`/#/talks/${encodeURIComponent('03.12.2026 · Selina Marquardt')}`);
-  const card = page.locator('details[open]').first();
+  await fixToday(page);
+  await page.goto(`/#/talks/${KEY}`);
+  const card = page.getByRole('complementary', { name: 'Detail' });
   await expect(card.getByRole('heading', { name: /^Ablauf/ })).toBeVisible();
   await expect(card.getByText(/Bericht vorhanden/)).toHaveCount(0);
 
