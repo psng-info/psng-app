@@ -11,14 +11,14 @@ export function IntroBanner() {
   return (
     <section
       aria-label="Neu hier"
-      className="bg-surface border-line mb-6 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[10px] border py-1 pr-2 pl-4"
+      className="bg-surface border-line mb-6 flex flex-col gap-1 rounded-[10px] border px-4 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:py-1 sm:pr-2"
     >
-      <p className="min-w-0 flex-1 py-2 basis-64">
-        Neu hier? In zwei Minuten erklärt, wie die App funktioniert.
+      <p className="py-1 sm:py-2">
+        Neu hier? Die geführte Tour zeigt in zwei Minuten, wie die App funktioniert.
       </p>
-      <div className="flex flex-wrap items-center">
+      <div className="-ml-3 flex flex-wrap items-center sm:ml-0">
         <Button type="button" size="sm" onClick={openIntro}>
-          Jetzt lesen
+          Tour starten
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={hideForSession}>
           Später

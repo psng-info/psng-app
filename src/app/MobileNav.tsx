@@ -55,6 +55,7 @@ export function TabBar({ active, isHr, isBpsa }: { active: View; isHr: boolean; 
               }}
               aria-current={current ? 'page' : undefined}
               aria-label={item.tabLabel ? item.label : undefined}
+              data-tour={`nav-${item.view}`}
               className={tabClass(current)}
             >
               <item.icon className="size-5" aria-hidden="true" />

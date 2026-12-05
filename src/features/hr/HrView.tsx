@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Gauge, SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { useMoodEnabled } from '@/app/settings';
 import { useHrData, useUpdateCandidate } from '@/data/repos/hr';
 import { SheetsError } from '@/data/sheets/SheetsAdapter';
@@ -31,6 +31,7 @@ import { useIsDesktop } from '@/ui/lib/useMediaQuery';
 import { Button } from '@/ui/shadcn/button';
 import { Sheet, SheetContent } from '@/ui/shadcn/sheet';
 import { AbortedList } from './AbortedList';
+import { MoodGauge } from './MoodGauge';
 import { ActionList } from './ActionList';
 import { PersonDetail } from './PersonDetail';
 import { PersonRow } from './PersonRow';
@@ -183,21 +184,28 @@ export function HrView() {
           onReload={() => void query.refetch()}
         />
         {query.data && moodEnabled && (
-          <details className="mt-1">
-            <summary className="text-muted inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm">
-              <Gauge className="size-4" aria-hidden="true" />
-              Stimmung: {mood.level.label}
-              <span className="font-mono">{mood.score}/100</span>
-            </summary>
-            <ul className="text-muted mt-1 text-sm">
-              {mood.factors.map((f) => (
-                <li key={f.text}>
-                  <span className="font-mono">{f.value > 0 ? `+${f.value}` : f.value}</span>{' '}
-                  {f.text}
-                </li>
-              ))}
-            </ul>
-          </details>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <MoodGauge mood={mood} className="w-48 shrink-0" />
+            <div>
+              <p className="flex items-baseline gap-2">
+                <span className="font-medium">Stimmung: {mood.level.label}</span>
+                <span className="text-muted font-mono text-sm">{mood.score}/100</span>
+              </p>
+              <details>
+                <summary className="text-muted inline-flex min-h-11 cursor-pointer items-center text-sm md:min-h-9">
+                  Woran das liegt
+                </summary>
+                <ul className="text-muted text-sm">
+                  {mood.factors.map((f) => (
+                    <li key={f.text}>
+                      <span className="font-mono">{f.value > 0 ? `+${f.value}` : f.value}</span>{' '}
+                      {f.text}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+          </div>
         )}
       </div>
 

@@ -50,6 +50,7 @@ function SideLink({ item, current }: { item: NavItem; current: boolean }) {
         navigate(item.view);
       }}
       aria-current={current ? 'page' : undefined}
+      data-tour={`nav-${item.view}`}
       className={cn(
         'relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px]',
         current ? 'bg-surface font-bold' : 'hover:bg-line/60 text-fg',

@@ -1,4 +1,4 @@
-import { ChevronRight, ExternalLink, Sparkles } from 'lucide-react';
+import { ChevronRight, ExternalLink } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
   DOCS,
@@ -47,21 +47,41 @@ function Ext({
   );
 }
 
-/** Ausklappbare Gruppe. `<details>` bringt Tastatur und Zustand mit. */
-function Group({ title, count, children }: { title: string; count: number; children: ReactNode }) {
+/** Hauptbereich der Seite (h2), standardmäßig eingeklappt. `<details>` bringt Tastatur und Zustand mit. */
+function Main({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <details open className="group border-line border-t last:border-b">
+    <details className="group border-line border-t last:border-b">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 rounded-lg px-1 [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          className="text-muted size-5 transition-transform group-open:rotate-90"
+          aria-hidden="true"
+        />
+        <h2 className="font-display text-[19px] leading-7 font-semibold">{title}</h2>
+      </summary>
+      <div className="flex flex-col gap-1 pb-4 pl-4 sm:pl-7">{children}</div>
+    </details>
+  );
+}
+
+/** Unterpunkt eines Hauptbereichs (h3), eingerückt. */
+function Group({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
+  return (
+    <details open className="group border-line border-t first:border-t-0">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-lg px-1 [&::-webkit-details-marker]:hidden">
         <ChevronRight
           className="text-muted size-4 transition-transform group-open:rotate-90"
           aria-hidden="true"
         />
         <h3 className="font-display text-[17px] leading-6 font-semibold">{title}</h3>
-        <span className="text-muted font-mono text-[13px]">{count}</span>
+        {count !== undefined && <span className="text-muted font-mono text-[13px]">{count}</span>}
       </summary>
-      <ul className="flex flex-col pb-4 pl-6">{children}</ul>
+      <div className="pb-2 pl-6">{children}</div>
     </details>
   );
+}
+
+function List({ children }: { children: ReactNode }) {
+  return <ul className="flex flex-col pb-2">{children}</ul>;
 }
 
 function SheetItem({ sheet }: { sheet: SheetSource }) {
@@ -114,7 +134,83 @@ function DocItem({ doc }: { doc: DocSource }) {
   );
 }
 
-/** `#/hilfe`: Verzeichnis aller Sheets, Formulare und Doku. HR und BPSA nur mit Rolle. */
+function Part({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-1 py-2">
+      <h4 className="font-semibold">{title}</h4>
+      {children}
+    </section>
+  );
+}
+
+/** Ausführliche Erklärung. Mehr Platz als die Tour, deshalb mit Hintergrund. */
+function Overview({ isHr }: { isHr: boolean }) {
+  return (
+    <div className="flex max-w-[65ch] flex-col gap-1 pb-2">
+      <Part title="Wofür die App da ist">
+        <p>
+          Die Orga-App ist ein Ort für To-dos, Talks und Kandidat:innen des PSNG-Kernteams. Sie ist
+          ein besseres Fenster auf die Google Sheets, kein Ersatz. Alles, was du hier siehst, liest
+          die App direkt aus den Sheets, und alles, was du hier änderst, schreibt sie dorthin
+          zurück. Wer weiter lieber im Sheet arbeitet, kann das tun. Formulare und Apps Scripts
+          laufen unverändert.
+        </p>
+      </Part>
+      <Part title="To-dos und das Owner-Prinzip">
+        <p>
+          Jedes To-do hat genau eine verantwortliche Person, den Owner (Spalte Owner im Sheet). Wer
+          Owner ist, kümmert sich darum, dass es voran geht, muss aber nicht alles allein erledigen.
+          „Wartet auf“ ist kein Owner, sondern nur ein Hinweis, worauf es hängt. To-dos ohne Owner
+          liegen bei der Koordination und tauchen im Schnellfilter „Ohne Owner“ auf.
+        </p>
+      </Part>
+      <Part title="Meine und Alle">
+        <p>
+          Die Startseite zeigt unter „Meine“ nur deine To-dos, nach Fälligkeit gruppiert:
+          überfällig, diese Woche, später, ohne Deadline. „Alle“ zeigt das ganze Team, mit
+          Fortschritt der Ziele und Filtern. Die Zahlenzeile oben sind Schnellfilter. Abhaken geht
+          mit dem Kreis vor der Zeile, „Rückgängig“ holt es zurück. Notiz und Owner stehen im
+          Detail.
+        </p>
+      </Part>
+      <Part title="Talks">
+        <p>
+          Jeder Talk hat einen Ablauf in Schritten, jeweils mit Owner und Fälligkeit. Oben siehst du
+          den nächsten Talk und den Handlungsbedarf: Schritte, die überfällig sind oder keinen Owner
+          haben. Nach dem Talk füllst du den Talk-Bericht direkt in der App aus. Er landet im Sheet,
+          genau wie die Antworten aus dem Formular.
+        </p>
+      </Part>
+      {isHr && (
+        <Part title="Kandidat:innen">
+          <p>
+            Die Pipeline zeigt, wer in welcher Stufe steht, und der Handlungsbedarf, wo etwas
+            wartet. Jede Person hat eine Checkliste. Kontaktdaten erscheinen nur auf Klick und
+            stehen nie in Listen. Dieser Bereich ist nur für die Rolle HR sichtbar.
+          </p>
+        </Part>
+      )}
+      <Part title="Sheets als Quelle">
+        <p>
+          Die Google Sheets sind die einzige Datenquelle. Die App speichert keine eigene Datenbank.
+          Spalten dürfen im Sheet nicht umbenannt werden, weil Apps Scripts und die App sie über den
+          Namen finden. Neue Felder kommen nur als neue Spalte am Ende. Unter „Quellen“ findest du
+          alle Sheets mit Direktlinks.
+        </p>
+      </Part>
+      <Part title="Datenschutz und Rechte">
+        <p>
+          Wer die App nutzen darf, steht im Tab Zugang. Was du wirklich lesen und ändern darfst,
+          bestimmt aber die Freigabe der Sheets in Google Drive: Das HR-Sheet ist nur für Leute mit
+          Rolle HR freigegeben. Die App nutzt kein Tracking und keine Drittdienste. HR-Daten werden
+          nicht offline gespeichert, beim Abmelden löscht die App ihre Zwischenspeicher.
+        </p>
+      </Part>
+    </div>
+  );
+}
+
+/** `#/hilfe`: zwei Hauptbereiche, Erklärung (Tour, Überblick) und Quellen (Sheets, Formulare, Doku). */
 export function HelpView() {
   const isHr = useHasRole('hr');
   const isBpsa = useHasRole('bpsa');
@@ -131,35 +227,49 @@ export function HelpView() {
         <h1 id="hilfe-title" className="font-display text-2xl leading-[30px] font-semibold">
           Quellen und Hilfe
         </h1>
-        <p className="text-muted mt-1">Alle Sheets, Formulare und Dokumente an einem Ort.</p>
-      </div>
-
-      <div className="bg-surface border-line flex flex-wrap items-center justify-between gap-3 rounded-[10px] border py-2 pr-2 pl-4">
-        <p className="flex items-center gap-2">
-          <Sparkles className="text-accent size-4 shrink-0" aria-hidden="true" />
-          Neu hier? Die App in zwei Minuten erklärt.
-        </p>
-        <Button type="button" variant="outline" size="sm" onClick={openIntro}>
-          Erklärung öffnen
-        </Button>
+        <p className="text-muted mt-1">Erklärung der App sowie alle Sheets, Formulare und Doku.</p>
       </div>
 
       <div>
-        <Group title="Sheets" count={sheets.length}>
-          {sheets.map((s) => (
-            <SheetItem key={s.id} sheet={s} />
-          ))}
-        </Group>
-        <Group title="Formulare" count={FORMS.length}>
-          {FORMS.map((f) => (
-            <FormItem key={f.id} form={f} />
-          ))}
-        </Group>
-        <Group title="Doku" count={docs.length}>
-          {docs.map((d) => (
-            <DocItem key={d.href} doc={d} />
-          ))}
-        </Group>
+        <Main title="Erklärung">
+          <Group title="Tour starten">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-2">
+              <p className="max-w-[48ch]">
+                Die geführte Tour wechselt durch die App und zeigt, wo was liegt. Dauert etwa zwei
+                Minuten.
+              </p>
+              <Button type="button" variant="outline" onClick={openIntro}>
+                Tour starten
+              </Button>
+            </div>
+          </Group>
+          <Group title="Die App im Überblick">
+            <Overview isHr={isHr} />
+          </Group>
+        </Main>
+        <Main title="Quellen">
+          <Group title="Sheets" count={sheets.length}>
+            <List>
+              {sheets.map((s) => (
+                <SheetItem key={s.id} sheet={s} />
+              ))}
+            </List>
+          </Group>
+          <Group title="Formulare" count={FORMS.length}>
+            <List>
+              {FORMS.map((f) => (
+                <FormItem key={f.id} form={f} />
+              ))}
+            </List>
+          </Group>
+          <Group title="Doku" count={docs.length}>
+            <List>
+              {docs.map((d) => (
+                <DocItem key={d.href} doc={d} />
+              ))}
+            </List>
+          </Group>
+        </Main>
       </div>
     </section>
   );

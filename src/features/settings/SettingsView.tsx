@@ -122,7 +122,7 @@ export function SettingsView() {
         </Row>
         <Row
           title="Mood-Meter"
-          hint="Zeigt auf der Seite Kandidat:innen die Stimmung als Wert von 0 bis 100."
+          hint="Zeigt auf der Seite Kandidat:innen die Stimmung als Tacho von 0 bis 100."
           labelId={moodLabel}
         >
           <MoodSwitch labelId={moodLabel} />
@@ -130,9 +130,9 @@ export function SettingsView() {
       </Section>
 
       <Section title="Kurz erklärt">
-        <Row title="Die App in zwei Minuten" hint="Fünf kurze Schritte zu To-dos, Owner und Talks.">
+        <Row title="Geführte Tour" hint="Zeigt in zwei Minuten, wo was in der App liegt.">
           <Button type="button" variant="outline" onClick={openIntro}>
-            Erklärung öffnen
+            Tour starten
           </Button>
         </Row>
       </Section>
