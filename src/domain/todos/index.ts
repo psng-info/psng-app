@@ -12,3 +12,4 @@ export * from './bpsa';
 export * from './mine';
 export * from './due';
 export * from './list';
+export * from './celebrate';
