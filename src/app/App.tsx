@@ -4,6 +4,7 @@ import { buildPeople, hrConflict } from '@/domain/hr';
 import type { ConflictFn } from '@/domain/todos';
 import { AccessGate } from '@/features/access/AccessGate';
 import { useHasRole } from '@/features/access/CurrentUser';
+import { Welcome } from '@/features/access/Welcome';
 import { BpsaView } from '@/features/bpsa';
 import { FeedbackBanner, FeedbackProvider } from '@/features/feedback';
 import { HelpView, IntroBanner, IntroProvider } from '@/features/help';
@@ -56,6 +57,7 @@ function Shell() {
       >
         Zum Inhalt springen
       </button>
+      <Welcome />
       <Sidebar active={route.view} isHr={isHr} isBpsa={isBpsa} />
       <MobileHeader />
       <TabBar active={route.view} isHr={isHr} isBpsa={isBpsa} />

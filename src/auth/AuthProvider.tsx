@@ -42,6 +42,8 @@ function GoogleAuth({ children }: { children: ReactNode }) {
   );
   const [email, setEmail] = useState<string | null>(restored?.email ?? null);
   const [error, setError] = useState<string | null>(null);
+  // Nur nach dem Klick auf „Mit Google anmelden“, nie beim Wiederherstellen aus dem sessionStorage.
+  const [freshLogin, setFreshLogin] = useState(false);
 
   useEffect(() => {
     if (!session || !hint || restored) return;
@@ -78,6 +80,7 @@ function GoogleAuth({ children }: { children: ReactNode }) {
       const mail = await fetchUserEmail(token);
       session.setEmail(mail);
       setEmail(mail);
+      setFreshLogin(true);
       setStatus('signed_in');
     } catch (e) {
       setStatus('signed_out');
@@ -91,6 +94,7 @@ function GoogleAuth({ children }: { children: ReactNode }) {
     await clearAllLocalData();
     setEmail(null);
     setError(null);
+    setFreshLogin(false);
     setStatus('signed_out');
   }, [session, queryClient]);
 
@@ -108,13 +112,14 @@ function GoogleAuth({ children }: { children: ReactNode }) {
       email,
       error,
       isDemo: false,
+      freshLogin,
       setupMissing: !GOOGLE_CLIENT_ID,
       preload,
       signIn,
       signOut,
       getToken,
     }),
-    [status, email, error, preload, signIn, signOut, getToken],
+    [status, email, error, freshLogin, preload, signIn, signOut, getToken],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

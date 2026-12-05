@@ -187,3 +187,95 @@ summary.no-marker::-webkit-details-marker {
     display: none;
   }
 }
+
+/* Willkommen-Screen: Foto und Gruß, danach Durchflug (Zoom, Mitte öffnet sich nach außen). */
+@property --welcome-hole {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+.welcome-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  background:
+    radial-gradient(60% 50% at 50% 40%, var(--accent-soft), transparent 70%), var(--bg);
+}
+
+.welcome-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1rem;
+  text-align: center;
+  transform-origin: 50% 104px; /* Mitte des Fotos: Padding 16 px plus 88 px */
+}
+
+.welcome-photo {
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.12);
+}
+
+.welcome-overlay[data-phase='exit'] {
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(
+    circle at 50% 45%,
+    transparent var(--welcome-hole),
+    #000 calc(var(--welcome-hole) + 14%)
+  );
+  mask-image: radial-gradient(
+    circle at 50% 45%,
+    transparent var(--welcome-hole),
+    #000 calc(var(--welcome-hole) + 14%)
+  );
+  animation:
+    welcome-hole 900ms cubic-bezier(0.7, 0, 0.84, 0) forwards,
+    welcome-fade 900ms linear forwards;
+}
+
+.welcome-overlay[data-phase='exit'] .welcome-group {
+  animation: welcome-fly 900ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
+}
+
+@keyframes welcome-fly {
+  to {
+    transform: scale(14);
+  }
+}
+
+@keyframes welcome-hole {
+  to {
+    --welcome-hole: 130%;
+  }
+}
+
+@keyframes welcome-fade {
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes welcome-fade-simple {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-overlay[data-phase='exit'] {
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: welcome-fade-simple 300ms linear forwards;
+  }
+  .welcome-overlay[data-phase='exit'] .welcome-group {
+    animation: none;
+  }
+}
