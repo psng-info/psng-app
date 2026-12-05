@@ -49,6 +49,19 @@ describe('TalksView (Demo-Daten)', () => {
     expect(within(sheet).queryByText(/@/)).not.toBeInTheDocument();
   });
 
+  it('Zahlen: Tabelle mit Spaltenüberschriften und Fußnote', async () => {
+    setup();
+    const table = await screen.findByRole('table', {
+      name: 'Teilnehmende und YouTube-Views je Talk',
+    });
+    const heads = within(table)
+      .getAllByRole('columnheader')
+      .map((h) => h.textContent);
+    expect(heads).toContain('Teilnehmende');
+    expect(heads.join(' ')).toContain('Views nach 4 Wochen');
+    expect(screen.getByText(/fehlt: der Wert sollte schon da sein/)).toBeInTheDocument();
+  });
+
   it('schreibt: Owner eines Schritts ändern und einen Schritt abhaken', async () => {
     const append = vi.spyOn(DemoAdapter.prototype, 'append');
     setup('03.12.2026 · Selina Marquardt');

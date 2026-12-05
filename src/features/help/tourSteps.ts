@@ -3,13 +3,23 @@ import {
   Check,
   Filter,
   Hand,
+  Layers,
+  Rows3,
   ListChecks,
+  ChartColumn,
+  ClipboardList,
+  Eye,
+  Gauge,
+  ListFilter,
   Mic,
+  Pencil,
+  Target,
+  TriangleAlert,
+  UserPen,
   PanelRight,
   Plus,
   Settings,
   UserRound,
-  Users,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -24,19 +34,45 @@ export interface TourStep {
   target?: string;
   /** Schritt nur für Leute mit dieser Rolle. */
   role?: 'hr';
+  /** Block, zu dem der Schritt gehört (Fortschrittsanzeige und „Block überspringen“). */
+  block: TourBlock;
+  /**
+   * Der Schritt braucht ein offenes Detail. Die Tour öffnet dann die erste Zeile der Liste und
+   * schließt sie beim nächsten Schritt ohne `open` wieder. Nur am Desktop (Detail als Seitenspalte).
+   */
+  open?: 'talk' | 'person';
+  /** Schritt nur, wenn das Mood-Meter an ist. */
+  needsMood?: boolean;
 }
+
+export type TourBlock = 'start' | 'todos' | 'talks' | 'kandidaten' | 'ende';
+
+export const BLOCK_LABEL: Record<TourBlock, string> = {
+  start: 'Einstieg',
+  todos: 'To-dos',
+  talks: 'Talks',
+  kandidaten: 'Kandidat:innen',
+  ende: 'Abschluss',
+};
+
+/** Blöcke, die zu Beginn „Block überspringen“ anbieten. */
+export const SKIPPABLE_BLOCKS: readonly TourBlock[] = ['todos', 'talks', 'kandidaten'];
 
 /** Die Schritte der geführten Tour. Ziele über `data-tour` oder stabile aria-Labels. */
 export const TOUR_STEPS: TourStep[] = [
   {
     id: 'willkommen',
+    block: 'start',
     title: 'Willkommen',
     text: 'Ein Ort für To-dos, Talks und Kandidat:innen des PSNG-Kernteams. Die App liest und schreibt direkt in die Google Sheets. Die Sheets bleiben die Quelle.',
     icon: Hand,
     hash: '#/todos',
   },
+
+  // To-dos
   {
     id: 'meine',
+    block: 'todos',
     title: 'Meine To-dos',
     text: 'Hier beginnt jeder Besuch. Du siehst, wofür du Owner bist, nach Fälligkeit sortiert. Jedes To-do hat eine verantwortliche Person (Spalte Owner im Sheet), ohne Owner liegt es bei der Koordination.',
     icon: UserRound,
@@ -45,14 +81,25 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'scope',
+    block: 'todos',
     title: 'Meine oder Alle',
-    text: '„Meine“ zeigt nur deine To-dos, „Alle“ das ganze Team mit Ziel-Fortschritt und Filtern.',
+    text: '„Meine“ zeigt nur deine To-dos, „Alle“ das ganze Team mit Filtern.',
     icon: ListChecks,
     hash: '#/todos',
     target: 'nav[aria-label="Ansicht der To-dos"]',
   },
   {
+    id: 'ziele',
+    block: 'todos',
+    title: 'Schlüsselziele',
+    text: 'Die Ziele des Quartals mit Fortschritt, in „Meine“ und „Alle“ gleich. Ein Klick auf ein Ziel zeigt alle seine To-dos, auch die von anderen. Der Fortschritt bezieht sich immer aufs ganze Ziel.',
+    icon: Target,
+    hash: '#/todos',
+    target: '[data-tour="goals"]',
+  },
+  {
     id: 'schnellfilter',
+    block: 'todos',
     title: 'Schnellfilter',
     text: 'Jede Zahl in der Zeile ist ein Schalter: überfällig, diese Woche, wartet, ohne Owner. Ein zweiter Klick hebt den Filter auf.',
     icon: Filter,
@@ -61,6 +108,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'abhaken',
+    block: 'todos',
     title: 'Abhaken mit Rückgängig',
     text: 'Der Kreis vor der Zeile hakt ab. Die App schreibt sofort ins Sheet. Unten erscheint ein Hinweis mit „Rückgängig“, falls es ein Versehen war.',
     icon: Check,
@@ -69,6 +117,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'detail',
+    block: 'todos',
     title: 'Notiz und Owner im Detail',
     text: 'Ein Klick auf die Zeile öffnet die Details: Notiz schreiben, Owner setzen, alle Angaben lesen. Am Handy öffnet sich dafür ein Sheet.',
     icon: PanelRight,
@@ -77,31 +126,161 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'neu',
+    block: 'todos',
     title: 'Neues To-do und Tastenkürzel',
     text: 'Oben rechts legst du ein neues To-do an, am Desktop auch mit der Taste n. Mit ? siehst du alle Tastenkürzel, zum Beispiel j und k zum Wechseln und x zum Abhaken.',
     icon: Plus,
     hash: '#/todos/alle',
     target: 'button[aria-label="Tastenkürzel anzeigen"]',
   },
+
+  // Talks
   {
-    id: 'talks',
-    title: 'Talks',
-    text: 'Oben der nächste Talk und was als Nächstes zu tun ist. Jeder Talk hat einen Ablauf in Schritten mit Owner und Fälligkeit. Den Talk-Bericht füllst du direkt in der App aus.',
+    id: 'talks-next',
+    block: 'talks',
+    title: 'Nächster Talk',
+    text: 'Oben steht der nächste Talk mit Datum, Ort und Fortschritt seines Ablaufs. „Details“ öffnet den Talk.',
     icon: Mic,
     hash: '#/talks',
-    target: '[data-tour="nav-talks"]',
+    target: '[data-tour="talks-next"]',
   },
   {
-    id: 'kandidaten',
-    title: 'Kandidat:innen',
-    text: 'Pipeline, Handlungsbedarf und Checkliste je Person. Kontaktdaten erscheinen nur auf Klick. Dieser Bereich ist nur für die Rolle HR sichtbar.',
-    icon: Users,
-    hash: '#/kandidaten',
-    target: '[data-tour="nav-kandidaten"]',
-    role: 'hr',
+    id: 'talks-actions',
+    block: 'talks',
+    title: 'Handlungsbedarf',
+    text: 'Hier landen Talks, bei denen etwas fehlt oder fällig ist: überfällige Schritte, kein Owner, kein Ort oder Abstract, ein Status, der nicht passt. Ein Klick öffnet den Talk.',
+    icon: TriangleAlert,
+    hash: '#/talks',
+    target: '[data-tour="talks-actions"]',
   },
+  {
+    id: 'talks-filter',
+    block: 'talks',
+    title: 'Schnellfilter',
+    text: 'Jede Zahl ist ein Schalter, zum Beispiel anstehend oder mit überfälligen Schritten. Darunter filterst du nach Zeitraum, Reihe, Status und Owner. Ein zweiter Klick hebt den Filter auf.',
+    icon: ListFilter,
+    hash: '#/talks',
+    target: '[role="group"][aria-label="Talks filtern"]',
+  },
+  {
+    id: 'talks-liste',
+    block: 'talks',
+    title: 'Talk-Liste',
+    text: 'Eine Zeile je Talk: Datum, Titel, Speaker, Fortschritt und der nächste fällige Schritt. Ein Klick öffnet den Talk, am Handy als Sheet.',
+    icon: Rows3,
+    hash: '#/talks',
+    target: 'li[data-talk-key]',
+  },
+  {
+    id: 'talks-striche',
+    block: 'talks',
+    open: 'talk',
+    title: 'Ablauf in Strichen',
+    text: 'Jeder Strich ist ein Schritt des Ablaufs: ausgefüllt = erledigt, blass = vor dem Talk, gelb = bald fällig, rot = überfällig, Rahmen = offen, Schraffur = nicht erfasst. Die Legende steht direkt darunter, Farbe steht nie allein.',
+    icon: Layers,
+    hash: '#/talks',
+    target: '[data-tour="talk-striche"]',
+  },
+  {
+    id: 'talks-owner',
+    block: 'talks',
+    open: 'talk',
+    title: 'Owner eines Schritts setzen',
+    text: 'Unter jedem Schritt steht sein Owner. Ein Klick darauf öffnet ein Sheet: Owner wählen, Status und Notiz setzen. Der Kreis vor dem Schritt hakt ihn direkt ab.',
+    icon: Pencil,
+    hash: '#/talks',
+    target: '[data-tour="step-owner"]',
+  },
+  {
+    id: 'talks-bericht',
+    block: 'talks',
+    open: 'talk',
+    title: 'Talk-Bericht',
+    text: 'Nach dem Talk füllst du den Bericht im Schritt „Talk-Bericht“ direkt hier aus, ohne Google-Formular. Speichern hängt eine Zeile an den Tab Talk-Berichte an.',
+    icon: ClipboardList,
+    hash: '#/talks',
+    target: '[data-tour="talk-bericht"]',
+  },
+  {
+    id: 'talks-zahlen',
+    block: 'talks',
+    title: 'Zahlen',
+    text: 'Teilnehmende und YouTube-Views nach 4 Wochen je gehaltenem Talk. „fehlt“ heißt: der Wert sollte schon da sein. Ein Strich heißt: noch nicht fällig.',
+    icon: ChartColumn,
+    hash: '#/talks',
+    target: '[data-tour="talks-numbers"]',
+  },
+
+  // Kandidat:innen (nur Rolle hr)
+  {
+    id: 'hr-mood',
+    block: 'kandidaten',
+    role: 'hr',
+    needsMood: true,
+    title: 'Stimmung',
+    text: 'Der Tacho fasst zusammen, wie es in der Pipeline läuft. „Woran das liegt“ nennt die Gründe. In den Einstellungen lässt er sich abschalten.',
+    icon: Gauge,
+    hash: '#/kandidaten',
+    target: '[data-tour="hr-mood"]',
+  },
+  {
+    id: 'hr-actions',
+    block: 'kandidaten',
+    role: 'hr',
+    title: 'Handlungsbedarf',
+    text: 'Personen, bei denen etwas ansteht oder zu lange liegt, stehen zuerst. Ein Klick öffnet die Person.',
+    icon: TriangleAlert,
+    hash: '#/kandidaten',
+    target: '[data-tour="hr-actions"]',
+  },
+  {
+    id: 'hr-pipeline',
+    block: 'kandidaten',
+    role: 'hr',
+    title: 'Pipeline als Filter',
+    text: 'Jede Zahl ist ein Status der Pipeline. Ein Klick zeigt nur diese Personen, ein zweiter Klick hebt den Filter auf. Am Handy erreichst du Status und Buddy hinter „Filter“.',
+    icon: ListFilter,
+    hash: '#/kandidaten',
+    target: '[data-tour="hr-pipeline"]',
+  },
+  {
+    id: 'hr-checkliste',
+    block: 'kandidaten',
+    role: 'hr',
+    open: 'person',
+    title: 'Person und Checkliste',
+    text: 'Die Checkliste zeigt, wie weit die Person im Ablauf ist. Ein Haken schreibt sofort ins Sheet.',
+    icon: ClipboardList,
+    hash: '#/kandidaten',
+    target: '[data-tour="hr-checkliste"]',
+  },
+  {
+    id: 'hr-status',
+    block: 'kandidaten',
+    role: 'hr',
+    open: 'person',
+    title: 'Status ändern',
+    text: 'Mit „Status ändern“ setzt du die Person in der Pipeline weiter. Die App schreibt den neuen Status ins Sheet.',
+    icon: UserPen,
+    hash: '#/kandidaten',
+    target: '[data-tour="hr-status"]',
+  },
+  {
+    id: 'hr-kontakt',
+    block: 'kandidaten',
+    role: 'hr',
+    open: 'person',
+    title: 'Kontakt nur auf Klick',
+    text: 'E-Mail und Telefon stehen nie in Listen oder Suche. Erst „Kontakt anzeigen“ blendet sie ein, mit Kopieren-Knopf.',
+    icon: Eye,
+    hash: '#/kandidaten',
+    target: '[data-tour="hr-kontakt"]',
+  },
+
+  // Abschluss
   {
     id: 'quellen',
+    block: 'ende',
     title: 'Quellen und Hilfe',
     text: 'Alle Sheets, Formulare und Dokumente mit Direktlinks, dazu die ausführliche Erklärung der App.',
     icon: BookOpen,
@@ -110,6 +289,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'einstellungen',
+    block: 'ende',
     title: 'Einstellungen',
     text: 'Hier stellst du Hell oder Dunkel ein, schaltest das Mood-Meter an oder aus und startest diese Tour erneut.',
     icon: Settings,

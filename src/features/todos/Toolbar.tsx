@@ -1,6 +1,6 @@
 import { SINCE_LABELS, type CountedOption, type SinceKey, type TodoFilters } from '@/domain/todos';
 import type { TodoScope } from '@/app/router';
-import { ToolbarSelect as Select } from '@/ui/blocks';
+import { ToolbarCheck, ToolbarSelect as Select } from '@/ui/blocks';
 import { cn } from '@/ui/lib/utils';
 
 /** Umschalter „Meine (n) | Alle (n)“. Zwei Links mit aria-current, die URL gibt die Ansicht vor. */
@@ -68,7 +68,6 @@ export function FilterRow({
   dirty: boolean;
   onReset: () => void;
 }) {
-  const check = 'accent-accent size-5 shrink-0 cursor-pointer';
   return (
     <div role="group" aria-label="Filter" className="flex flex-wrap items-center gap-x-3 gap-y-2">
       {scope === 'alle' && (
@@ -101,25 +100,13 @@ export function FilterRow({
         }))}
       />
       {scope === 'alle' ? (
-        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px] md:min-h-10">
-          <input
-            type="checkbox"
-            checked={filters.showDone}
-            onChange={(e) => patch({ showDone: e.target.checked })}
-            className={check}
-          />
-          Erledigte zeigen
-        </label>
+        <ToolbarCheck
+          label="Erledigte zeigen"
+          checked={filters.showDone}
+          onChange={(v) => patch({ showDone: v })}
+        />
       ) : (
-        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px] md:min-h-10">
-          <input
-            type="checkbox"
-            checked={parked}
-            onChange={(e) => onParked(e.target.checked)}
-            className={check}
-          />
-          auch geparkt
-        </label>
+        <ToolbarCheck label="auch geparkt" checked={parked} onChange={onParked} />
       )}
       {dirty && (
         <button

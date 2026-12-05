@@ -124,6 +124,15 @@ describe('TodosView', () => {
     expect(window.localStorage.getItem('psng-goals-open-v2')).toBe('0');
   });
 
+  it('Schlüsselziele stehen auch in „Meine“, mit allen To-dos des Ziels', async () => {
+    window.localStorage.removeItem('psng-goals-open-v2');
+    setup({ scope: 'meine' });
+    await screen.findByRole('button', { name: /Schlüsselziele Q4/ });
+    expect(screen.getByRole('img', { name: 'Onboarding: 5 von 12 erledigt' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Onboarding.*Beispiel-To-do T02/ }));
+    expect(screen.getByRole('list', { name: 'To-dos zu Onboarding' })).toBeInTheDocument();
+  });
+
   it('Klick auf eine Zeile öffnet das Detail über die URL', async () => {
     setup({ scope: 'alle' });
     fireEvent.click(await screen.findByRole('button', { name: /T104/ }));

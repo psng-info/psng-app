@@ -164,6 +164,7 @@ function StepRow({ talk, step, ctx }: { talk: Talk; step: StepState; ctx: Ctx })
   return (
     <li
       aria-busy={pending || undefined}
+      data-tour={step.def.key === 'Talk-Bericht' ? 'talk-bericht' : undefined}
       className="border-line grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-1 gap-y-0 border-t py-0.5 first:border-t-0"
     >
       <span className="row-span-2 flex size-11 items-center justify-center self-start">
@@ -223,6 +224,7 @@ function StepRow({ talk, step, ctx }: { talk: Talk; step: StepState; ctx: Ctx })
               disabled={actions.offline}
               title={actions.offline ? OFFLINE_HINT : undefined}
               aria-label={`${step.def.label} bearbeiten, Owner: ${step.owner || 'fehlt'}`}
+              data-tour="step-owner"
               className="hover:bg-surface-2 focus-visible:outline-accent -mx-1 -my-2.5 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 md:my-0 md:min-h-9"
             >
               {step.owner ? (
@@ -253,11 +255,13 @@ function Ablauf({ talk, ctx }: { talk: Talk; ctx: Ctx }) {
   const na = talk.steps.filter((s) => s.status === 'na');
   return (
     <div className="min-w-0">
-      <SubHeading className="mb-1">
-        Ablauf · {p.done} von {p.total}
-      </SubHeading>
-      <ProgressSegments segments={p.segments} label={p.label} className="mb-2" />
-      <SegmentLegend />
+      <div data-tour="talk-striche">
+        <SubHeading className="mb-1">
+          Ablauf · {p.done} von {p.total}
+        </SubHeading>
+        <ProgressSegments segments={p.segments} label={p.label} className="mb-2" />
+        <SegmentLegend />
+      </div>
       <div className="mt-3 flex flex-col gap-4">
         {PHASES.map((name, i) => {
           const steps = talk.steps.filter((s) => s.def.phase === i && s.status !== 'na');
