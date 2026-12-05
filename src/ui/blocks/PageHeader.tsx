@@ -41,28 +41,28 @@ export function PageHeader({
   const stand = standOf(updatedAt);
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <h2 id={id} className="font-display text-2xl font-semibold">
+      <h2 id={id} className="font-display text-2xl leading-[30px] font-semibold">
         {title}
       </h2>
       <div className="flex flex-wrap items-center gap-3">
         {offline ? (
           <span
             role="status"
-            className="text-warn font-mono text-xs font-bold"
+            className="text-warn font-mono text-[13px] font-medium"
             title="Angezeigt wird der zuletzt gespeicherte Stand"
           >
             Offline, Stand {standLong(updatedAt)}
           </span>
         ) : (
           stand && (
-            <span className="text-muted font-mono text-xs" title="Letzter Abruf aus dem Sheet">
+            <span className="text-muted font-mono text-[13px]" title="Letzter Abruf aus dem Sheet">
               Stand {stand}
             </span>
           )
         )}
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           onClick={onReload}
           disabled={fetching}
           aria-busy={fetching}
@@ -73,7 +73,7 @@ export function PageHeader({
         {actions}
       </div>
       {!online && (
-        <p className="text-muted w-full text-sm" role="note">
+        <p className="text-muted w-full text-[13px] leading-[18px]" role="note">
           {OFFLINE_HINT}
         </p>
       )}

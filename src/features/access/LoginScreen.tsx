@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useAuth } from '@/auth/useAuth';
+import { LogoMark } from '@/ui/blocks/LogoMark';
 import { Button } from '@/ui/shadcn/button';
 
 /** Erste Seite im Sheets-Modus. Vor dem Login wird kein Sheet gelesen. */
@@ -15,18 +16,9 @@ export function LoginScreen({ notice }: { notice?: string | null }) {
 
   return (
     <main className="grid min-h-dvh place-items-center px-4 py-8">
-      <section
-        aria-labelledby="login-title"
-        className="bg-surface border-line w-full max-w-sm rounded-lg border p-6 text-center shadow-sm"
-      >
-        <img
-          src="/psng-logo.png"
-          alt="PSNG Logo"
-          width={72}
-          height={72}
-          className="mx-auto size-18"
-        />
-        <h1 id="login-title" className="font-display mt-4 text-2xl font-semibold">
+      <section aria-labelledby="login-title" className="w-full max-w-sm text-center">
+        <LogoMark size={96} label="PSNG Logo" className="mx-auto" />
+        <h1 id="login-title" className="font-display mt-6 text-2xl leading-[30px] font-semibold">
           PSNG Orga
         </h1>
         <p className="text-muted mt-2">

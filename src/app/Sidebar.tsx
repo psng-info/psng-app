@@ -1,0 +1,63 @@
+import { UserMenu } from '@/features/access/UserMenu';
+import { LogoMark } from '@/ui/blocks/LogoMark';
+import { cn } from '@/ui/lib/utils';
+import { visibleNav } from './nav';
+import { navigate, type View } from './router';
+import { ThemeToggle } from './ThemeToggle';
+
+/** Linke Seitenleiste ab 1024 px. */
+export function Sidebar({
+  active,
+  isHr,
+  isBpsa,
+}: {
+  active: View;
+  isHr: boolean;
+  isBpsa: boolean;
+}) {
+  return (
+    <aside className="bg-surface-2 border-line fixed inset-y-0 left-0 z-30 hidden w-58 flex-col border-r lg:flex">
+      <div className="flex items-center gap-3 px-5 pt-6 pb-5">
+        <LogoMark size={28} />
+        <h1 className="font-display text-[17px] leading-6 font-semibold">PSNG Orga</h1>
+      </div>
+
+      <nav aria-label="Hauptnavigation" className="flex flex-col gap-1 px-3">
+        {visibleNav(isHr, isBpsa).map((item) => {
+          const current = active === item.view;
+          return (
+            <a
+              key={item.view}
+              href={`#/${item.view}`}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate(item.view);
+              }}
+              aria-current={current ? 'page' : undefined}
+              className={cn(
+                'relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px]',
+                current ? 'bg-surface font-bold' : 'hover:bg-line/60 text-fg',
+              )}
+            >
+              {current && (
+                <span
+                  aria-hidden="true"
+                  className="bg-accent-brand absolute top-2 bottom-2 -left-3 w-[3px] rounded-r"
+                />
+              )}
+              <item.icon className="size-5 shrink-0" aria-hidden="true" />
+              {item.label}
+            </a>
+          );
+        })}
+      </nav>
+
+      <div className="border-line mt-auto flex flex-col gap-1 border-t px-3 py-3">
+        <ThemeToggle withLabel />
+        <div className="px-1">
+          <UserMenu />
+        </div>
+      </div>
+    </aside>
+  );
+}

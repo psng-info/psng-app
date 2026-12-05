@@ -1,4 +1,4 @@
-/* Eine dezente Übergangsanimation: Inhalt aufgeklappter Karten blendet kurz ein.
+/* Eine Übergangsart: 160 ms ease-out. Inhalt aufgeklappter Karten blendet kurz ein.
    Bei prefers-reduced-motion setzt tokens.css alle Animationen praktisch auf 0. */
 @keyframes psng-reveal {
   from {
@@ -12,7 +12,7 @@
 }
 
 .reveal {
-  animation: psng-reveal 180ms ease-out;
+  animation: psng-reveal 160ms ease-out;
 }
 
 summary.no-marker {

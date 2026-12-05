@@ -4,12 +4,13 @@ import { cn } from '@/ui/lib/utils';
 
 export type Tone = 'neutral' | 'accent' | 'ok' | 'warn' | 'crit';
 
+/* Leise: neutral und accent sind nur Meta-Text. Farbfläche gibt es nur für ok, warn und crit. */
 const TONE: Record<Tone, string> = {
-  neutral: 'bg-bg text-muted border-line',
-  accent: 'bg-accent-soft text-accent border-transparent',
-  ok: 'bg-ok-soft text-ok border-transparent',
-  warn: 'bg-warn-soft text-warn border-transparent',
-  crit: 'bg-crit-soft text-crit border-transparent',
+  neutral: 'text-muted',
+  accent: 'text-fg font-medium',
+  ok: 'bg-ok-soft text-ok rounded-full px-2 font-medium',
+  warn: 'bg-warn-soft text-warn rounded-full px-2 font-medium',
+  crit: 'bg-crit-soft text-crit rounded-full px-2 font-medium',
 };
 
 /** Kleine Beschriftung. Bedeutung steckt immer im Text, die Farbe verstärkt nur. */
@@ -27,7 +28,7 @@ export function Pill({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs leading-tight font-bold whitespace-nowrap',
+        'inline-flex items-center gap-1 py-0.5 text-[13px] leading-[18px] whitespace-nowrap',
         TONE[tone],
         className,
       )}
@@ -69,5 +70,5 @@ export function StatusBadge({ status }: { status: string }) {
       </Pill>
     );
   if (s === 'durchgeführt') return <Pill tone="neutral">{status}</Pill>;
-  return <Pill className="border-dashed">{status || 'ohne Status'}</Pill>;
+  return <Pill className="italic">{status || 'ohne Status'}</Pill>;
 }
