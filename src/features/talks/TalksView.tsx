@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCurrentUser, useTeam } from '@/features/access/CurrentUser';
 import { memberMatcher } from '@/features/access/team';
 import {
@@ -28,11 +28,11 @@ import {
   PageHeader,
   Section,
   Skeleton,
-  StatFilters,
   ToastRegion,
   type StatEntry,
   type ToastData,
 } from '@/ui/blocks';
+import { flashElement } from '@/ui/lib/flash';
 import { useIsDesktop } from '@/ui/lib/useMediaQuery';
 import { Button } from '@/ui/shadcn/button';
 import { Sheet, SheetContent } from '@/ui/shadcn/sheet';
@@ -137,7 +137,15 @@ export function TalksView({
     [param, model],
   );
   const detailOpen = !!param;
-  const open = useCallback((key: string): void => navigate('talks', key), []);
+  const detailRef = useRef<HTMLElement>(null);
+  const open = useCallback(
+    (key: string): void => {
+      // Schon offen: Detailkarte kurz hervorheben statt neu zu navigieren.
+      if (key === param && isDesktop) flashElement(detailRef.current);
+      else navigate('talks', key);
+    },
+    [param, isDesktop],
+  );
   const close = useCallback(() => navigate('talks'), []);
 
   // Esc schließt die Detailspalte, solange kein Sheet offen ist und nicht getippt wird.
@@ -298,13 +306,6 @@ export function TalksView({
           <>
             <NextTalk talk={model.next} today={today} onOpen={open} />
 
-            <StatFilters
-              entries={statEntries}
-              active={filters.tile}
-              onToggle={toggleTile}
-              label="Talks filtern"
-            />
-
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]">
               <div className="flex min-w-0 flex-col gap-6">
                 <Section
@@ -323,6 +324,8 @@ export function TalksView({
                     talks={model.talks}
                     filters={filters}
                     onFilters={setFilters}
+                    stats={statEntries}
+                    onToggleTile={toggleTile}
                     selectedKey={param}
                     today={today}
                     onOpen={open}
@@ -332,6 +335,7 @@ export function TalksView({
 
               {isDesktop && (
                 <aside
+                  ref={detailRef}
                   aria-label="Detail"
                   className="border-line bg-surface sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-[10px] border p-5"
                 >

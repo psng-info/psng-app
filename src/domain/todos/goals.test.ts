@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { goalPeriod, goalRows, goalsOf } from './goals';
+import { goalPeriod, goalRows, goalsOf, goalsTitle } from './goals';
 import { todos } from './test-helpers';
 
 const base = { Ebene: 'Ziel', Ziel: 'Onboarding' };
@@ -72,5 +72,19 @@ describe('goalsOf / goalPeriod', () => {
 
   it('ohne Unterpunkte: 0 Prozent', () => {
     expect(goalsOf(todos([base]), today)[0]?.pct).toBe(0);
+  });
+});
+
+describe('goalsTitle', () => {
+  const today = new Date(2026, 10, 26);
+  it('leitet das Quartal aus dem Ende ab', () => {
+    expect(goalsTitle(new Date(2026, 11, 31), today)).toBe('Schlüsselziele Q4');
+    expect(goalsTitle(new Date(2026, 2, 31), today)).toBe('Schlüsselziele Q1');
+    expect(goalsTitle(new Date(2026, 5, 30), today)).toBe('Schlüsselziele Q2');
+    expect(goalsTitle(new Date(2026, 8, 1), today)).toBe('Schlüsselziele Q3');
+  });
+  it('anderes Jahr: mit Jahreszahl; ohne Ende ohne Quartal', () => {
+    expect(goalsTitle(new Date(2027, 2, 31), today)).toBe('Schlüsselziele Q1 2027');
+    expect(goalsTitle(null, today)).toBe('Schlüsselziele');
   });
 });

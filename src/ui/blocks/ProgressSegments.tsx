@@ -15,18 +15,29 @@ export function ProgressSegments({
   segments,
   label,
   className,
+  compact = false,
 }: {
   segments: { kind: SegmentKind; title?: string }[];
   label: string;
   className?: string;
+  /** Schmale Zeilen: 3 px hoch, 2 px Abstand, ohne Mindestbreite. */
+  compact?: boolean;
 }) {
   return (
-    <span role="img" aria-label={label} className={cn('flex w-full min-w-24 gap-0.5', className)}>
+    <span
+      role="img"
+      aria-label={label}
+      className={cn('flex w-full gap-0.5', !compact && 'min-w-24', className)}
+    >
       {segments.map((s, i) => (
         <i
           key={i}
           title={s.title}
-          className={cn('block h-2 flex-1 rounded-[3px]', SEGMENT_STYLE[s.kind])}
+          className={cn(
+            'block flex-1',
+            compact ? 'h-[3px] min-w-[2px] rounded-[1px]' : 'h-2 rounded-[3px]',
+            SEGMENT_STYLE[s.kind],
+          )}
         />
       ))}
     </span>

@@ -31,6 +31,22 @@ test('Talks: Zahlenzeile filtern, Zeile öffnen, Ablauf sehen', async ({ page })
   await expect(detail.getByText('Talk auswählen')).toBeVisible();
 });
 
+test('Talks: Klick auf den offenen Talk hebt die Detailkarte hervor, Segmente in jeder Zeile', async ({
+  page,
+}) => {
+  await page.goto('/#/talks');
+  const list = page.getByRole('region', { name: 'Talkliste' });
+  // Fortschritt als einzelne Segmente, auch bei vergangenen Talks.
+  await expect(list.getByRole('img', { name: /Schritten erledigt/ }).first()).toBeVisible();
+  const row = list.getByRole('button', { name: /Breathing and Body/ });
+  await row.click();
+  const detail = page.getByRole('complementary', { name: 'Detail' });
+  await expect(detail.getByRole('img', { name: /Schritten erledigt/ }).first()).toBeVisible();
+  await row.click();
+  await expect(detail).toHaveClass(/detail-flash/);
+  await expect(page).toHaveURL(/#\/talks\/.+/);
+});
+
 test('Talks: kein horizontaler Überlauf bei 375px, auch mit offenem Detail', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/#/talks');

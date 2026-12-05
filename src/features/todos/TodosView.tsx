@@ -21,6 +21,7 @@ import {
   goalsOf,
   linkTargets,
   personOptions,
+  scopeCounts,
   tileCounts,
   tilesFor,
   type ConflictFn,
@@ -40,6 +41,7 @@ import {
   ToastRegion,
   type ToastData,
 } from '@/ui/blocks';
+import { flashElement } from '@/ui/lib/flash';
 import { useIsDesktop } from '@/ui/lib/useMediaQuery';
 import { Button } from '@/ui/shadcn/button';
 import { Sheet, SheetContent } from '@/ui/shadcn/sheet';
@@ -70,8 +72,6 @@ const EMPTY_TILE: Record<string, string> = {
   a: 'Keine offene Prio A.',
   hr: 'Kein Widerspruch zum HR-Sheet.',
 };
-
-const NO_IDS: ReadonlySet<string> = new Set();
 
 /**
  * To-dos: „Meine“ und „Alle“ in einer Ansicht. Zahlenzeile als Schnellfilter, Zeilenliste nach Fälligkeit,
@@ -162,26 +162,14 @@ export function TodosView({
     [todos, bpsa.todos, user, team, holders, parked, tiles, scope, filters, keepIds, today],
   );
   const counts = useMemo(() => tileCounts(list.base, tiles), [list.base, tiles]);
-  const meineOpen = useMemo(
+  const scopeNumbers = useMemo(
     () =>
-      buildList(
-        {
-          scope: 'meine',
-          psng: todos,
-          bpsa: bpsa.todos,
-          person: user,
-          people: team,
-          koordinationHolders: holders,
-          includeParked: false,
-          tiles,
-          filters: EMPTY_FILTERS,
-          keepIds: NO_IDS,
-        },
+      scopeCounts(
+        { psng: todos, bpsa: bpsa.todos, person: user, koordinationHolders: holders },
         today,
-      ).base.length,
-    [todos, bpsa.todos, user, team, holders, tiles, today],
+      ),
+    [todos, bpsa.todos, user, holders, today],
   );
-  const alleOpen = useMemo(() => todos.filter((t) => !t.isDone).length, [todos]);
 
   const goals = useMemo(() => goalsOf(todos, today), [todos, today]);
   const period = useMemo(() => goalPeriod(todos, today), [todos, today]);
@@ -217,8 +205,13 @@ export function TodosView({
     !!filters.since ||
     (scope === 'alle' && filters.showDone);
 
-  const open = (t: Todo): void => navigateTodos(scope, t.id);
-  const openId = (id: string): void => navigateTodos(scope, id);
+  const detailRef = useRef<HTMLElement>(null);
+  const openId = (id: string): void => {
+    // Schon offen: Detailkarte kurz hervorheben statt neu zu navigieren.
+    if (id.toUpperCase() === param?.toUpperCase() && isDesktop) flashElement(detailRef.current);
+    else navigateTodos(scope, id);
+  };
+  const open = (t: Todo): void => openId(t.id);
   const close = (): void => navigateTodos(scope);
 
   // Link mit ID (`#/todos/T07`): die Zeile ins Bild holen, ohne den Fokus zu stehlen.
@@ -405,7 +398,7 @@ export function TodosView({
       <div className="flex flex-wrap items-center gap-3">
         <ScopeSwitch
           scope={scope}
-          counts={{ meine: meineOpen, alle: alleOpen }}
+          counts={scopeNumbers}
           hrefs={{ meine: todosHash('meine', param), alle: todosHash('alle', param) }}
           onSelect={(s) => navigateTodos(s, param)}
         />
@@ -516,7 +509,15 @@ export function TodosView({
               />
             </div>
           )}
-          {scope === 'alle' && <GoalsSection goals={goals} period={period} today={today} />}
+          {scope === 'alle' && (
+            <GoalsSection
+              goals={goals}
+              todos={todos}
+              period={period}
+              today={today}
+              onOpenTodo={open}
+            />
+          )}
 
           <div className="grid items-start gap-6 pt-2 lg:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]">
             <div className="min-w-0">
@@ -557,6 +558,7 @@ export function TodosView({
 
             {isDesktop && (
               <aside
+                ref={detailRef}
                 aria-label="Detail"
                 className="border-line bg-surface sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-[10px] border p-5"
               >

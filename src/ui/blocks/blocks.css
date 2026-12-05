@@ -51,3 +51,39 @@ summary.no-marker::-webkit-details-marker {
 .row-settle {
   animation: psng-settle 160ms ease-out both;
 }
+
+/* Hervorhebung der Detailkarte, wenn ein schon offener Eintrag erneut angeklickt wird. */
+@keyframes psng-flash {
+  0% {
+    box-shadow: 0 0 0 0 var(--accent-brand);
+    transform: scale(1);
+  }
+  35% {
+    box-shadow: 0 0 0 3px var(--accent-brand);
+    transform: scale(1.012);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    transform: scale(1);
+  }
+}
+
+@keyframes psng-flash-still {
+  0%,
+  70% {
+    box-shadow: 0 0 0 2px var(--accent-brand);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.detail-flash {
+  animation: psng-flash 600ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-flash {
+    animation: psng-flash-still 600ms linear;
+  }
+}

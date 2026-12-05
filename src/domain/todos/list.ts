@@ -1,5 +1,5 @@
 import type { Person } from '@/domain/people';
-import { mineCount, mineTodos, type MineGroupResult } from './mine';
+import { mineCount, mineTodos, statusShown, type MineGroupResult } from './mine';
 import { groupByDue, filterTodos, type TodoFilters } from './view';
 import type { Tile } from './tiles';
 import type { Todo } from './types';
@@ -89,4 +89,28 @@ export function buildList(input: ListInput, today: Date): ListResult {
 /** Anzahl je Schnellfilter über der Basis (ohne Filter). */
 export function tileCounts(base: readonly Todo[], tiles: readonly Tile[]): Record<string, number> {
   return Object.fromEntries(tiles.map((t) => [t.key, base.filter(t.test).length]));
+}
+
+/**
+ * Zahlen am Umschalter „Meine | Alle“. Beide zählen dieselben Status (offen, läuft, wartet, ohne geparkt),
+ * dieselben Zeilen (PSNG, dazu BPSA nur wenn die Liste „Meine“ sie auch enthält) und jede Zeile genau einmal.
+ * „Meine“ ist damit immer eine Teilmenge von „Alle“, nie größer.
+ */
+export function scopeCounts(
+  input: Pick<ListInput, 'psng' | 'bpsa' | 'person' | 'koordinationHolders'>,
+  today: Date,
+): Record<ListScope, number> {
+  const includeBpsa = input.bpsa.length > 0;
+  const all = [...input.psng, ...input.bpsa];
+  const meine = flatten(
+    mineTodos(all, today, {
+      person: input.person,
+      koordinationHolders: input.koordinationHolders,
+      includeBpsa,
+    }),
+  ).length;
+  const alle = all.filter(
+    (t) => (t.source === 'psng' || includeBpsa) && statusShown(t, false),
+  ).length;
+  return { meine, alle };
 }
