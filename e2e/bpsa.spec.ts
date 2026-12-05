@@ -43,9 +43,8 @@ test('read-only: kein Abhaken, keine Notiz, kein neues To-do, Sheet-Link', async
 });
 
 test('PSNG-To-dos zeigen die Verknüpfung zurück (Rolle bpsa)', async ({ page }) => {
-  await page.goto('/#/todos');
-  await expect(page.getByRole('heading', { name: 'Lage' })).toBeVisible();
-  await page.getByRole('searchbox', { name: 'Suche' }).fill('T52');
-  const card = page.getByRole('article', { name: /T52/ });
-  await expect(card.getByRole('button', { name: /B01/ })).toBeVisible();
+  await page.goto('/#/todos/alle/T52');
+  const detail = page.getByRole('complementary', { name: 'Detail' });
+  await expect(detail.getByRole('button', { name: /B01/ })).toBeVisible();
+  await expect(page.locator('[data-todo-id="T52"]')).toContainText('B01');
 });
