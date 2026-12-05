@@ -1,4 +1,5 @@
 import { GOOGLE_SCOPES } from '@/data/config';
+import { clearStoredSession, loadStoredSession, saveStoredSession } from './tokenStore';
 
 /** Minimale Typen für Google Identity Services (Token Client). Nur was wir nutzen. */
 interface GsiTokenResponse {
@@ -10,7 +11,7 @@ interface GsiError {
   type?: string;
 }
 interface GsiTokenClient {
-  requestAccessToken(overrides?: { prompt?: string }): void;
+  requestAccessToken(overrides?: { prompt?: string; hint?: string }): void;
 }
 interface GsiGlobal {
   accounts: {
@@ -71,14 +72,52 @@ interface Pending {
   reject: (e: AuthError) => void;
 }
 
-/** Hält das Token nur im Speicher. Nie in localStorage, IndexedDB oder Logs. */
+/**
+ * Hält das Token im Speicher und im sessionStorage des Tabs (ADR 0008), damit Neuladen die
+ * Anmeldung nicht verliert. Nie in localStorage, IndexedDB oder Logs.
+ */
 export class GoogleSession {
   private token: string | null = null;
   private expiresAt = 0;
+  private email: string | null = null;
   private client: GsiTokenClient | null = null;
   private pending: { promise: Promise<string>; handlers: Pending } | null = null;
 
   constructor(private readonly clientId: string) {}
+
+  /**
+   * Übernimmt beim Start ein noch gültiges Token aus dem sessionStorage.
+   * Liefert die E-Mail (oder null) bei Erfolg. Bei abgelaufenem Token bleibt nur die E-Mail
+   * als Hinweis für die stille Erneuerung (`restoredHint`).
+   */
+  restore(now = Date.now()): { email: string | null } | null {
+    const s = loadStoredSession();
+    if (!s) return null;
+    this.email = s.email;
+    if (s.expiresAt - now > REFRESH_MARGIN_MS) {
+      this.token = s.token;
+      this.expiresAt = s.expiresAt;
+      return { email: s.email };
+    }
+    return null;
+  }
+
+  /** E-Mail aus einer abgelaufenen Sitzung, für die stille Erneuerung beim Start. */
+  restoredHint(): string | null {
+    return this.email;
+  }
+
+  /** Merkt die E-Mail nach dem Login und sichert die Sitzung im sessionStorage. */
+  setEmail(email: string): void {
+    this.email = email;
+    this.persist();
+  }
+
+  private persist(): void {
+    if (this.token) {
+      saveStoredSession({ token: this.token, expiresAt: this.expiresAt, email: this.email });
+    }
+  }
 
   hasToken(): boolean {
     return this.token !== null;
@@ -96,7 +135,9 @@ export class GoogleSession {
           return;
         }
         this.token = r.access_token;
-        this.expiresAt = Date.now() + Number(r.expires_in ?? 3600) * 1000;
+        const secs = Number(r.expires_in);
+        this.expiresAt = Date.now() + (Number.isFinite(secs) && secs > 0 ? secs : 3600) * 1000;
+        this.persist();
         this.settle(r.access_token, null);
       },
       error_callback: (e) => {
@@ -133,7 +174,10 @@ export class GoogleSession {
     });
     this.pending = { promise, handlers };
     this.prepare().then(
-      () => this.client?.requestAccessToken({ prompt }),
+      () =>
+        this.client?.requestAccessToken(
+          prompt === '' && this.email ? { prompt, hint: this.email } : { prompt },
+        ),
       (e: unknown) =>
         this.settle(
           null,
@@ -153,6 +197,8 @@ export class GoogleSession {
     if (!force && this.token && this.expiresAt - Date.now() > REFRESH_MARGIN_MS) {
       return Promise.resolve(this.token);
     }
+    // Nach 401 ist das gespeicherte Token ungültig: nicht für das nächste Neuladen behalten.
+    if (force) clearStoredSession();
     return this.request('');
   }
 
@@ -160,6 +206,8 @@ export class GoogleSession {
     const t = this.token;
     this.token = null;
     this.expiresAt = 0;
+    this.email = null;
+    clearStoredSession();
     if (!t) return;
     try {
       await new Promise<void>((resolve) => {

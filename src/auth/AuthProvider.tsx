@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { DATA_MODE, GOOGLE_CLIENT_ID } from '@/data/config';
 import { clearAllLocalData } from '@/data/clearLocal';
 import { DEMO_EMAIL } from '@/data/sheets/DemoAdapter';
@@ -34,9 +34,36 @@ function DemoAuth({ children }: { children: ReactNode }) {
 function GoogleAuth({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [session] = useState(() => (GOOGLE_CLIENT_ID ? new GoogleSession(GOOGLE_CLIENT_ID) : null));
-  const [status, setStatus] = useState<AuthStatus>('signed_out');
-  const [email, setEmail] = useState<string | null>(null);
+  // Neuladen: gültiges Token aus dem sessionStorage übernehmen, sonst ggf. still erneuern.
+  const [restored] = useState(() => session?.restore() ?? null);
+  const [hint] = useState(() => (restored ? null : (session?.restoredHint() ?? null)));
+  const [status, setStatus] = useState<AuthStatus>(
+    restored ? 'signed_in' : hint ? 'signing_in' : 'signed_out',
+  );
+  const [email, setEmail] = useState<string | null>(restored?.email ?? null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!session || !hint || restored) return;
+    let alive = true;
+    session
+      .getToken()
+      .then(async (token) => {
+        const mail = await fetchUserEmail(token);
+        if (!alive) return;
+        session.setEmail(mail);
+        setEmail(mail);
+        setStatus('signed_in');
+      })
+      .catch(() => {
+        if (!alive) return;
+        void session.revoke();
+        setStatus('signed_out');
+      });
+    return () => {
+      alive = false;
+    };
+  }, [session, hint, restored]);
 
   const preload = useCallback(() => {
     session?.prepare().catch(() => undefined);
@@ -48,7 +75,9 @@ function GoogleAuth({ children }: { children: ReactNode }) {
     setStatus('signing_in');
     try {
       const token = await session.signIn();
-      setEmail(await fetchUserEmail(token));
+      const mail = await fetchUserEmail(token);
+      session.setEmail(mail);
+      setEmail(mail);
       setStatus('signed_in');
     } catch (e) {
       setStatus('signed_out');
