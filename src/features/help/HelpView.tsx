@@ -3,18 +3,22 @@ import type { ReactNode } from 'react';
 import {
   DOCS,
   FORMS,
+  INTERN,
+  INTERN_INTRO,
   SHEETS,
   formEditUrl,
   formFillUrl,
   sheetUrl,
   type DocSource,
   type FormSource,
+  type InternLink,
   type SheetSource,
   type SourceRole,
 } from '@/app/sources';
 import { useHasRole } from '@/features/access/CurrentUser';
 import { cn } from '@/ui/lib/utils';
 import { Button } from '@/ui/shadcn/button';
+import { useFeedback } from '@/features/feedback';
 import { useIntro } from './useIntro';
 
 /** Link in einen neuen Tab. Der Hinweis „(neuer Tab)“ ist für Screenreader. */
@@ -134,6 +138,17 @@ function DocItem({ doc }: { doc: DocSource }) {
   );
 }
 
+function InternItem({ link }: { link: InternLink }) {
+  return (
+    <li className="border-line border-t py-2 first:border-t-0">
+      <Ext href={link.href} icon className="font-medium">
+        {link.title}
+      </Ext>
+      <p className="text-muted px-2 text-[13px] leading-[18px]">{link.note}</p>
+    </li>
+  );
+}
+
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-1 py-2">
@@ -215,11 +230,16 @@ export function HelpView() {
   const isHr = useHasRole('hr');
   const isBpsa = useHasRole('bpsa');
   const { openIntro } = useIntro();
+  const { openFeedback } = useFeedback();
   const allowed = (role: SourceRole | undefined) =>
     role === undefined || (role === 'hr' ? isHr : isBpsa);
 
   const sheets = SHEETS.filter((s) => allowed(s.role));
   const docs = DOCS.filter((d) => allowed(d.role));
+  const intern = INTERN.map((g) => ({
+    ...g,
+    links: g.links.filter((l) => allowed(l.role)),
+  }));
 
   return (
     <section aria-labelledby="hilfe-title" className="flex max-w-3xl flex-col gap-6">
@@ -227,7 +247,13 @@ export function HelpView() {
         <h1 id="hilfe-title" className="font-display text-2xl leading-[30px] font-semibold">
           Quellen und Hilfe
         </h1>
-        <p className="text-muted mt-1">Erklärung der App sowie alle Sheets, Formulare und Doku.</p>
+        <p className="text-muted mt-1">
+          Erklärung der App, wie das PSNG intern aufgebaut ist, sowie alle Sheets, Formulare und
+          Doku.
+        </p>
+        <Button type="button" variant="outline" className="mt-3" onClick={openFeedback}>
+          Feedback geben
+        </Button>
       </div>
 
       <div>
@@ -246,6 +272,23 @@ export function HelpView() {
           <Group title="Die App im Überblick">
             <Overview isHr={isHr} />
           </Group>
+        </Main>
+        <Main title="PSNG intern">
+          <p className="text-muted max-w-[65ch] pb-1">{INTERN_INTRO}</p>
+          {intern.map((g) => (
+            <Group key={g.title} title={g.title} count={g.links.length || undefined}>
+              {g.links.length > 0 && (
+                <List>
+                  {g.links.map((l) => (
+                    <InternItem key={l.href} link={l} />
+                  ))}
+                </List>
+              )}
+              {g.hint && (
+                <p className="text-muted px-2 pb-2 text-[13px] leading-[18px]">{g.hint}</p>
+              )}
+            </Group>
+          ))}
         </Main>
         <Main title="Quellen">
           <Group title="Sheets" count={sheets.length}>

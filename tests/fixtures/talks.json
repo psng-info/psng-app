@@ -992,5 +992,17 @@
    "Nein / No",
    "Einverstanden: PSNG speichert meine Angaben zur Organisation und Bewerbung des Talks und löscht sie auf Wunsch. / I agree: PSNG stores my details to organise and promote the talk and deletes them on request."
   ]
+ ],
+ "feedback": [
+  [
+   "Zeitstempel",
+   "Name",
+   "E-Mail",
+   "Bewertung",
+   "Was hilft",
+   "Was stört oder fehlt",
+   "Idee",
+   "Ansicht"
+  ]
  ]
 }

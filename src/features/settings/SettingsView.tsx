@@ -2,6 +2,7 @@ import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { useId } from 'react';
 import { useMoodEnabled } from '@/app/settings';
 import { useTheme, type Theme } from '@/app/theme';
+import { useFeedback } from '@/features/feedback';
 import { useIntro } from '@/features/help/useIntro';
 import { Section } from '@/ui/blocks';
 import { cn } from '@/ui/lib/utils';
@@ -106,6 +107,7 @@ function MoodSwitch({ labelId }: { labelId: string }) {
 /** `#/einstellungen`: Design, Mood-Meter und „Kurz erklärt“. Gilt pro Gerät. */
 export function SettingsView() {
   const { openIntro } = useIntro();
+  const { openFeedback } = useFeedback();
   const moodLabel = useId();
   return (
     <section aria-labelledby="einstellungen-title" className="flex max-w-3xl flex-col gap-8">
@@ -133,6 +135,17 @@ export function SettingsView() {
         <Row title="Geführte Tour" hint="Zeigt in zwei Minuten, wo was in der App liegt.">
           <Button type="button" variant="outline" onClick={openIntro}>
             Tour starten
+          </Button>
+        </Row>
+      </Section>
+
+      <Section title="Rückmeldung">
+        <Row
+          title="Feedback geben"
+          hint="Was hilft, was stört oder fehlt. Landet im Lecture-Sheet, Tab Feedback."
+        >
+          <Button type="button" variant="outline" onClick={openFeedback}>
+            Feedback geben
           </Button>
         </Row>
       </Section>

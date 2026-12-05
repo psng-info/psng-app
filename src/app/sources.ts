@@ -36,6 +36,8 @@ export const sheetUrl = (id: string, gid?: number): string =>
 export const formFillUrl = (id: string): string => `https://docs.google.com/forms/d/${id}/viewform`;
 export const formEditUrl = (id: string): string => `https://docs.google.com/forms/d/${id}/edit`;
 const docUrl = (id: string): string => `https://docs.google.com/document/d/${id}/edit`;
+const folderUrl = (id: string): string => `https://drive.google.com/drive/folders/${id}`;
+const fileUrl = (id: string): string => `https://drive.google.com/file/d/${id}/view`;
 const GITHUB = 'https://github.com/psng-info/psng-app';
 
 export const SHEETS: SheetSource[] = [
@@ -116,27 +118,6 @@ export const FORMS: FormSource[] = [
 
 export const DOCS: DocSource[] = [
   {
-    title: 'PSNG-Wiki',
-    note: 'Wie wir arbeiten, Grundlagen und Absprachen.',
-    href: docUrl('1Xf2zs-pLAnBLS7rYe3h3vIsKElqrpxPmu9m_Rz8VlfM'),
-  },
-  {
-    title: 'PSNG-Meetings',
-    note: 'Protokolle der Treffen.',
-    href: docUrl('1PtB8kgYMVedHRCqQYWB_X_75_tGux3c8Z7h5JcsAp6o'),
-  },
-  {
-    title: 'PSNG für neue Mitglieder',
-    note: 'Einstieg ins Team.',
-    href: docUrl('1JhpwyQegUkzwJ7Ek91OzKfeSjX2ky7dBqHW6X0qUCok'),
-  },
-  {
-    title: 'SOP HR: Kandidatenprozess',
-    note: 'Lesefassung. Nur für die Rolle HR.',
-    href: docUrl('178tjqRYJF2ElRRcpL3rQ1R7c2cNFOvagC-yP1Uq6-eA'),
-    role: 'hr',
-  },
-  {
     title: 'App: README',
     note: 'Einrichtung der App auf GitHub.',
     href: `${GITHUB}#readme`,
@@ -150,5 +131,137 @@ export const DOCS: DocSource[] = [
     title: 'App: Spezifikation',
     note: 'Was die App kann und warum, auf GitHub.',
     href: `${GITHUB}/blob/main/docs/spec.md`,
+  },
+];
+
+// --- PSNG intern ------------------------------------------------------------
+
+/** Ein Link im Bereich „PSNG intern“. Zweck-Zeile kurz und neutral. */
+export interface InternLink {
+  title: string;
+  note: string;
+  href: string;
+  /** Nur mit dieser Rolle anzeigen. */
+  role?: SourceRole;
+}
+
+export interface InternGroup {
+  title: string;
+  links: InternLink[];
+  /** Hinweis unter der Liste. */
+  hint?: string;
+}
+
+export const INTERN_INTRO =
+  'Wie das PSNG intern aufgebaut ist und wo was liegt. Die zentrale Quelle bleibt das Wiki.';
+
+export const INTERN: InternGroup[] = [
+  {
+    title: 'Wissen und Beschlüsse',
+    links: [
+      {
+        title: 'PSNG-Wiki',
+        note: 'Ziele, Rollen, SOPs und Beschlüsse. Die zentrale Quelle.',
+        href: docUrl('1Xf2zs-pLAnBLS7rYe3h3vIsKElqrpxPmu9m_Rz8VlfM'),
+      },
+      {
+        title: 'PSNG-Meetings',
+        note: 'Protokolle und Agenda der Treffen.',
+        href: docUrl('1PtB8kgYMVedHRCqQYWB_X_75_tGux3c8Z7h5JcsAp6o'),
+      },
+      {
+        title: 'PSNG für neue Mitglieder',
+        note: 'Einstieg ins Team.',
+        href: docUrl('1JhpwyQegUkzwJ7Ek91OzKfeSjX2ky7dBqHW6X0qUCok'),
+      },
+      {
+        title: 'Satzung',
+        note: 'Satzung des Vereins.',
+        href: fileUrl('1hb-wRDpC7EApD1vYZ7CXmERdkgsNk9bs'),
+      },
+      {
+        title: 'Student Forum 2027',
+        note: 'Planung zum Student Forum 2027.',
+        href: docUrl('1DI_EHDYDh1Sg6dWd5iVDkDNkerZhDwD7eUHZlIIl-bs'),
+      },
+    ],
+  },
+  {
+    title: 'Ablagen im Drive',
+    links: [
+      {
+        title: 'PSNG',
+        note: 'Hauptordner.',
+        href: folderUrl('1zZ7yU38oh7fSJCnl2w_raPJP6jf69Z61'),
+      },
+      {
+        title: 'HR',
+        note: 'Ablage für HR. Nur für die Rolle HR.',
+        href: folderUrl('1plp_1ZUZbn2diryBI-oQ4BGADbP0UrCF'),
+        role: 'hr',
+      },
+      {
+        title: 'Lecture Series',
+        note: 'Ablage der Lecture Series.',
+        href: folderUrl('1qLw_sg7iF22S8EZmD0eSeZqwxH8PcLsq'),
+      },
+      {
+        title: 'Events',
+        note: 'Ablage für Veranstaltungen.',
+        href: folderUrl('1iAGvXgG9H0NEQHaxzOKD7Xqgen46oskR'),
+      },
+      {
+        title: 'Outreach & Kooperationen',
+        note: 'Ablage für Outreach und Kooperationen.',
+        href: folderUrl('1MxJCmFckHY-bAn5j3JpvTjYhLSwDHmeX'),
+      },
+      {
+        title: 'uniMIND Outreach 2026',
+        note: 'Ablage zum Outreach mit uniMIND 2026.',
+        href: folderUrl('1Jf0xZTFCraEDN4jaLmWclG-4dEGBsCWk'),
+      },
+      {
+        title: 'Marketing',
+        note: 'Ablage für Marketing.',
+        href: folderUrl('1OM_4RnILCnbPo00pfQOqgJN06Tu_Q4sw'),
+      },
+      {
+        title: 'Website',
+        note: 'Ablage für die Website.',
+        href: folderUrl('171m2qNhcRFomJS6D3pXzECfpK7vfUQQX'),
+      },
+      {
+        title: 'IT',
+        note: 'Ablage für IT, unter anderem KI-Vorlagen.',
+        href: folderUrl('1od77SoSFYNO-Oew2qiIhJT7l06idG7NZ'),
+      },
+      {
+        title: 'Vereinsgründung',
+        note: 'Unterlagen zur Vereinsgründung, darunter die Satzung.',
+        href: folderUrl('1l5VAH_HupLLYT8ekB5mzQTnsJ4ikL_JM'),
+      },
+      {
+        title: 'Akademische Ressourcen',
+        note: 'Sammlung akademischer Ressourcen.',
+        href: folderUrl('1fqtIVfOJg-QDZQJ0ik4j5DqVBWGiOQ3T'),
+      },
+      {
+        title: 'Fotos+Videos',
+        note: 'Fotos und Videos.',
+        href: folderUrl('1Th9-ziu9vnZEIzgBS0mqgeOzDaotvkmd'),
+      },
+    ],
+  },
+  {
+    title: 'Prozesse (SOPs)',
+    hint: 'Weitere SOPs stehen im Wiki unter SOPs.',
+    links: [
+      {
+        title: 'SOP HR: Kandidatenprozess',
+        note: 'Lesefassung. Nur für die Rolle HR.',
+        href: docUrl('178tjqRYJF2ElRRcpL3rQ1R7c2cNFOvagC-yP1Uq6-eA'),
+        role: 'hr',
+      },
+    ],
   },
 ];
