@@ -43,7 +43,15 @@ export function ProgressSegments({
             {s.title && (
               <span
                 aria-hidden="true"
-                className="bg-fg text-bg pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 hidden -translate-x-1/2 rounded-md px-2 py-1 text-xs whitespace-nowrap shadow-sm group-hover:block"
+                className={cn(
+                  'bg-fg text-bg pointer-events-none absolute bottom-full z-20 mb-1 hidden w-max max-w-56 rounded-md px-2 py-1 text-xs shadow-sm group-hover:block',
+                  // Am Rand nach innen ausrichten, damit nichts abgeschnitten wird.
+                  i < segments.length / 3
+                    ? 'left-0'
+                    : i >= (segments.length * 2) / 3
+                      ? 'right-0'
+                      : 'left-1/2 -translate-x-1/2',
+                )}
               >
                 {s.title}
               </span>
