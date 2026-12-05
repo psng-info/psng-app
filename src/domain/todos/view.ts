@@ -1,5 +1,8 @@
 import { daysFrom } from '@/domain/dates';
+import type { Person } from '@/domain/people';
 import { norm } from '@/domain/text';
+import { belongsTo } from './belongs';
+import { DUE_GROUPS, dueGroupOf } from './due';
 import { TILES, type Tile } from './tiles';
 import type { Todo } from './types';
 
@@ -57,6 +60,10 @@ export function sinceOk(t: Todo, since: SinceKey, today: Date): boolean {
 
 export interface FilterOptions {
   tiles?: readonly Tile[];
+  /** Team aus dem Tab Zugang. Der Personenfilter sucht darin die Person und prüft mit `belongsTo`. */
+  people?: readonly Person[];
+  /** Vornamen der Koordination-Inhaber (für die Übergangsregel in `belongsTo`). */
+  koordinationHolders?: readonly string[];
   /** Diese IDs bleiben trotz Erledigt-Filter und Kachel sichtbar (gerade abgehakt, noch am Speichern). */
   keepIds?: ReadonlySet<string>;
 }
@@ -77,13 +84,17 @@ export function filterTodos(
 ): Todo[] {
   const tile = f.tile ? (opts.tiles ?? TILES).find((x) => x.key === f.tile) : undefined;
   const q = norm(f.q);
+  const holders = opts.koordinationHolders ?? [];
+  const person = f.person ? opts.people?.find((p) => p.name === f.person) : undefined;
+  // Unbekannte Person (nicht im Team): nichts passt.
+  if (f.person && !person) return [];
   return todos.filter((t) => {
-    if (f.person && !t.owners.includes(f.person)) return false;
+    if (person && !belongsTo(t, person, holders)) return false;
     if (f.area && t.area !== f.area) return false;
     if (!sinceOk(t, f.since, today)) return false;
     if (q && !haystack(t).includes(q)) return false;
     if (opts.keepIds?.has(t.id)) return true;
-    if (!(f.showDone || !t.isDone || f.tile === 'done' || f.since)) return false;
+    if (!(f.showDone || !t.isDone || f.since)) return false;
     return !tile || tile.test(t);
   });
 }
@@ -94,14 +105,20 @@ export interface CountedOption {
   count: number;
 }
 
-/** Personen mit Zahl offener To-dos, meiste zuerst. */
-export function personOptions(todos: Todo[]): CountedOption[] {
-  const counts = new Map<string, number>();
-  for (const t of todos)
-    if (!t.isDone) for (const n of t.owners) counts.set(n, (counts.get(n) ?? 0) + 1);
-  return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de'))
-    .map(([value, count]) => ({ value, label: value, count }));
+/** Personen des Teams mit Zahl ihrer offenen To-dos (über `belongsTo`), meiste zuerst. Ohne offene To-dos fallen sie weg. */
+export function personOptions(
+  todos: Todo[],
+  people: readonly Person[],
+  koordinationHolders: readonly string[] = [],
+): CountedOption[] {
+  return people
+    .map((p) => ({
+      value: p.name,
+      label: p.name,
+      count: todos.filter((t) => !t.isDone && belongsTo(t, p, koordinationHolders)).length,
+    }))
+    .filter((o) => o.count > 0)
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'de'));
 }
 
 /** Alle Bereiche (auch ohne offene To-dos), alphabetisch, mit Zahl offener. */
@@ -118,83 +135,20 @@ export function areaOptions(todos: Todo[]): CountedOption[] {
 
 /* ---------- Gruppen ---------- */
 
-export type GroupKey = 'Modus' | 'Ebene' | 'Ziel' | 'Person';
-export const GROUP_KEYS: readonly GroupKey[] = ['Modus', 'Ebene', 'Ziel', 'Person'];
-
-interface GroupDef {
-  field: 'mode' | 'level' | 'goal' | null;
-  order: string[];
-  names: Record<string, string>;
-  hints: Record<string, string>;
-}
-
-const GROUPS: Record<GroupKey, GroupDef> = {
-  Modus: {
-    field: 'mode',
-    order: ['selbst', 'koordinieren', 'entscheiden', 'delegieren'],
-    names: {
-      selbst: 'Selbst tun',
-      koordinieren: 'Koordinieren',
-      entscheiden: 'Entscheiden',
-      delegieren: 'Delegiert',
-    },
-    hints: {
-      selbst: 'macht die Koordination',
-      koordinieren: 'Leute abstimmen',
-      entscheiden: 'Entscheidung herbeiführen',
-      delegieren: 'andere machen, Koordination hält nach',
-    },
-  },
-  Ebene: {
-    field: 'level',
-    order: ['Schritt', 'Projekt', 'Ziel'],
-    names: { Schritt: 'Konkrete Schritte', Projekt: 'Projekte', Ziel: 'Ziele' },
-    hints: { Schritt: 'eine Handlung', Projekt: 'mehrere Schritte', Ziel: 'Q4-Ziel' },
-  },
-  Ziel: {
-    field: 'goal',
-    order: ['e.V.', 'Onboarding', 'Lecture-Pipeline', 'Außerhalb Q4'],
-    names: {},
-    hints: {},
-  },
-  Person: { field: null, order: [], names: {}, hints: {} },
-};
-
 export interface Bucket {
   key: string;
   label: string;
-  hint?: string;
   todos: Todo[];
 }
 
 /**
- * Spalten der Liste. Modus zeigt immer alle vier Spalten, die anderen nur gefüllte.
- * Innerhalb einer Spalte nach `sortTodos` sortiert.
+ * Gruppen nach Fälligkeit (Überfällig, Diese Woche, Später, Ohne Deadline), leere fehlen.
+ * Innerhalb einer Gruppe nach `sortTodos` sortiert. Dieselbe Einteilung wie „Meine To-dos“.
  */
-export function groupTodos(todos: Todo[], group: GroupKey): Bucket[] {
-  const def = GROUPS[group];
-  const map = new Map<string, Todo[]>();
-  if (def.field === null) {
-    for (const t of todos) {
-      for (const p of t.owners) map.set(p, [...(map.get(p) ?? []), t]);
-    }
-  } else {
-    for (const k of def.order) map.set(k, []);
-    for (const t of todos) {
-      const k = t[def.field] || 'Ohne Angabe';
-      map.set(k, [...(map.get(k) ?? []), t]);
-    }
-  }
-  let entries = [...map.entries()];
-  if (def.field === null) {
-    entries = entries.sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'de'));
-  }
-  return entries
-    .filter(([, v]) => v.length > 0 || group === 'Modus')
-    .map(([key, v]) => ({
-      key,
-      label: def.names[key] ?? key,
-      ...(def.hints[key] ? { hint: def.hints[key] } : {}),
-      todos: [...v].sort(sortTodos),
-    }));
+export function groupByDue(todos: Todo[], today: Date): Bucket[] {
+  return DUE_GROUPS.map((group) => ({
+    key: group,
+    label: group,
+    todos: todos.filter((t) => dueGroupOf(t, today) === group).sort(sortTodos),
+  })).filter((b) => b.todos.length > 0);
 }

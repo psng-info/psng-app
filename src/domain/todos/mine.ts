@@ -1,12 +1,12 @@
-import { daysFrom } from '@/domain/dates';
 import type { Person } from '@/domain/people';
 import { belongsTo } from './belongs';
+import { DUE_GROUPS, dueGroupOf, type DueGroup } from './due';
 import { linkMap } from './links';
 import type { Todo } from './types';
 
-/** Gruppen von „Meine To-dos“ in Anzeigereihenfolge. */
-export const MINE_GROUPS = ['Überfällig', 'Diese Woche', 'Später', 'Ohne Deadline'] as const;
-export type MineGroup = (typeof MINE_GROUPS)[number];
+/** Gruppen von „Meine To-dos“: dieselben wie in der Liste aller To-dos (siehe `due.ts`). */
+export const MINE_GROUPS = DUE_GROUPS;
+export type MineGroup = DueGroup;
 
 /** Eine Zeile der Ansicht: das To-do und darunter verknüpfte BPSA-To-dos (nur unter PSNG-Zeilen). */
 export interface MineItem {
@@ -50,14 +50,7 @@ export function compareMine(a: Todo, b: Todo): number {
   return a.id.localeCompare(b.id, 'de', { numeric: true });
 }
 
-/** Gruppe nach Deadline: Überfällig (vor heute), Diese Woche (heute bis Sonntag), Später, sonst ohne Deadline. */
-export function mineGroupOf(todo: Todo, today: Date): MineGroup {
-  if (!todo.deadline) return 'Ohne Deadline';
-  const n = daysFrom(todo.deadline, today);
-  if (n < 0) return 'Überfällig';
-  const untilSunday = (7 - today.getDay()) % 7;
-  return n <= untilSunday ? 'Diese Woche' : 'Später';
-}
+export const mineGroupOf = dueGroupOf;
 
 /**
  * „Meine To-dos“: Auswahl über `belongsTo`, Statusfilter, Gruppen nach Deadline, Sortierung.

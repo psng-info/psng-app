@@ -13,11 +13,11 @@ export interface Todo {
   id: string;
   /** Sheet, aus dem die Zeile gelesen wurde. */
   source: TodoSource;
-  /** Spalte „Owner“ (Kürzel, nur BPSA-Sheet), sonst leer. */
+  /** Spalte „Owner“ (Kürzel, mehrere mit Komma oder Leerzeichen). Leer, wenn die Zeile keinen Owner hat oder die Spalte im Sheet fehlt. */
   owner: string;
-  /** Spalte „Kontext“ (BPSA, PSNG, Beide; nur BPSA-Sheet), sonst leer. */
+  /** Spalte „Kontext“ (PSNG, BPSA, Beide), leer ohne Spalte. */
   context: string;
-  /** Spalte „Verknüpft“: IDs verknüpfter To-dos (nur BPSA-Sheet), sonst leer. */
+  /** Spalte „Verknüpft“: IDs verknüpfter To-dos, leer ohne Spalte. */
   linked: string[];
   title: string;
   /** Status aus dem Sheet, leer = „offen“. */
@@ -52,7 +52,11 @@ export interface Todo {
   waiting: boolean;
   /** Letzte Berührung: spätestes von Geändert, Erledigt, Erfasst. */
   touched: Date | null;
-  /** „Delegiert an“, sonst „Wartet auf“, sonst die Rolleninhaber der Koordination (Fallback „Koordination“). BPSA: bevorzugt „Owner“. */
+  /**
+   * Anzeige der Verantwortlichen: „Owner“ (Kürzel, über das Team zu Namen aufgelöst), sonst „Delegiert an“,
+   * sonst bei PSNG-Modus selbst, koordinieren oder entscheiden die Rolleninhaber der Koordination.
+   * Leer = „Ohne Owner“. „Wartet auf“ ist kein Owner.
+   */
   owners: string[];
   /** Zeilennummer im Sheet (Kopfzeile = 1). */
   row: number;

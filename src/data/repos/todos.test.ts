@@ -3,7 +3,7 @@ import type { Values } from '@/domain/rows';
 import { TODO_HEADER, todoValues } from '@/domain/todos/test-helpers';
 import { SHEET_IDS } from '../config';
 import { SheetsError, type SheetsAdapter } from '../sheets/SheetsAdapter';
-import { addTodoNote, completeTodo, createTodo } from './todos';
+import { addTodoNote, completeTodo, createTodo, setOwner } from './todos';
 
 const TODAY = new Date(2026, 10, 26);
 
@@ -138,5 +138,61 @@ describe('createTodo', () => {
     const f = fake(todoValues([]));
     await expect(createTodo(f.adapter, { 'To-do': '' }, TODAY)).rejects.toBeInstanceOf(SheetsError);
     expect(f.calls).toHaveLength(0);
+  });
+});
+
+const OWNER_HEADER = [...TODO_HEADER, 'Owner', 'Kontext', 'Verknüpft'];
+const ownerValues = (rows: Record<string, string>[]): Values => [
+  OWNER_HEADER,
+  ...rows.map((r) => OWNER_HEADER.map((h) => r[h] ?? '')),
+];
+const letter = (name: string) => String.fromCharCode(65 + OWNER_HEADER.indexOf(name));
+
+describe('setOwner', () => {
+  it('liest frisch, findet die Zeile über die ID und schreibt genau eine Zelle', async () => {
+    const f = fake(ownerValues([{ ID: 'T01' }, { ID: 'T02' }]));
+    await setOwner(f.adapter, 'T02', ' DM, MT ');
+    expect(f.reads()).toBe(1);
+    const cells = f.calls.filter((c) => c.kind === 'cell');
+    expect(cells.map((c) => c.args.slice(1))).toEqual([[`'To-dos'!${letter('Owner')}3`, 'DM, MT']]);
+  });
+
+  it('Owner leeren schreibt eine leere Zelle', async () => {
+    const f = fake(ownerValues([{ ID: 'T01', Owner: 'DM' }]));
+    await setOwner(f.adapter, 'T01', '');
+    expect(f.calls.filter((c) => c.kind === 'cell').map((c) => c.args[2])).toEqual(['']);
+  });
+
+  it('Spalte Owner fehlt: klarer Fehler, nichts geschrieben, keine Zellinhalte in der Meldung', async () => {
+    const f = fake(todoValues([{ ID: 'T01', 'To-do': 'Geheim' }]));
+    const err = await setOwner(f.adapter, 'T01', 'DM').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(SheetsError);
+    expect((err as SheetsError).message).toBe('Spalte Owner fehlt im Sheet.');
+    expect((err as SheetsError).message).not.toContain('Geheim');
+    expect(f.calls.filter((c) => c.kind === 'cell')).toHaveLength(0);
+  });
+
+  it('unbekannte ID: row_missing', async () => {
+    const f = fake(ownerValues([{ ID: 'T01' }]));
+    await expect(setOwner(f.adapter, 'T99', 'DM')).rejects.toMatchObject({ kind: 'row_missing' });
+  });
+});
+
+describe('createTodo mit und ohne Spalte Owner', () => {
+  it('mit Spalte: Owner = Kürzel der angemeldeten Person', async () => {
+    const f = fake(ownerValues([{ ID: 'T05' }]));
+    await createTodo(f.adapter, { 'To-do': 'Neu', Owner: 'DM' }, TODAY);
+    const row = f.calls.find((c) => c.kind === 'append')?.args[2] as string[];
+    expect(row[OWNER_HEADER.indexOf('Owner')]).toBe('DM');
+    expect(row[OWNER_HEADER.indexOf('Kontext')]).toBe('');
+    expect(row).toHaveLength(OWNER_HEADER.length);
+  });
+
+  it('ohne Spalte: wie bisher, Owner wird nicht geschrieben', async () => {
+    const f = fake(todoValues([{ ID: 'T05' }]));
+    await createTodo(f.adapter, { 'To-do': 'Neu', Owner: 'DM' }, TODAY);
+    const row = f.calls.find((c) => c.kind === 'append')?.args[2] as string[];
+    expect(row).toHaveLength(TODO_HEADER.length);
+    expect(row).not.toContain('DM');
   });
 });

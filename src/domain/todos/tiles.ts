@@ -9,16 +9,16 @@ export interface Tile {
 }
 
 /**
- * Lage-Kacheln. Mit `conflict` (vom HR-Feature) kommt „Widerspruch HR“ vor „Abgeschlossen“ dazu.
- * Ohne `conflict` fehlt die Kachel.
+ * Lage-Kacheln. Mit `conflict` (vom HR-Feature) kommt „Widerspruch HR“ am Ende dazu, sonst fehlt die Kachel.
+ * Erledigte haben keine Kachel, sie kommen über den Filter „Erledigte anzeigen“.
  */
 export function tilesFor(conflict?: ConflictFn): Tile[] {
   const tiles: Tile[] = [
     { key: 'late', label: 'Überfällig', level: 'crit', test: (t) => t.late },
-    { key: 'week', label: 'Fällig in 7 Tagen', level: 'warn', test: (t) => t.week },
-    { key: 'a', label: 'Prio A offen', level: 'crit', test: (t) => !t.isDone && t.prio === 'A' },
-    { key: 'self', label: 'Selbst tun', test: (t) => !t.isDone && t.mode === 'selbst' },
-    { key: 'wait', label: 'Wartet auf andere', level: 'warn', test: (t) => t.waiting },
+    { key: 'week', label: 'Diese Woche', level: 'warn', test: (t) => t.week },
+    { key: 'wait', label: 'Wartet', level: 'warn', test: (t) => t.waiting },
+    { key: 'noowner', label: 'Ohne Owner', test: (t) => !t.isDone && t.owners.length === 0 },
+    { key: 'a', label: 'Prio A', level: 'crit', test: (t) => !t.isDone && t.prio === 'A' },
   ];
   if (conflict) {
     tiles.push({
@@ -28,7 +28,6 @@ export function tilesFor(conflict?: ConflictFn): Tile[] {
       test: (t) => !t.isDone && conflict(t) !== null,
     });
   }
-  tiles.push({ key: 'done', label: 'Abgeschlossen', test: (t) => t.isDone });
   return tiles;
 }
 

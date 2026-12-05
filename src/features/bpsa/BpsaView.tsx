@@ -208,7 +208,6 @@ export function BpsaView() {
                       <TodoCard
                         todo={t}
                         today={psng.today}
-                        group="Person"
                         pending={false}
                         isMember={isMember}
                         readOnly

@@ -37,3 +37,12 @@ test('Neues To-do anlegen', async ({ page }) => {
   await expect(page.getByRole('article', { name: /T118 Poster/ })).toBeVisible();
   await expect(page.getByRole('article', { name: /T118/ })).toContainText('App 26.11.2026');
 });
+
+test('Kachel „Ohne Owner“ zeigt To-dos ohne Owner, Gruppen folgen der Fälligkeit', async ({
+  page,
+}) => {
+  await expect(page.getByRole('heading', { name: 'Überfällig', level: 4 })).toBeVisible();
+  await page.getByRole('button', { name: /Ohne Owner/ }).click();
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await expect(page.getByRole('article', { name: /T111/ })).toBeVisible();
+});

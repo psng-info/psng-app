@@ -33,7 +33,8 @@ export const RANGES = {
     speakerForm: "'Speaker-Formular'!A1:AD400",
   },
   access: 'Zugang!A1:D200',
-  todos: "'To-dos'!A1:R1000",
+  /** Spalten trotzdem über die Kopfzeile finden: Owner, Kontext, Verknüpft stehen (sobald angelegt) hinten. */
+  todos: "'To-dos'!A1:U1000",
   /** Spalten trotzdem über die Kopfzeile finden: Owner, Kontext, Verknüpft stehen hinten. */
   bpsa: "'To-dos'!A1:U1000",
   hr: {

@@ -9,10 +9,13 @@ import { todosMood } from './mood';
 import { parseTodos } from './parse';
 import { TODAY } from './test-helpers';
 import { TILES } from './tiles';
-import { EMPTY_FILTERS, filterTodos, groupTodos } from './view';
+import { EMPTY_FILTERS, filterTodos, groupByDue } from './view';
 import { nextTodoId } from './write';
 
-const t = parseTodos(fixture.todos, TODAY);
+// Demo-Team: Demo (DM, Rolle koordination) und Meta (MT).
+const demo = makePerson({ name: 'Demo', kuerzel: 'DM', roles: ['kern', 'koordination'] });
+const meta = makePerson({ name: 'Meta Beispiel', kuerzel: 'MT', roles: ['kern'] });
+const t = parseTodos(fixture.todos, TODAY, { koordination: ['Demo'], people: [demo, meta] });
 
 describe('Fixture todos.json (heute 26.11.2026)', () => {
   it('liest alle 43 To-dos', () => {
@@ -21,7 +24,7 @@ describe('Fixture todos.json (heute 26.11.2026)', () => {
 
   it('Kacheln', () => {
     const n = Object.fromEntries(TILES.map((x) => [x.key, t.filter(x.test).length]));
-    expect(n).toEqual({ late: 2, week: 5, a: 13, self: 7, wait: 7, done: 19 });
+    expect(n).toEqual({ late: 2, week: 5, wait: 7, noowner: 1, a: 13 });
   });
 
   it('überfällig und bald fällig', () => {
@@ -45,18 +48,32 @@ describe('Fixture todos.json (heute 26.11.2026)', () => {
     expect(goalPeriod(t, TODAY)).toMatchObject({ daysLeft: 35 });
   });
 
-  it('Modus-Spalten ohne Erledigte', () => {
+  it('Gruppen nach Fälligkeit ohne Erledigte', () => {
     const shown = filterTodos(t, EMPTY_FILTERS, TODAY);
     expect(shown).toHaveLength(24);
-    const b = groupTodos(shown, 'Modus');
+    const b = groupByDue(shown, TODAY);
     expect(b.map((x) => [x.key, x.todos.length])).toEqual([
-      ['selbst', 7],
-      ['koordinieren', 8],
-      ['entscheiden', 3],
-      ['delegieren', 6],
+      ['Überfällig', 2],
+      ['Diese Woche', 2],
+      ['Später', 15],
+      ['Ohne Deadline', 5],
     ]);
     // überfällig zuerst
-    expect(b[0]?.todos.slice(0, 2).map((x) => x.id)).toEqual(['T104', 'T105']);
+    expect(b[0]?.todos.map((x) => x.id)).toEqual(['T104', 'T105']);
+  });
+
+  it('Owner-Fälle der Demo-Daten', () => {
+    const by = (id: string) => t.find((x) => x.id === id)!;
+    expect(by('T101').owners).toEqual(['Demo']); // Owner DM, aufgelöst
+    expect(by('T116').owners).toEqual(['Demo', 'Meta Beispiel']);
+    expect(belongsTo(by('T116'), demo, ['Demo'])).toBe(true);
+    expect(belongsTo(by('T116'), meta, ['Demo'])).toBe(true);
+    expect(belongsTo(by('T104'), demo, ['Demo'])).toBe(false); // Owner MT, obwohl Modus selbst
+    expect(belongsTo(by('T104'), meta, ['Demo'])).toBe(true);
+    expect(belongsTo(by('T108'), meta, ['Demo'])).toBe(true); // Owner MT schlägt Delegiert an Stela
+    expect(by('T112').owners).toEqual(['Demo']); // leer, Modus selbst: Koordination
+    expect(by('T111').owners).toEqual([]); // delegieren ohne Delegiert an
+    expect(by('T111').isDone).toBe(false);
   });
 
   it('Mood und nächste ID', () => {

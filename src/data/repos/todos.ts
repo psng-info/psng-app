@@ -5,12 +5,13 @@ import {
   appendNote,
   completePatch,
   findTodoRow,
+  hasOwnerColumn,
   newTodoRow,
   nextTodoId,
   validateNewTodo,
   withAppendedRow,
   withCells,
-  type NewTodoFields,
+  type NewTodoInput,
 } from '@/domain/todos';
 import { useSheets } from '../AdapterContext';
 import { RANGES, REFETCH, SHEET_IDS, STALE_MS, TABS } from '../config';
@@ -78,10 +79,24 @@ export async function addTodoNote(
   });
 }
 
-/** Neues To-do: frisch lesen, nächste ID, eine Zeile anhängen. Gibt die neue ID zurück. */
+/**
+ * Owner setzen: eine Zelle in der Spalte `Owner` (Kürzel, mehrere mit Komma). Frisch lesen, Zeile über die ID finden.
+ * Fehlt die Spalte im Sheet, kommt ein klarer Fehler ohne Zellinhalte.
+ */
+export async function setOwner(sheets: SheetsAdapter, id: string, kuerzel: string): Promise<void> {
+  const { values, header, sheetRow } = await locate(sheets, id, []);
+  if (!hasOwnerColumn(values))
+    throw new SheetsError('missing_column', 'Spalte Owner fehlt im Sheet.');
+  await writeCells(sheets, header, sheetRow, { Owner: kuerzel.trim() });
+}
+
+/**
+ * Neues To-do: frisch lesen, nächste ID, eine Zeile anhängen. Gibt die neue ID zurück.
+ * `fields.Owner` (Kürzel der angemeldeten Person) wird nur geschrieben, wenn es die Spalte Owner gibt.
+ */
 export async function createTodo(
   sheets: SheetsAdapter,
-  fields: Partial<NewTodoFields>,
+  fields: NewTodoInput,
   today: Date,
 ): Promise<string> {
   const errors = validateNewTodo(fields);
@@ -172,8 +187,23 @@ export function useUpdateTodoNote(callbacks?: WriteCallbacks<{ id: string; text:
   );
 }
 
-export function useCreateTodo(callbacks?: WriteCallbacks<Partial<NewTodoFields>, string>) {
-  return useWrite<Partial<NewTodoFields>, string>(
+export function useSetOwner(callbacks?: WriteCallbacks<{ id: string; kuerzel: string }, void>) {
+  return useWrite<{ id: string; kuerzel: string }>(
+    'owner',
+    (s, v) => setOwner(s, v.id, v.kuerzel),
+    (values, v) => withCells(values, v.id, { Owner: v.kuerzel.trim() }),
+    callbacks,
+  );
+}
+
+/** Gibt es im Sheet die Spalte `Owner`? Solange nichts geladen ist: false. Die UI zeigt das Feld nur dann. */
+export function useHasOwnerColumn(): boolean {
+  const { data } = useTodosData();
+  return hasOwnerColumn(data);
+}
+
+export function useCreateTodo(callbacks?: WriteCallbacks<NewTodoInput, string>) {
+  return useWrite<NewTodoInput, string>(
     'create',
     (s, v, day) => createTodo(s, v, day),
     (values, v, day) => {
