@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 // Die Konfiguration blendet „Kurz erklärt“ für alle Tests aus. Hier starten wir ohne gemerkte Einstellungen.
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test('Kurz erklärt: Streifen, Erklärung durchklicken, später und ausblenden', async ({
+test('Tour: Streifen, Weiter navigiert und hebt hervor, Esc schließt, später und ausblenden', async ({
   page,
   context,
 }) => {
@@ -12,22 +12,44 @@ test('Kurz erklärt: Streifen, Erklärung durchklicken, später und ausblenden',
   await expect(banner).toBeVisible();
   await expect(banner).toContainText('Neu hier?');
 
-  await banner.getByRole('button', { name: 'Jetzt lesen' }).click();
+  await banner.getByRole('button', { name: 'Tour starten' }).click();
   const dialog = page.getByRole('dialog', { name: 'Kurz erklärt' });
-  await expect(dialog).toContainText('Schritt 1 von 5');
-  await expect(dialog.getByRole('heading', { name: 'Deine To-dos' })).toBeVisible();
+  await expect(dialog).toContainText('Schritt 1 von');
+  await expect(dialog.getByRole('heading', { name: 'Willkommen' })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Zurück' })).toBeDisabled();
-  for (const title of ['Owner', 'Abhaken und Notizen', 'Talks', 'Quellen und Einstellungen']) {
-    await dialog.getByRole('button', { name: 'Weiter' }).click();
-    await expect(dialog.getByRole('heading', { name: title })).toBeVisible();
-  }
-  await expect(dialog).toContainText('Schritt 5 von 5');
-  await dialog.getByRole('button', { name: 'Zurück' }).click();
-  await expect(dialog.getByRole('heading', { name: 'Talks' })).toBeVisible();
+  // Schritt 1 wechselt im Hintergrund zu den To-dos, ohne Spotlight.
+  await expect(page).toHaveURL(/#\/todos$/);
+  await expect(page.getByTestId('tour-spotlight')).toHaveCount(0);
 
-  // Esc schließt, der Streifen bleibt.
+  // Weiter: Nav-Eintrag „To-dos“ ist hervorgehoben.
+  await dialog.getByRole('button', { name: 'Weiter' }).click();
+  await expect(dialog.getByRole('heading', { name: 'Meine To-dos' })).toBeVisible();
+  const spot = page.getByTestId('tour-spotlight');
+  await expect(spot).toBeVisible();
+  const nav = page
+    .getByRole('navigation', { name: 'Hauptnavigation' })
+    .getByRole('link', { name: 'To-dos' });
+  await expect
+    .poll(async () => {
+      const [s, n] = [await spot.boundingBox(), await nav.boundingBox()];
+      return !!s && !!n && s.x <= n.x && s.y <= n.y && s.x + s.width >= n.x + n.width;
+    })
+    .toBe(true);
+
+  // Weiter bis „Talks“: Ansicht wechselt, ohne Link in den Schritten.
+  await expect(dialog.getByRole('link')).toHaveCount(0);
+  for (let i = 0; i < 6; i++) await dialog.getByRole('button', { name: 'Weiter' }).click();
+  await expect(dialog.getByRole('heading', { name: 'Talks' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/talks$/);
+  await dialog.getByRole('button', { name: 'Zurück' }).click();
+  await expect(dialog.getByRole('heading', { name: 'Neues To-do und Tastenkürzel' })).toBeVisible();
+
+  // Pfeiltaste führt weiter, Esc schließt und kehrt zur Startansicht zurück. Der Streifen bleibt.
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog.getByRole('heading', { name: 'Talks' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/#\/talks$/);
   await expect(banner).toBeVisible();
 
   // „Später“ gilt nur für diese Sitzung: eine neue Seite zeigt den Streifen wieder.
@@ -52,14 +74,17 @@ test('Kurz erklärt: Streifen, Erklärung durchklicken, später und ausblenden',
   await expect(page.getByRole('region', { name: 'Neu hier' })).toBeHidden();
 });
 
-test('Erklärung bis „Fertig“ lesen blendet den Streifen aus', async ({ page }) => {
+test('Tour bis „Fertig“ blendet den Streifen aus', async ({ page }) => {
   await page.goto('/#/einstellungen');
   await page
     .getByRole('region', { name: 'Neu hier' })
-    .getByRole('button', { name: 'Jetzt lesen' })
+    .getByRole('button', { name: 'Tour starten' })
     .click();
   const dialog = page.getByRole('dialog', { name: 'Kurz erklärt' });
-  for (let i = 0; i < 4; i++) await dialog.getByRole('button', { name: 'Weiter' }).click();
+  await expect(dialog).toContainText('Schritt 1 von');
+  // Der Demo-Nutzer hat die Rolle hr, also gibt es alle elf Schritte.
+  for (let i = 0; i < 10; i++) await dialog.getByRole('button', { name: 'Weiter' }).click();
+  await expect(dialog.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Fertig' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('region', { name: 'Neu hier' })).toBeHidden();
@@ -91,9 +116,10 @@ test('Einstellungen: Mood-Meter aus blendet die Stimmung aus', async ({ page }) 
   await expect(page.getByText(/Stimmung:/)).toHaveCount(0);
 });
 
-test('Einstellungen: „Erklärung öffnen“ öffnet die Erklärung', async ({ page }) => {
+test('Einstellungen: „Tour starten“ startet die Tour', async ({ page }) => {
   await page.goto('/#/einstellungen');
-  await page.getByRole('button', { name: 'Erklärung öffnen' }).click();
+  // Auch der Hinweisstreifen hat einen Knopf „Tour starten“, hier zählt der in den Einstellungen.
+  await page.getByRole('button', { name: 'Tour starten' }).last().click();
   await expect(page.getByRole('dialog', { name: 'Kurz erklärt' })).toBeVisible();
 });
 
@@ -105,6 +131,11 @@ test('Hilfe zeigt Gruppen mit Sheets, Formularen und Doku', async ({ page }) => 
     .click();
   await expect(page).toHaveURL(/#\/hilfe$/);
   await expect(page.getByRole('heading', { name: 'Quellen und Hilfe', level: 1 })).toBeVisible();
+  // Zwei Hauptbereiche, standardmäßig eingeklappt. Quellen aufklappen.
+  await expect(page.getByRole('heading', { name: 'Erklärung', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sheets', level: 3 })).toBeHidden();
+  await page.getByRole('heading', { name: 'Quellen', level: 2 }).click();
+
   for (const group of ['Sheets', 'Formulare', 'Doku']) {
     await expect(page.getByRole('heading', { name: group, level: 3 })).toBeVisible();
   }
@@ -119,13 +150,16 @@ test('Hilfe zeigt Gruppen mit Sheets, Formularen und Doku', async ({ page }) => 
   );
 
   // Gruppen lassen sich mit der Tastatur zuklappen.
-  const sheets = page.locator('details', { has: page.getByRole('heading', { name: 'Sheets' }) });
+  const sheets = page
+    .locator('details', { has: page.getByRole('heading', { name: 'Sheets', level: 3 }) })
+    .last();
   await expect(sheets).toHaveJSProperty('open', true);
   await sheets.locator('summary').focus();
   await page.keyboard.press('Enter');
   await expect(sheets).toHaveJSProperty('open', false);
 
-  await page.getByRole('button', { name: 'Erklärung öffnen' }).click();
+  await page.getByRole('heading', { name: 'Erklärung', level: 2 }).click();
+  await page.getByRole('button', { name: 'Tour starten' }).last().click();
   await expect(page.getByRole('dialog', { name: 'Kurz erklärt' })).toBeVisible();
 });
 

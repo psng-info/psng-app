@@ -27,9 +27,10 @@ Regeln:
 
 ## Architektur
 - **Stack:** Vite, React, TypeScript (strict), Tailwind v4, shadcn/ui, TanStack Query. React, TS, Tailwind, shadcn und Vercel teilt die App mit psng.info; psng.info baut mit Astro, diese App mit Vite, weil sie eine reine Client-App mit Login ist (ADR 0001).
+- **Einstieg:** geführte Tour „Kurz erklärt“ (`src/features/help/Tour.tsx`), ohne Bibliothek; Ziele per `data-tour` oder aria-Selektor.
 - **PWA** (vite-plugin-pwa): installierbar auf Handy und Desktop, Lesecache offline. Keine native App (ADR 0004).
 - **Login:** Google Identity Services im Browser (Token Client). Scopes `spreadsheets` und `openid email` (E-Mail für die Zugangsliste, ADR 0002). Kein Drive-Scope. Rechte = Freigaben der Sheets in Google Drive. Fehler 403 zeigt einen klaren Hinweis.
-- **Anmeldeseite zuerst:** Logo und „Mit Google anmelden“. Vor dem Login wird kein Sheet gelesen.
+- **Anmeldeseite zuerst:** Logo (Original `public/psng-logo.png` auf runder weißer Fläche) und „Mit Google anmelden“. Vor dem Login wird kein Sheet gelesen.
 - **Datenmodus** `VITE_DATA=sheets|demo`. Demo nutzt anonymisierte Fixtures ohne Login (Previews, Tests, CI). ADR 0003.
 - **Keine Geheimnisse im Code.** Die OAuth Client ID ist öffentlich und darf ins Repo. Alles andere nicht. `.env.example` pflegen.
 - **Schichten:**
