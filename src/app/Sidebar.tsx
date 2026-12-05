@@ -1,7 +1,10 @@
 import { MessageSquareText } from 'lucide-react';
 import { UserMenu } from '@/features/access/UserMenu';
 import { useFeedback } from '@/features/feedback';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { LogoMark } from '@/ui/blocks/LogoMark';
+import { ToastRegion, type ToastData } from '@/ui/blocks/Toast';
+import { useSecretClicks } from '@/ui/lib/useSecretClicks';
 import { cn } from '@/ui/lib/utils';
 import { FOOTER_NAV, visibleNav, type NavItem } from './nav';
 import { navigate, type View } from './router';
@@ -43,24 +46,52 @@ export function Sidebar({
   );
 }
 
-/** Logo und Name, führt zur Startseite. */
+/** Logo und Name, führt zur Startseite. 7 Klicks in 3 Sekunden lösen eine kleine Überraschung aus. */
 export function HomeLink({ className }: { className?: string }) {
+  const [toast, setToast] = useState<ToastData | null>(null);
+  const [bloom, setBloom] = useState(0);
+  const onTrigger = useCallback(() => {
+    setBloom((n) => n + 1);
+    setToast({ id: Date.now(), message: "Gut gefunden. Weiter geht's." });
+  }, []);
+  const onSecret = useSecretClicks(onTrigger);
+  const dismiss = useCallback(() => setToast(null), []);
+
+  useEffect(() => {
+    if (bloom === 0) return;
+    const timer = window.setTimeout(() => setBloom(0), 4000);
+    return () => window.clearTimeout(timer);
+  }, [bloom]);
+
   return (
-    <a
-      href="#/todos"
-      aria-label="Zur Startseite"
-      onClick={(e) => {
-        e.preventDefault();
-        navigate('todos');
-      }}
-      className={cn(
-        'hover:bg-line/60 flex items-center gap-3 rounded-lg px-2 py-1 transition-colors',
-        className,
-      )}
-    >
-      <LogoMark size={28} />
-      <span className="font-display text-[17px] leading-6 font-semibold">PSNG Orga</span>
-    </a>
+    <>
+      <a
+        href="#/todos"
+        aria-label="Zur Startseite"
+        onClick={(e) => {
+          e.preventDefault();
+          onSecret();
+          navigate('todos');
+        }}
+        className={cn(
+          'hover:bg-line/60 flex items-center gap-3 rounded-lg px-2 py-1 transition-colors',
+          className,
+        )}
+      >
+        <span className="relative inline-flex">
+          {bloom > 0 && (
+            <span key={bloom} aria-hidden="true" className="logo-bloom">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <span key={i} style={{ '--i': i } as CSSProperties} />
+              ))}
+            </span>
+          )}
+          <LogoMark size={28} className={cn(bloom > 0 && 'logo-spin')} />
+        </span>
+        <span className="font-display text-[17px] leading-6 font-semibold">PSNG Orga</span>
+      </a>
+      <ToastRegion toast={toast} onDismiss={dismiss} />
+    </>
   );
 }
 
