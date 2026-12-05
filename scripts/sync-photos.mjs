@@ -69,6 +69,13 @@ for (const [name, file] of Object.entries(EXTRA)) {
   speaker[name] = `/people/speaker/${slug}.webp`;
 }
 
+// Von Hand abgelegte Fotos (z. B. aus dem alten Desktop, nicht auf psng.info): public/people/speaker/<name>.jpg.
+for (const file of readdirSync(join(root, 'public/people/speaker'))) {
+  if (!file.endsWith('.jpg')) continue;
+  const name = file.replace(/\.jpg$/, '').replace(/-/g, ' ');
+  if (!(name in speaker)) speaker[name] = `/people/speaker/${file}`;
+}
+
 const obj = (o) =>
   Object.entries(o)
     .sort(([a], [b]) => a.localeCompare(b))
