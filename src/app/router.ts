@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-export type View = 'talks' | 'todos' | 'kandidaten' | 'bpsa';
+export type View = 'talks' | 'todos' | 'kandidaten' | 'bpsa' | 'einstellungen' | 'hilfe';
 /** Ansicht der To-dos: ohne Angabe „Meine“, mit `alle` die Liste aller To-dos. */
 export type TodoScope = 'meine' | 'alle';
 export interface Route {
@@ -37,6 +37,8 @@ export function parseHash(hash: string): Route {
   }
   if (first === 'kandidaten') return { view: 'kandidaten' };
   if (first === 'bpsa') return { view: 'bpsa' };
+  if (first === 'einstellungen') return { view: 'einstellungen' };
+  if (first === 'hilfe') return { view: 'hilfe' };
   if (first === 'talks') {
     const param = decode(second);
     return param ? { view: 'talks', param } : { view: 'talks' };

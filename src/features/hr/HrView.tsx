@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Gauge } from 'lucide-react';
+import { useMoodEnabled } from '@/app/settings';
 import { useHrData, useUpdateCandidate } from '@/data/repos/hr';
 import { SheetsError } from '@/data/sheets/SheetsAdapter';
 import {
@@ -62,6 +63,7 @@ export function HrView() {
     [query.data, today],
   );
   const groups = useMemo(() => flagGroups(people), [people]);
+  const [moodEnabled] = useMoodEnabled();
   const mood = useMemo(() => hrMood(people, today), [people, today]);
 
   const counts = useMemo(() => {
@@ -152,7 +154,7 @@ export function HrView() {
           failed={query.isError}
           onReload={() => void query.refetch()}
         />
-        {query.data && (
+        {query.data && moodEnabled && (
           <details className="mt-1">
             <summary className="text-muted inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm">
               <Gauge className="size-4" aria-hidden="true" />

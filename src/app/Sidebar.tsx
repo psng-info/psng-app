@@ -1,9 +1,8 @@
 import { UserMenu } from '@/features/access/UserMenu';
 import { LogoMark } from '@/ui/blocks/LogoMark';
 import { cn } from '@/ui/lib/utils';
-import { visibleNav } from './nav';
+import { FOOTER_NAV, visibleNav, type NavItem } from './nav';
 import { navigate, type View } from './router';
-import { ThemeToggle } from './ThemeToggle';
 
 /** Linke Seitenleiste ab 1024 px. */
 export function Sidebar({
@@ -23,41 +22,47 @@ export function Sidebar({
       </div>
 
       <nav aria-label="Hauptnavigation" className="flex flex-col gap-1 px-3">
-        {visibleNav(isHr, isBpsa).map((item) => {
-          const current = active === item.view;
-          return (
-            <a
-              key={item.view}
-              href={`#/${item.view}`}
-              onClick={(e) => {
-                e.preventDefault();
-                navigate(item.view);
-              }}
-              aria-current={current ? 'page' : undefined}
-              className={cn(
-                'relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px]',
-                current ? 'bg-surface font-bold' : 'hover:bg-line/60 text-fg',
-              )}
-            >
-              {current && (
-                <span
-                  aria-hidden="true"
-                  className="bg-accent-brand absolute top-2 bottom-2 -left-3 w-[3px] rounded-r"
-                />
-              )}
-              <item.icon className="size-5 shrink-0" aria-hidden="true" />
-              {item.label}
-            </a>
-          );
-        })}
+        {visibleNav(isHr, isBpsa).map((item) => (
+          <SideLink key={item.view} item={item} current={active === item.view} />
+        ))}
       </nav>
 
       <div className="border-line mt-auto flex flex-col gap-1 border-t px-3 py-3">
-        <ThemeToggle withLabel />
+        <nav aria-label="Weitere Seiten" className="flex flex-col gap-1">
+          {FOOTER_NAV.map((item) => (
+            <SideLink key={item.view} item={item} current={active === item.view} />
+          ))}
+        </nav>
         <div className="px-1">
           <UserMenu />
         </div>
       </div>
     </aside>
+  );
+}
+
+function SideLink({ item, current }: { item: NavItem; current: boolean }) {
+  return (
+    <a
+      href={`#/${item.view}`}
+      onClick={(e) => {
+        e.preventDefault();
+        navigate(item.view);
+      }}
+      aria-current={current ? 'page' : undefined}
+      className={cn(
+        'relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px]',
+        current ? 'bg-surface font-bold' : 'hover:bg-line/60 text-fg',
+      )}
+    >
+      {current && (
+        <span
+          aria-hidden="true"
+          className="bg-accent-brand absolute top-2 bottom-2 -left-3 w-[3px] rounded-r"
+        />
+      )}
+      <item.icon className="size-5 shrink-0" aria-hidden="true" />
+      {item.label}
+    </a>
   );
 }

@@ -8,6 +8,8 @@ const VIEWS = [
   'todos/T116',
   'talks',
   'kandidaten',
+  'einstellungen',
+  'hilfe',
 ] as const;
 const SCHEMES = ['light', 'dark'] as const;
 

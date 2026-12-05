@@ -1,0 +1,84 @@
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { resetSettingsMemory, useMoodEnabled, useSetting } from './settings';
+import { useTheme } from './theme';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+  sessionStorage.clear();
+  resetSettingsMemory();
+  document.documentElement.removeAttribute('data-theme');
+});
+
+const isAb = (v: string): v is 'a' | 'b' => v === 'a' || v === 'b';
+
+describe('useSetting', () => {
+  it('nimmt den Standard bei fehlendem oder ungültigem Wert', () => {
+    localStorage.setItem('k', 'zzz');
+    const { result } = renderHook(() => useSetting<'a' | 'b'>('k', 'a', isAb));
+    expect(result.current[0]).toBe('a');
+  });
+
+  it('speichert Abweichungen und entfernt den Eintrag beim Standard', () => {
+    const { result } = renderHook(() => useSetting<'a' | 'b'>('k', 'a', isAb));
+    act(() => result.current[1]('b'));
+    expect(result.current[0]).toBe('b');
+    expect(localStorage.getItem('k')).toBe('b');
+    act(() => result.current[1]('a'));
+    expect(localStorage.getItem('k')).toBeNull();
+  });
+
+  it('hält zwei Komponenten mit demselben Schlüssel synchron', () => {
+    const one = renderHook(() => useSetting<'a' | 'b'>('k', 'a', isAb));
+    const two = renderHook(() => useSetting<'a' | 'b'>('k', 'a', isAb));
+    act(() => one.result.current[1]('b'));
+    expect(two.result.current[0]).toBe('b');
+  });
+
+  it('läuft weiter, wenn der Speicher Fehler wirft', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('gesperrt');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('voll');
+    });
+    const { result } = renderHook(() => useSetting<'a' | 'b'>('k', 'a', isAb));
+    expect(result.current[0]).toBe('a');
+    act(() => result.current[1]('b'));
+    expect(result.current[0]).toBe('b');
+  });
+
+  it('trennt Sitzung und Gerät', () => {
+    const { result } = renderHook(() => useSetting<'a' | 'b'>('k', 'a', isAb, 'session'));
+    act(() => result.current[1]('b'));
+    expect(sessionStorage.getItem('k')).toBe('b');
+    expect(localStorage.getItem('k')).toBeNull();
+  });
+});
+
+describe('Einstellungen der App', () => {
+  it('Mood-Meter ist standardmäßig an und lässt sich ausschalten', () => {
+    const { result } = renderHook(() => useMoodEnabled());
+    expect(result.current[0]).toBe(true);
+    act(() => result.current[1](false));
+    expect(result.current[0]).toBe(false);
+    expect(localStorage.getItem('psng-mood')).toBe('off');
+  });
+
+  it('Design setzt data-theme, System entfernt es', () => {
+    const { result } = renderHook(() => useTheme());
+    act(() => result.current.setTheme('dark'));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(localStorage.getItem('psng-theme')).toBe('dark');
+    act(() => result.current.setTheme('system'));
+    expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+    expect(localStorage.getItem('psng-theme')).toBeNull();
+  });
+
+  it('liest ein gespeichertes Design wie bisher aus psng-theme', () => {
+    localStorage.setItem('psng-theme', 'light');
+    const { result } = renderHook(() => useTheme());
+    expect(result.current.theme).toBe('light');
+  });
+});

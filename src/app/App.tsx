@@ -5,17 +5,24 @@ import type { ConflictFn } from '@/domain/todos';
 import { AccessGate } from '@/features/access/AccessGate';
 import { useHasRole } from '@/features/access/CurrentUser';
 import { BpsaView } from '@/features/bpsa';
+import { HelpView, IntroBanner, IntroProvider } from '@/features/help';
 import { HrView } from '@/features/hr';
+import { SettingsView } from '@/features/settings';
 import { TalksView } from '@/features/talks';
 import { TodosView } from '@/features/todos';
 import { MobileHeader, TabBar } from './MobileNav';
 import { isLegacyMeine, useHashRoute, type Route, type TodoScope } from './router';
 import { Sidebar } from './Sidebar';
+import { useTheme } from './theme';
 
 export function App() {
+  // Das Design gilt schon auf der Anmeldeseite.
+  useTheme();
   return (
     <AccessGate>
-      <Shell />
+      <IntroProvider>
+        <Shell />
+      </IntroProvider>
     </AccessGate>
   );
 }
@@ -55,6 +62,7 @@ function Shell() {
         tabIndex={-1}
         className="mx-auto max-w-[1280px] px-4 py-6 outline-none lg:px-8 lg:py-8"
       >
+        <IntroBanner />
         {route.view === 'talks' && <TalksView param={route.param} />}
         {route.view === 'todos' && (
           <TodosRoute
@@ -65,6 +73,8 @@ function Shell() {
         )}
         {route.view === 'kandidaten' && (isHr ? <HrView /> : <NoHrAccess />)}
         {route.view === 'bpsa' && <BpsaView />}
+        {route.view === 'einstellungen' && <SettingsView />}
+        {route.view === 'hilfe' && <HelpView />}
       </main>
     </div>
   );
