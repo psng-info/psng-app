@@ -15,9 +15,11 @@ export const TEAM_PHOTOS: Record<string, string> = {
 };
 
 export const SPEAKER_PHOTOS: Record<string, string> = {
+  'eric lonergan': '/people/speaker/eric-lonergan.jpg',
   'jelena brasanac': '/people/speaker/jelena-brasanac.webp',
   'max wolff': '/people/speaker/max-wolff.webp',
   'miguel mora vera': '/people/speaker/miguel-mora-vera.webp',
+  'prateep beed': '/people/speaker/prateep-beed.jpg',
   'timo schmidt': '/people/speaker/timo-schmidt.webp',
   'tomislav majic': '/people/speaker/tomislav-majic.webp',
   'torsten passie': '/people/speaker/torsten-passie.webp',

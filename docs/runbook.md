@@ -79,7 +79,7 @@ Stolpersteine: Die Adresse muss in allen drei Schritten genau dieselbe sein (Goo
 
 ## Fotos aktualisieren
 
-Team- und Speaker-Fotos kommen aus dem Repo psng.info: `node scripts/sync-photos.mjs [Pfad zu psng.info]` kopiert sie nach `public/people/` und schreibt `src/app/photos.ts` neu.
+Team- und Speaker-Fotos kommen aus dem Repo psng.info: `node scripts/sync-photos.mjs [Pfad zu psng.info]` kopiert sie nach `public/people/` und schreibt `src/app/photos.ts` neu. Fotos, die nicht auf psng.info liegen, als `public/people/speaker/vorname-nachname.jpg` (400 px, quadratisch) ablegen, das Skript nimmt sie mit.
 Danach Änderungen committen. Fehlt ein Foto, zeigt die App Initialen (Zuordnung über den Namen im Tab „Zugang“).
 
 ## Person verlässt das Team
