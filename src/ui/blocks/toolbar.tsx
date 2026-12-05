@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { ChevronDown, Search } from 'lucide-react';
 import { useId, type Ref } from 'react';
 import { cn } from '@/ui/lib/utils';
 
@@ -59,7 +59,7 @@ export function ToolbarSelect({
 }) {
   const id = useId();
   return (
-    <div className="flex items-center">
+    <div className="relative flex items-center">
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
@@ -67,7 +67,7 @@ export function ToolbarSelect({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={cn(TOOLBAR_FIELD, 'block max-w-[14rem] truncate')}
+        className={cn(TOOLBAR_FIELD, 'block max-w-[15rem] appearance-none truncate pr-10')}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -75,6 +75,10 @@ export function ToolbarSelect({
           </option>
         ))}
       </select>
+      <ChevronDown
+        aria-hidden="true"
+        className="text-muted pointer-events-none absolute right-3 size-4"
+      />
     </div>
   );
 }

@@ -67,7 +67,7 @@ describe('BpsaView', () => {
   it('ohne Rolle bpsa wird das BPSA-Sheet nie gelesen', async () => {
     const spy = vi.spyOn(DemoAdapter.prototype, 'batchGet');
     setup(['kern'], 'todos');
-    await screen.findByRole('group', { name: 'Schnellfilter' });
+    await screen.findByRole('button', { name: /Schlüsselziele/ });
     expect(spy.mock.calls.some(([id]) => id === SHEET_IDS.bpsa)).toBe(false);
   });
 

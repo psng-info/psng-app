@@ -100,11 +100,11 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: 'schnellfilter',
     block: 'todos',
-    title: 'Schnellfilter',
-    text: 'Jede Zahl in der Zeile ist ein Schalter: überfällig, diese Woche, wartet, ohne Owner. Ein zweiter Klick hebt den Filter auf.',
+    title: 'Filter',
+    text: 'Eine Zeile für alles: Status (überfällig, diese Woche, wartet, ohne Owner, Prio A, jeweils mit Zahl), Person, Bereich und zuletzt bearbeitet.',
     icon: Filter,
     hash: '#/todos/alle',
-    target: '[role="group"][aria-label="Schnellfilter"]',
+    target: '[role="group"][aria-label="Filter"]',
   },
   {
     id: 'abhaken',

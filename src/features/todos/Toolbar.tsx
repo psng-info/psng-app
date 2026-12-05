@@ -1,7 +1,23 @@
-import { SINCE_LABELS, type CountedOption, type SinceKey, type TodoFilters } from '@/domain/todos';
+import {
+  SINCE_LABELS,
+  type CountedOption,
+  type Tile,
+  type SinceKey,
+  type TodoFilters,
+} from '@/domain/todos';
 import type { TodoScope } from '@/app/router';
 import { ToolbarCheck, ToolbarSelect as Select } from '@/ui/blocks';
 import { cn } from '@/ui/lib/utils';
+
+/** Beschriftung der Status-Auswahl. */
+const TILE_LABEL: Record<string, string> = {
+  late: 'Überfällig',
+  week: 'Diese Woche',
+  wait: 'Wartet',
+  noowner: 'Ohne Owner',
+  a: 'Prio A',
+  hr: 'Widerspruch HR',
+};
 
 /** Umschalter „Meine (n) | Alle (n)“. Zwei Links mit aria-current, die URL gibt die Ansicht vor. */
 export function ScopeSwitch({
@@ -56,7 +72,15 @@ export function FilterRow({
   onParked,
   dirty,
   onReset,
+  tiles,
+  tileCounts,
+  tile,
+  onTile,
 }: {
+  tiles: readonly Tile[];
+  tileCounts: Record<string, number>;
+  tile: string | null;
+  onTile: (key: string | null) => void;
   scope: TodoScope;
   filters: TodoFilters;
   patch: (p: Partial<TodoFilters>) => void;
@@ -70,6 +94,18 @@ export function FilterRow({
 }) {
   return (
     <div role="group" aria-label="Filter" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <Select
+        label="Status"
+        value={tile ?? ''}
+        onChange={(v) => onTile(v || null)}
+        options={[
+          { value: '', label: 'Status: alle' },
+          ...tiles.map((t) => ({
+            value: t.key,
+            label: `${TILE_LABEL[t.key] ?? t.label} (${tileCounts[t.key] ?? 0})`,
+          })),
+        ]}
+      />
       {scope === 'alle' && (
         <Select
           label="Person"
