@@ -30,6 +30,10 @@ describe('parseHash', () => {
   it('erkennt bpsa', () => {
     expect(parseHash('#/bpsa')).toEqual({ view: 'bpsa' });
   });
+  it('erkennt einstellungen und hilfe', () => {
+    expect(parseHash('#/einstellungen')).toEqual({ view: 'einstellungen' });
+    expect(parseHash('#/hilfe')).toEqual({ view: 'hilfe' });
+  });
   it('liest die To-do-ID aus #/todos/<id>', () => {
     expect(parseHash('#/todos/T07')).toEqual({ view: 'todos', param: 'T07' });
     expect(parseHash('#/todos/')).toEqual({ view: 'todos' });

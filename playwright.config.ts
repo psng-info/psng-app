@@ -6,7 +6,20 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL: 'http://localhost:4173', trace: 'on-first-retry' },
+  use: {
+    baseURL: 'http://localhost:4173',
+    trace: 'on-first-retry',
+    // „Kurz erklärt“ ist für alle Tests ausgeblendet. e2e/einstellungen.spec.ts startet ohne diese Vorgabe.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: 'http://localhost:4173',
+          localStorage: [{ name: 'psng-intro', value: 'hidden' }],
+        },
+      ],
+    },
+  },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: 'npm run dev:demo -- --port 4173 --strictPort',

@@ -1,39 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useSetting } from './settings';
 
 export type Theme = 'light' | 'dark' | 'system';
 const KEY = 'psng-theme';
 
-function readTheme(): Theme {
-  try {
-    const v = localStorage.getItem(KEY);
-    if (v === 'light' || v === 'dark') return v;
-  } catch {
-    // Speicher nicht verfügbar, dann gilt das System.
-  }
-  return 'system';
-}
+const isTheme = (v: string): v is Theme => v === 'light' || v === 'dark' || v === 'system';
 
 function applyTheme(theme: Theme) {
   if (theme === 'system') document.documentElement.removeAttribute('data-theme');
   else document.documentElement.setAttribute('data-theme', theme);
 }
 
+/** Design der App. Gespeichert wird nur Hell oder Dunkel, „System“ ist der Standard. */
 export function useTheme() {
-  const [theme, setThemeState] = useState<Theme>(readTheme);
-
+  const [theme, setTheme] = useSetting<Theme>(KEY, 'system', isTheme);
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
-
-  const setTheme = useCallback((next: Theme) => {
-    setThemeState(next);
-    try {
-      if (next === 'system') localStorage.removeItem(KEY);
-      else localStorage.setItem(KEY, next);
-    } catch {
-      // Ignorieren, die Einstellung gilt dann nur für diese Sitzung.
-    }
-  }, []);
-
   return { theme, setTheme };
 }

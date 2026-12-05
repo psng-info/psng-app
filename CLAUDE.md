@@ -41,7 +41,7 @@ Regeln:
   - `src/app/`: App-Rahmen, Router, Provider.
 - **Server-State:** TanStack Query (Cache, Refetch, optimistische Updates mit Rollback). Kein Redux.
 - **Konfiguration statt Code:** Ablauf-Schritte und Standardrollen der Talks stehen als Standardwerte in `src/domain/talks/steps.ts` und sollen später über einen Tab `Konfiguration` im Lecture-Sheet überschreibbar sein. Teamnamen kommen aus dem Tab `Zugang` (das HR-Sheet ist nur für die Rolle `hr` freigegeben).
-- **Routing:** Hash-Routen `#/todos` (Meine, Startseite und Fallback für unbekannte Routen), `#/todos/alle`, `#/todos/<ID>` und `#/todos/alle/<ID>` (Detail offen), `#/kandidaten`, `#/talks`, `#/talks/<key>`, `#/bpsa` (nur Rolle `bpsa`, sonst wie eine unbekannte Route) (eigener kleiner Hook, keine Router-Bibliothek). Der alte Link `#/meine` leitet auf `#/todos` um.
+- **Routing:** Hash-Routen `#/todos` (Meine, Startseite und Fallback für unbekannte Routen), `#/todos/alle`, `#/todos/<ID>` und `#/todos/alle/<ID>` (Detail offen), `#/kandidaten`, `#/talks`, `#/talks/<key>`, `#/bpsa` (nur Rolle `bpsa`, sonst wie eine unbekannte Route), `#/einstellungen`, `#/hilfe` (eigener kleiner Hook, keine Router-Bibliothek). Der alte Link `#/meine` leitet auf `#/todos` um.
 
 ## Zugang und Rollen
 - Nur das Kernteam. Erlaubte Google-Konten stehen im Tab `Zugang` im Lecture-Sheet (E-Mail, Name, Rollen). Wer nicht drauf steht, sieht nach dem Login nur einen Hinweis.

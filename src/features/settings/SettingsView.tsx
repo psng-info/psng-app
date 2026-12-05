@@ -1,0 +1,141 @@
+import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
+import { useId } from 'react';
+import { useMoodEnabled } from '@/app/settings';
+import { useTheme, type Theme } from '@/app/theme';
+import { useIntro } from '@/features/help/useIntro';
+import { Section } from '@/ui/blocks';
+import { cn } from '@/ui/lib/utils';
+import { Button } from '@/ui/shadcn/button';
+
+const THEMES: { value: Theme; label: string; icon: LucideIcon }[] = [
+  { value: 'system', label: 'System', icon: Monitor },
+  { value: 'light', label: 'Hell', icon: Sun },
+  { value: 'dark', label: 'Dunkel', icon: Moon },
+];
+
+/** Eine Zeile: Text links, Bedienelement rechts, dünne Trennlinie darüber. */
+function Row({
+  title,
+  hint,
+  children,
+  labelId,
+}: {
+  title: string;
+  hint: string;
+  children: React.ReactNode;
+  labelId?: string;
+}) {
+  return (
+    <div className="border-line flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t py-4 first:border-t-0">
+      <div className="min-w-0 flex-1 basis-64">
+        <p id={labelId} className="font-medium">
+          {title}
+        </p>
+        <p className="text-muted text-[13px] leading-[18px]">{hint}</p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function ThemeChoice() {
+  const { theme, setTheme } = useTheme();
+  const name = useId();
+  return (
+    <fieldset className="m-0 flex min-w-0 border-0 p-0">
+      <legend className="sr-only">Design</legend>
+      <div className="bg-surface-2 flex gap-1 rounded-[10px] p-1">
+        {THEMES.map(({ value, label, icon: Icon }) => (
+          <label
+            key={value}
+            className={cn(
+              'relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm',
+              'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent-brand)]',
+              theme === value ? 'bg-surface font-bold shadow-sm' : 'text-muted hover:text-fg',
+            )}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={value}
+              checked={theme === value}
+              onChange={() => setTheme(value)}
+              className="absolute inset-0 cursor-pointer opacity-0"
+            />
+            <Icon className="size-4" aria-hidden="true" />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function MoodSwitch({ labelId }: { labelId: string }) {
+  const [on, setOn] = useMoodEnabled();
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-labelledby={labelId}
+      onClick={() => setOn(!on)}
+      className="inline-flex min-h-11 items-center gap-3 rounded-lg px-1"
+    >
+      <span className="text-muted w-6 text-right text-sm" aria-hidden="true">
+        {on ? 'An' : 'Aus'}
+      </span>
+      <span
+        aria-hidden="true"
+        className={cn(
+          'relative h-6 w-11 rounded-full border transition-colors',
+          on ? 'bg-accent border-accent' : 'bg-surface-2 border-line-strong',
+        )}
+      >
+        <span
+          className={cn(
+            'bg-surface absolute top-0.5 size-4.5 rounded-full shadow-sm transition-[left]',
+            on ? 'left-[22px]' : 'left-0.5',
+          )}
+        />
+      </span>
+    </button>
+  );
+}
+
+/** `#/einstellungen`: Design, Mood-Meter und „Kurz erklärt“. Gilt pro Gerät. */
+export function SettingsView() {
+  const { openIntro } = useIntro();
+  const moodLabel = useId();
+  return (
+    <section aria-labelledby="einstellungen-title" className="flex max-w-3xl flex-col gap-8">
+      <div>
+        <h2 id="einstellungen-title" className="font-display text-2xl leading-[30px] font-semibold">
+          Einstellungen
+        </h2>
+        <p className="text-muted mt-1">Gilt nur für dieses Gerät.</p>
+      </div>
+
+      <Section title="Darstellung">
+        <Row title="Design" hint="System folgt der Einstellung deines Geräts.">
+          <ThemeChoice />
+        </Row>
+        <Row
+          title="Mood-Meter"
+          hint="Zeigt auf der Seite Kandidat:innen die Stimmung als Wert von 0 bis 100."
+          labelId={moodLabel}
+        >
+          <MoodSwitch labelId={moodLabel} />
+        </Row>
+      </Section>
+
+      <Section title="Kurz erklärt">
+        <Row title="Die App in zwei Minuten" hint="Fünf kurze Schritte zu To-dos, Owner und Talks.">
+          <Button type="button" variant="outline" onClick={openIntro}>
+            Erklärung öffnen
+          </Button>
+        </Row>
+      </Section>
+    </section>
+  );
+}
