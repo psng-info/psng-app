@@ -16,12 +16,16 @@ export function LoginScreen({ notice }: { notice?: string | null }) {
 
   return (
     <main className="grid min-h-dvh place-items-center px-4 py-8">
-      <section aria-labelledby="login-title" className="w-full max-w-sm text-center">
-        <LogoMark size={96} label="PSNG Logo" className="mx-auto" />
-        <h1 id="login-title" className="font-display mt-6 text-2xl leading-[30px] font-semibold">
+      <section aria-labelledby="login-title" className="w-full max-w-sm text-center lg:max-w-md">
+        <LogoMark size={96} label="PSNG Logo" className="mx-auto lg:hidden" />
+        <LogoMark size={144} label="PSNG Logo" className="mx-auto hidden lg:block" />
+        <h1
+          id="login-title"
+          className="font-display mt-6 text-2xl leading-[30px] font-semibold lg:mt-8 lg:text-4xl lg:leading-[44px]"
+        >
           PSNG Orga
         </h1>
-        <p className="text-muted mt-2">
+        <p className="text-muted mt-2 lg:mt-3 lg:text-lg lg:leading-7">
           Für das Kernteam des PSNG. Melde dich mit dem Google-Konto an, mit dem du die PSNG-Sheets
           nutzt.
         </p>
@@ -53,7 +57,7 @@ export function LoginScreen({ notice }: { notice?: string | null }) {
         <Button
           type="button"
           size="lg"
-          className="mt-6 w-full"
+          className="mt-6 w-full lg:mt-8 lg:h-14 lg:text-lg"
           onClick={() => void signIn()}
           disabled={busy || missingId}
           aria-busy={busy}
