@@ -8,10 +8,12 @@ import {
   hasOwnerColumn,
   newTodoRow,
   nextTodoId,
+  restorePatch,
   validateNewTodo,
   withAppendedRow,
   withCells,
   type NewTodoInput,
+  type PreviousState,
 } from '@/domain/todos';
 import { useSheets } from '../AdapterContext';
 import { RANGES, REFETCH, SHEET_IDS, STALE_MS, TABS } from '../config';
@@ -61,6 +63,17 @@ export async function completeTodo(sheets: SheetsAdapter, id: string, today: Dat
   const { values, header, idx, sheetRow } = await locate(sheets, id, ['Status', 'Erledigt']);
   if ((values[idx]?.[header.indexOf('Status')] ?? '').trim() === 'erledigt') return;
   await writeCells(sheets, header, sheetRow, completePatch(today));
+}
+
+/** Rückgängig: alten Status und altes Erledigt-Datum zurückschreiben, Geändert=heute. */
+export async function restoreTodo(
+  sheets: SheetsAdapter,
+  id: string,
+  prev: PreviousState,
+  today: Date,
+): Promise<void> {
+  const { header, sheetRow } = await locate(sheets, id, ['Status', 'Erledigt']);
+  await writeCells(sheets, header, sheetRow, restorePatch(prev, today));
 }
 
 /** Notiz ergänzen: „TT.MM.: Text“ unter den bestehenden Text, Geändert=heute. */
@@ -166,6 +179,16 @@ export function useCompleteTodo(callbacks?: WriteCallbacks<{ id: string }, void>
     'complete',
     (s, v, day) => completeTodo(s, v.id, day),
     (values, v, day) => withCells(values, v.id, completePatch(day)),
+    callbacks,
+  );
+}
+
+/** Rückgängig und Wieder öffnen: schreibt den alten Status zurück. */
+export function useRestoreTodo(callbacks?: WriteCallbacks<{ id: string } & PreviousState, void>) {
+  return useWrite<{ id: string } & PreviousState>(
+    'restore',
+    (s, v, day) => restoreTodo(s, v.id, v, day),
+    (values, v, day) => withCells(values, v.id, restorePatch(v, day)),
     callbacks,
   );
 }

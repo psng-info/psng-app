@@ -95,6 +95,21 @@ export function completePatch(today: Date): Record<string, string> {
   return { Status: 'erledigt', Erledigt: stamp, Geändert: stamp };
 }
 
+/** Stand vor dem Abhaken, zum Zurückschreiben („Rückgängig“, Wieder öffnen). */
+export interface PreviousState {
+  status: string;
+  doneOn: string;
+}
+
+/** Spalten für „Rückgängig“: alter Status, altes Erledigt-Datum, Geändert = heute. Leerer Status wird „offen“. */
+export function restorePatch(prev: PreviousState, today: Date): Record<string, string> {
+  return {
+    Status: prev.status.trim() || 'offen',
+    Erledigt: prev.doneOn,
+    Geändert: formatDate(today),
+  };
+}
+
 /** Neue Notiz: bestehender Text bleibt, dazu eine Zeile „TT.MM.: Text“. */
 export function appendNote(existing: string, text: string, today: Date): string {
   const line = `${formatShort(today, today)}: ${text.trim()}`;

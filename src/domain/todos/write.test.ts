@@ -8,6 +8,7 @@ import {
   hasOwnerColumn,
   newTodoRow,
   nextTodoId,
+  restorePatch,
   validateNewTodo,
   withAppendedRow,
   withCells,
@@ -148,5 +149,18 @@ describe('Spalte Owner', () => {
     expect(withCells(plain, 'T01', { Owner: 'DM' })).toEqual(plain);
     const withCol: string[][] = [[...TODO_HEADER, 'Owner'], ['T01']];
     expect(withCells(withCol, 'T01', { Owner: 'DM' })[1]?.[TODO_HEADER.length]).toBe('DM');
+  });
+});
+
+describe('restorePatch', () => {
+  it('schreibt alten Status und altes Erledigt-Datum zurück, Geändert = heute', () => {
+    expect(restorePatch({ status: 'läuft', doneOn: '' }, TODAY)).toEqual({
+      Status: 'läuft',
+      Erledigt: '',
+      Geändert: '26.11.2026',
+    });
+  });
+  it('leerer Status wird offen', () => {
+    expect(restorePatch({ status: ' ', doneOn: '' }, TODAY).Status).toBe('offen');
   });
 });
