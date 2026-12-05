@@ -221,6 +221,14 @@ function Overview({ isHr }: { isHr: boolean }) {
           nicht offline gespeichert, beim Abmelden löscht die App ihre Zwischenspeicher.
         </p>
       </Part>
+      <Part title="Über die App">
+        <p>
+          Gebaut von Lennert van de Kreeke für das PSNG-Kernteam, entwickelt mit Claude Code
+          (Anthropic). Die App selbst nutzt keine KI und schickt keine Daten an Claude oder andere
+          KI-Dienste. Team- und Speaker-Fotos stammen von psng.info. Schriften: Space Grotesk,
+          Atkinson Hyperlegible und IBM Plex Mono (SIL Open Font License). Symbole: Lucide (ISC).
+        </p>
+      </Part>
     </div>
   );
 }
