@@ -22,10 +22,26 @@ export function dueShort(t: Todo, today: Date): { text: string; late: boolean } 
   return { text: formatShort(t.deadline, today), late: false };
 }
 
-/** Owner für die Meta-Zeile: Kürzel aus der Spalte Owner, sonst Initialen der Verantwortlichen, sonst „Ohne Owner“. */
-export function ownerLabel(t: Todo): string {
+/** Vorname zu einem Kürzel aus dem Team (Tab Zugang). Unbekannte Kürzel bleiben, wie sie sind. */
+function firstNameOf(kuerzel: string, team: readonly Person[]): string {
+  const p = team.find((x) => x.kuerzel.toLowerCase() === kuerzel.toLowerCase());
+  return p?.name.split(/\s+/)[0] || kuerzel;
+}
+
+/** Kürzel für Maus und Screenreader, z. B. „Kürzel: AB“. Leer, wenn nichts im Feld Owner steht. */
+export function ownerTitle(t: Todo): string | undefined {
   const tokens = tokensOf(t.owner);
-  if (tokens.length) return tokens.join(', ');
+  return tokens.length ? `Kürzel: ${tokens.join(', ')}` : undefined;
+}
+
+/** Hat das To-do keinen Owner (weder Kürzel noch Verantwortliche)? */
+export const hasNoOwner = (t: Todo): boolean =>
+  tokensOf(t.owner).length === 0 && t.owners.length === 0;
+
+/** Owner für die Meta-Zeile: Vornamen aus der Spalte Owner (über das Team aufgelöst), sonst Initialen der Verantwortlichen, sonst „Ohne Owner“. */
+export function ownerLabel(t: Todo, team: readonly Person[] = []): string {
+  const tokens = tokensOf(t.owner);
+  if (tokens.length) return tokens.map((k) => firstNameOf(k, team)).join(', ');
   if (t.owners.length) return t.owners.map(initialsOf).join(', ');
   return 'Ohne Owner';
 }

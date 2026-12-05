@@ -2,7 +2,8 @@ import { CircleAlert, TriangleAlert } from 'lucide-react';
 import type { ConflictInfo, Todo } from '@/domain/todos';
 import { cn } from '@/ui/lib/utils';
 import { Checkbox } from '@/ui/shadcn/checkbox';
-import { dueShort, isClosedDone, ownerLabel } from './format';
+import type { Person } from '@/domain/people';
+import { dueShort, hasNoOwner, isClosedDone, ownerLabel, ownerTitle } from './format';
 
 /**
  * Eine Zeile der To-do-Liste: Checkbox zum Abhaken, ID, Titel mit einer Meta-Zeile, rechts die Fälligkeit.
@@ -20,6 +21,7 @@ export function TodoRow({
   linked,
   conflict,
   offlineHint,
+  team = [],
   onOpen,
   onToggle,
 }: {
@@ -37,13 +39,16 @@ export function TodoRow({
   linked: string[];
   conflict?: ConflictInfo | null | undefined;
   offlineHint?: string | undefined;
+  /** Das Team aus dem Tab Zugang, löst Kürzel in Vornamen auf. */
+  team?: readonly Person[];
   onOpen: (t: Todo) => void;
   onToggle: (t: Todo) => void;
 }) {
   const done = isClosedDone(t);
   const due = dueShort(t, today);
   const prioA = t.prio === 'A' && !t.isDone;
-  const meta: string[] = [ownerLabel(t)];
+  const noOwner = hasNoOwner(t);
+  const meta: string[] = [];
   if (t.area) meta.push(t.area);
   if (t.waitingFor) meta.push(`wartet auf ${t.waitingFor}`);
   const showCheck = t.source === 'psng';
@@ -120,7 +125,13 @@ export function TodoRow({
                 {' · '}
               </span>
               {t.source === 'bpsa' && <span className="text-fg font-medium">BPSA · </span>}
-              {meta.join(' · ')}
+              <span
+                title={ownerTitle(t)}
+                className={cn(noOwner && !t.isDone && 'text-fg font-medium')}
+              >
+                {ownerLabel(t, team)}
+              </span>
+              {meta.map((m) => ` · ${m}`).join('')}
             </span>
             {linked.length > 0 && (
               <span className="shrink-0 font-mono text-xs">

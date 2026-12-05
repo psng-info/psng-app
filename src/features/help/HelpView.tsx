@@ -128,9 +128,9 @@ export function HelpView() {
   return (
     <section aria-labelledby="hilfe-title" className="flex max-w-3xl flex-col gap-6">
       <div>
-        <h2 id="hilfe-title" className="font-display text-2xl leading-[30px] font-semibold">
+        <h1 id="hilfe-title" className="font-display text-2xl leading-[30px] font-semibold">
           Quellen und Hilfe
-        </h2>
+        </h1>
         <p className="text-muted mt-1">Alle Sheets, Formulare und Dokumente an einem Ort.</p>
       </div>
 

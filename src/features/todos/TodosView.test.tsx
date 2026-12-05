@@ -95,7 +95,7 @@ describe('TodosView', () => {
     const late = within(await loaded()).getByRole('button', { name: /^\d+ überfällig$/ });
     expect(late).toHaveTextContent('2');
     expect(rows()).toHaveLength(24);
-    expect(screen.getByRole('heading', { name: /Überfällig/, level: 3 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Überfällig/, level: 2 })).toBeInTheDocument();
 
     fireEvent.click(late);
     expect(late).toHaveAttribute('aria-pressed', 'true');
@@ -168,7 +168,7 @@ describe('TodosView', () => {
     const toast = await screen.findByText('T116 erledigt');
     expect(toast).toBeInTheDocument();
     // Bleibt sichtbar, jetzt unter „Erledigt“.
-    const done = screen.getByRole('heading', { name: /Erledigt/, level: 3 });
+    const done = screen.getByRole('heading', { name: /Erledigt/, level: 2 });
     expect(done.closest('section')?.querySelector('[data-todo-id="T116"]')).not.toBeNull();
 
     cell.mockClear();

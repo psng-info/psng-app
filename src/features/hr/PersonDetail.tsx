@@ -1,4 +1,4 @@
-import { ChevronDown, Pencil } from 'lucide-react';
+import { ChevronDown, Pencil, X } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { OFFLINE_HINT, useOnline } from '@/data/online';
 import { formatDate, parseDate } from '@/domain/dates';
@@ -6,6 +6,7 @@ import { formAnswers, progress, STEPS, type HrSet, type Person, type Step } from
 import { cn } from '@/ui/lib/utils';
 import { Button } from '@/ui/shadcn/button';
 import { Checkbox } from '@/ui/shadcn/checkbox';
+import { SheetTitle } from '@/ui/shadcn/sheet';
 import { ContactReveal } from './ContactReveal';
 import { DateText, FlagPill, ProgressBar, StageBadge } from './parts';
 
@@ -15,6 +16,9 @@ interface Props {
   onEdit: (person: Person, set: HrSet) => void;
   onStatus: (person: Person) => void;
   onReview: (person: Person) => void;
+  /** Im Bottom-Sheet: Name ist der Sheet-Titel, das Sheet bringt sein eigenes Schließen mit. */
+  inSheet: boolean;
+  onClose: () => void;
 }
 
 function Fact({
@@ -34,7 +38,16 @@ function Fact({
   );
 }
 
-export function PersonCard({ person: p, today, onEdit, onStatus, onReview }: Props) {
+/** Detail einer Person: Stand, Checkliste, Status ändern, Kontakt nur auf Klick. Rechte Spalte oder Bottom-Sheet. */
+export function PersonDetail({
+  person: p,
+  today,
+  onEdit,
+  onStatus,
+  onReview,
+  inSheet,
+  onClose,
+}: Props) {
   const online = useOnline();
   const g = progress(p);
   const k = p.k;
@@ -44,22 +57,33 @@ export function PersonCard({ person: p, today, onEdit, onStatus, onReview }: Pro
   const noteText = note?.['Notiz'] ?? '';
 
   return (
-    <article
-      aria-labelledby={`hr-${p.key}`}
-      className="border-line bg-surface flex flex-col gap-3 rounded-lg border p-4"
-    >
-      <header className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <h4
-            id={`hr-${p.key}`}
-            className="font-display text-lg leading-tight font-semibold break-words"
-          >
-            {p.name}
-          </h4>
-          {where && <p className="text-muted mt-0.5 text-sm break-words">{where}</p>}
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
+    <div className="flex flex-col gap-4">
+      <header>
+        <div className="flex items-center gap-2">
           <StageBadge stage={p.stage} />
+          {!inSheet && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={onClose}
+              aria-label="Detail schließen"
+              title="Detail schließen (Esc)"
+              className="-mt-1 -mr-2 ml-auto"
+            >
+              <X aria-hidden="true" />
+            </Button>
+          )}
+        </div>
+        <div className="mt-1 pr-8">
+          {inSheet ? (
+            <SheetTitle className="text-[17px] leading-6 break-words">{p.name}</SheetTitle>
+          ) : (
+            <h3 className="font-display text-[17px] leading-6 font-semibold break-words">
+              {p.name}
+            </h3>
+          )}
+          {where && <p className="text-muted text-[15px] leading-5 break-words">{where}</p>}
         </div>
       </header>
 
@@ -117,7 +141,7 @@ export function PersonCard({ person: p, today, onEdit, onStatus, onReview }: Pro
       </dl>
 
       {(noteText || k['Kommentar']) && (
-        <div className="bg-bg rounded-md p-3">
+        <div className="bg-surface-2 rounded-lg p-3">
           <p className="text-muted text-xs">
             {noteText
               ? `Letzte Notiz${note?.['Datum'] ? ` · ${note['Datum']}` : ''}${note?.['Von'] ? ` · ${note['Von']}` : ''}`
@@ -130,8 +154,8 @@ export function PersonCard({ person: p, today, onEdit, onStatus, onReview }: Pro
       )}
 
       {p.editable && (
-        <details className="group">
-          <summary className="hover:bg-accent-soft -mx-2 flex min-h-11 cursor-pointer items-center rounded-md px-2 text-sm font-medium">
+        <details className="group" open>
+          <summary className="hover:bg-surface-2 -mx-2 flex min-h-11 cursor-pointer items-center rounded-md px-2 text-[15px] font-medium">
             Checkliste
             <ChevronDown
               className="ml-auto size-4 transition-transform group-open:rotate-180"
@@ -156,7 +180,7 @@ export function PersonCard({ person: p, today, onEdit, onStatus, onReview }: Pro
 
       {answers.length > 0 && (
         <details className="group">
-          <summary className="hover:bg-accent-soft -mx-2 flex min-h-11 cursor-pointer items-center rounded-md px-2 text-sm font-medium">
+          <summary className="hover:bg-surface-2 -mx-2 flex min-h-11 cursor-pointer items-center rounded-md px-2 text-sm font-medium">
             Formularantworten
             <ChevronDown
               className="ml-auto size-4 transition-transform group-open:rotate-180"
@@ -189,7 +213,7 @@ export function PersonCard({ person: p, today, onEdit, onStatus, onReview }: Pro
           </Button>
         )}
       </footer>
-    </article>
+    </div>
   );
 }
 

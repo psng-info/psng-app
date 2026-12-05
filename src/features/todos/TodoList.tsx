@@ -1,3 +1,4 @@
+import type { Person } from '@/domain/people';
 import { mineCount, type ConflictFn, type MineGroupResult, type Todo } from '@/domain/todos';
 import { Section } from '@/ui/blocks';
 import { TodoRow } from './TodoRow';
@@ -13,6 +14,7 @@ export function TodoList({
   offlineHint,
   links,
   conflict,
+  team,
   onOpen,
   onToggle,
 }: {
@@ -27,6 +29,7 @@ export function TodoList({
   /** To-do-ID (groß) → IDs verknüpfter To-dos. */
   links: ReadonlyMap<string, string[]>;
   conflict: ConflictFn | undefined;
+  team?: readonly Person[];
   onOpen: (t: Todo) => void;
   onToggle: (t: Todo) => void;
 }) {
@@ -43,6 +46,7 @@ export function TodoList({
       child={child}
       linked={links.get(t.id.toUpperCase()) ?? []}
       conflict={conflict && !t.isDone ? conflict(t) : null}
+      {...(team ? { team } : {})}
       onOpen={onOpen}
       onToggle={onToggle}
     />

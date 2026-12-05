@@ -18,7 +18,7 @@ export function Sidebar({
     <aside className="bg-surface-2 border-line fixed inset-y-0 left-0 z-30 hidden w-58 flex-col border-r lg:flex">
       <div className="flex items-center gap-3 px-5 pt-6 pb-5">
         <LogoMark size={28} />
-        <h1 className="font-display text-[17px] leading-6 font-semibold">PSNG Orga</h1>
+        <p className="font-display text-[17px] leading-6 font-semibold">PSNG Orga</p>
       </div>
 
       <nav aria-label="Hauptnavigation" className="flex flex-col gap-1 px-3">

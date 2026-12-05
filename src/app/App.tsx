@@ -121,9 +121,9 @@ function TodosWithHr({ scope, param }: TodosRouteProps) {
 function NoHrAccess() {
   return (
     <section aria-labelledby="nohr-title">
-      <h2 id="nohr-title" className="font-display text-2xl font-semibold">
+      <h1 id="nohr-title" className="font-display text-2xl font-semibold">
         Kandidat:innen
-      </h2>
+      </h1>
       <p className="text-muted mt-2">Dieser Bereich ist nur für die Rolle HR sichtbar.</p>
     </section>
   );

@@ -48,7 +48,7 @@ test('Kurz erklärt: Streifen, Erklärung durchklicken, später und ausblenden',
     .click();
   await expect(page.getByRole('region', { name: 'Neu hier' })).toBeHidden();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'To-dos', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'To-dos', level: 1 })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Neu hier' })).toBeHidden();
 });
 
@@ -67,7 +67,7 @@ test('Erklärung bis „Fertig“ lesen blendet den Streifen aus', async ({ page
 
 test('Einstellungen: Dunkel setzt data-theme und bleibt nach dem Neuladen', async ({ page }) => {
   await page.goto('/#/einstellungen');
-  await expect(page.getByRole('heading', { name: 'Einstellungen', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible();
   await page.getByRole('radio', { name: 'Dunkel' }).check();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
@@ -87,7 +87,7 @@ test('Einstellungen: Mood-Meter aus blendet die Stimmung aus', async ({ page }) 
   await expect(mood).not.toBeChecked();
 
   await page.goto('/#/kandidaten');
-  await expect(page.getByRole('heading', { name: 'Kandidat:innen', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Kandidat:innen', level: 1 })).toBeVisible();
   await expect(page.getByText(/Stimmung:/)).toHaveCount(0);
 });
 
@@ -104,7 +104,7 @@ test('Hilfe zeigt Gruppen mit Sheets, Formularen und Doku', async ({ page }) => 
     .getByRole('link', { name: 'Quellen und Hilfe' })
     .click();
   await expect(page).toHaveURL(/#\/hilfe$/);
-  await expect(page.getByRole('heading', { name: 'Quellen und Hilfe', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quellen und Hilfe', level: 1 })).toBeVisible();
   for (const group of ['Sheets', 'Formulare', 'Doku']) {
     await expect(page.getByRole('heading', { name: group, level: 3 })).toBeVisible();
   }

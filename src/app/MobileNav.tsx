@@ -13,7 +13,7 @@ export function MobileHeader() {
     <header className="glass border-line sticky top-0 z-40 border-b pt-[env(safe-area-inset-top)] lg:hidden">
       <div className="mx-auto flex max-w-[1280px] items-center gap-3 px-4 py-2">
         <LogoMark size={28} />
-        <h1 className="font-display text-[17px] leading-6 font-semibold">PSNG Orga</h1>
+        <p className="font-display text-[17px] leading-6 font-semibold">PSNG Orga</p>
       </div>
     </header>
   );

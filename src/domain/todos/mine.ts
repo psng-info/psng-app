@@ -33,10 +33,16 @@ export interface MineOptions {
 
 const key = (id: string): string => id.trim().toUpperCase();
 
-/** Standard: offen (auch leer) und läuft. Mit `includeParked` zusätzlich geparkt. */
+/** Standard: offen (auch leer), läuft und wartet (eigene To-dos, die auf andere warten, gehören zu mir). Mit `includeParked` zusätzlich geparkt. */
 function statusShown(todo: Todo, includeParked: boolean): boolean {
   const s = todo.status.trim().toLowerCase();
-  return s === '' || s === 'offen' || s === 'läuft' || (includeParked && s === 'geparkt');
+  return (
+    s === '' ||
+    s === 'offen' ||
+    s === 'läuft' ||
+    s === 'wartet' ||
+    (includeParked && s === 'geparkt')
+  );
 }
 
 const PRIO_RANK: Record<string, number> = { A: 0, B: 1, C: 2 };

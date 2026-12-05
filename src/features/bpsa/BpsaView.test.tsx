@@ -50,9 +50,9 @@ afterEach(() => {
 });
 
 describe('BpsaView', () => {
-  it('zeigt Karten ohne Schreibaktionen und mit Verknüpft-Badge', async () => {
+  it('zeigt Zeilen ohne Schreibaktionen und mit Verknüpfung', async () => {
     setup(['kern', 'bpsa'], 'bpsa');
-    const card = await screen.findByRole('article', { name: /B01/ });
+    const card = (await screen.findByText('B01')).closest('li') as HTMLElement;
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('button', { name: /Notiz/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Neues To-do' })).toBeNull();

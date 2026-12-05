@@ -89,7 +89,7 @@ Bereiche: `Kandidaten!A1:AA1000`, `Abbrüche!A1:AC1000`, `'Formularantworten 1'!
 Tab `Zugang` im Lecture-Sheet: E-Mail, Name, Rollen (kommagetrennt: kern, hr, admin, koordination, bpsa), optional Kürzel (Spalte über die Kopfzeile; Fallback: Name in Großbuchstaben). Mehrere Zeilen mit gleichem Namen sind eine Person (E-Mails gesammelt, Rollen vereinigt). Vergleich der Login-E-Mail klein geschrieben und getrimmt. Alias einer Person ist der Vorname. Namen dieser Liste sind die Teamnamen (Owner-Auswahl, Avatare/Initialen).
 
 ## BPSA-Tab (nur lesen, ADR 0006)
-Nur für die Rolle `bpsa`. Sheet `1avCLBCcHPuVjUGJbWeNXFikxHw9cHQzM6aQhsij8ueE`, Bereich `'To-dos'!A1:U1000`, Refetch 5 Minuten, IDs `B01` ff. Spalten wie PSNG-To-dos plus `Owner` (Kürzel, kommagetrennt), `Kontext` (BPSA, PSNG, Beide), `Verknüpft` (kommagetrennte IDs, auch T-IDs). Fehlende Spalten oder gekürzte Zeilen sind leer. Ansicht `#/bpsa`: gleiche Karte wie bei den To-dos, aber ohne Abhaken, Notiz und Anlegen. Filter: Status (Standard offen und läuft), Prio, Kontext, Bereich, Suche. Link „Im Sheet bearbeiten“. Fehler (403, 404, Netz) zeigen „BPSA-Sheet nicht erreichbar“, PSNG läuft weiter. „Neu laden“ lädt BPSA und PSNG neu.
+Nur für die Rolle `bpsa`. Sheet `1avCLBCcHPuVjUGJbWeNXFikxHw9cHQzM6aQhsij8ueE`, Bereich `'To-dos'!A1:U1000`, Refetch 5 Minuten, IDs `B01` ff. Spalten wie PSNG-To-dos plus `Owner` (Kürzel, kommagetrennt), `Kontext` (BPSA, PSNG, Beide), `Verknüpft` (kommagetrennte IDs, auch T-IDs). Fehlende Spalten oder gekürzte Zeilen sind leer. Ansicht `#/bpsa`: gleiche Zeilenliste und Detailspalte wie bei den To-dos, aber ohne Abhaken, Notiz und Anlegen. Filter: Status (Standard offen und läuft), Prio, Kontext, Bereich, Suche. Link „Im Sheet bearbeiten“. Fehler (403, 404, Netz) zeigen „BPSA-Sheet nicht erreichbar“, PSNG läuft weiter. „Neu laden“ lädt BPSA und PSNG neu.
 
 **Verknüpfungen:** Badge „↔ T52“ pro ID in beiden Tabs (im PSNG-Tab nur, wenn BPSA-Daten geladen sind). Klick zeigt Titel und Status, unbekannte IDs sind grau („ID nicht gefunden“). Gepflegt wird nur `Verknüpft` im BPSA-Sheet, die Rückrichtung erzeugt die App.
 
@@ -110,7 +110,7 @@ Ein Tab „To-dos“ mit Umschalter „Meine (n) | Alle (n)“ (n = offene). Rou
 
 **Kopf:** Titel, Umschalter, Suche, „Neues To-do“. Darunter die Zahlenzeile (Schnellfilter, Schalter mit `aria-pressed`), darunter die Filter in einer Zeile (unter 1024 px hinter dem Knopf „Filter“).
 
-**Meine:** Auswahl `belongsTo(todo, person, koordinationHolders)` über PSNG und (mit Rolle `bpsa`) BPSA. Status: Standard offen und läuft, Schalter „auch geparkt“. Ist eine BPSA-Zeile mit einer ausgewählten PSNG-Zeile verknüpft (beide Richtungen), steht sie eingerückt darunter und nicht noch einmal separat. BPSA-Zeilen haben keine Checkbox (nur lesen). Filter: Bereich, Bearbeitet. „Ansicht als“ gibt es nicht mehr.
+**Meine:** Auswahl `belongsTo(todo, person, koordinationHolders)` über PSNG und (mit Rolle `bpsa`) BPSA. Status: Standard offen, leer, läuft und wartet, Schalter „auch geparkt“. Ist eine BPSA-Zeile mit einer ausgewählten PSNG-Zeile verknüpft (beide Richtungen), steht sie eingerückt darunter und nicht noch einmal separat. BPSA-Zeilen haben keine Checkbox (nur lesen). Filter: Bereich, Bearbeitet. „Ansicht als“ gibt es nicht mehr.
 
 **Alle:** alle PSNG-To-dos. Oben die Ziele als schmale Zeilen mit Fortschritt, einklappbar (Zustand im Browser, `localStorage`, Standard zu). Filter: Person (über `belongsTo`), Bereich, Bearbeitet, Erledigte zeigen.
 
