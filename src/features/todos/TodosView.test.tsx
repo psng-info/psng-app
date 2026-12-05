@@ -83,9 +83,9 @@ describe('TodosView', () => {
       'aria-current',
       'page',
     );
-    expect(within(nav).getByRole('link', { name: 'Meine 12' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Meine 14' })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: 'Alle 24' })).toBeInTheDocument();
-    expect(rows()).toHaveLength(12);
+    expect(rows()).toHaveLength(14);
     // Verknüpftes BPSA-To-do steht unter der PSNG-Zeile und nicht noch einmal separat.
     expect(document.querySelectorAll('[data-todo-id="B02"]')).toHaveLength(1);
   });

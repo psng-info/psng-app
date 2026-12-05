@@ -52,7 +52,8 @@ afterEach(() => {
 describe('BpsaView', () => {
   it('zeigt Zeilen ohne Schreibaktionen und mit Verknüpfung', async () => {
     setup(['kern', 'bpsa'], 'bpsa');
-    const card = (await screen.findByText('B01')).closest('li') as HTMLElement;
+    await screen.findAllByText('B01');
+    const card = document.querySelector('[data-todo-id="B01"]') as HTMLElement;
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('button', { name: /Notiz/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Neues To-do' })).toBeNull();
