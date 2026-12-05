@@ -34,7 +34,7 @@ export const RANGES = {
   },
   access: 'Zugang!A1:D200',
   /** Spalten trotzdem über die Kopfzeile finden: Owner, Kontext, Verknüpft stehen (sobald angelegt) hinten. */
-  todos: "'To-dos'!A1:U1000",
+  todos: "'To-dos'!A1:Z1000",
   /** Spalten trotzdem über die Kopfzeile finden: Owner, Kontext, Verknüpft stehen hinten. */
   bpsa: "'To-dos'!A1:U1000",
   hr: {

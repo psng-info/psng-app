@@ -102,9 +102,16 @@ export const FORMS: FormSource[] = [
     title: 'PSNG: Mitmachen im Orga-Team',
     answers: 'Antworten im HR-Sheet, Tab Formularantworten 1.',
   },
-  { id: '1uUNVhQUyj4LR_DYH0rynVR_B_6F04UIOcukXQJTmvFo', title: 'Website: WhatsApp und Kick-Off' },
-  { id: '1e4RZKbjPik9CnnwIgBB0PLWasgy2i0rtlnmR7WYqvQA', title: 'Tag der offenen Tür' },
-  { id: '16WU-tEfp7rfTDistngluPWsafo4MSkiPDKifor8LGv8', title: 'PSNG x BPSA #1 Feedback' },
+  {
+    id: '1e4RZKbjPik9CnnwIgBB0PLWasgy2i0rtlnmR7WYqvQA',
+    title: 'Tag der offenen Tür',
+    answers: 'Antworten nur im Formular selbst, keine Tabelle verknüpft.',
+  },
+  {
+    id: '16WU-tEfp7rfTDistngluPWsafo4MSkiPDKifor8LGv8',
+    title: 'PSNG x BPSA #1 Feedback',
+    answers: 'Antworten in der Tabelle „PSNG x BPSA #1 Feedback Formular (Antworten)“.',
+  },
 ];
 
 export const DOCS: DocSource[] = [
