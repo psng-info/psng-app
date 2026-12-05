@@ -69,6 +69,7 @@ function FeedbackButton() {
   const { openFeedback } = useFeedback();
   return (
     <button
+      data-tour="feedback"
       type="button"
       onClick={openFeedback}
       className="text-muted hover:bg-line/60 hover:text-fg flex min-h-11 items-center gap-3 rounded-lg px-3 text-left text-[14px]"

@@ -142,7 +142,7 @@ export function SettingsView() {
       <Section title="Rückmeldung">
         <Row
           title="Feedback geben"
-          hint="Was hilft, was stört oder fehlt. Landet im Lecture-Sheet, Tab Feedback."
+          hint="Was hilft, was stört oder fehlt. Landet im eigenen Feedback-Sheet (Ordner IT)."
         >
           <Button type="button" variant="outline" onClick={openFeedback}>
             Feedback geben

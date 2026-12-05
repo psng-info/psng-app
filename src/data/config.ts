@@ -6,6 +6,8 @@ export const SHEET_IDS = {
   lectures: '12bBZKGjUA_ilIqYgz5racmCWZL_M7uBIjLLYsDlwfeI',
   /** BPSA-Sheet: nur lesen, nur für die Rolle bpsa sichtbar (ADR 0006). */
   bpsa: '1avCLBCcHPuVjUGJbWeNXFikxHw9cHQzM6aQhsij8ueE',
+  /** App-Feedback: eigenes Sheet im Drive-Ordner IT, nur anhängen. */
+  feedback: '1r3I326ipi1mMJ_KtdXJQt7vsb1qUiaJmtTiPv2iDE4s',
 } as const;
 
 /** Tab-Namen, so wie sie im Sheet stehen (ohne Quoting). */

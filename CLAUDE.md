@@ -15,7 +15,8 @@ Lies diese Datei vor jeder Aufgabe. Wenn etwas unklar ist oder einer Anforderung
 |---|---|---|
 | Koordination To-dos | `1RconQa9454jAwtibcp2kcoZAnAh2dK1ZhHHMBG1oCJM` | To-dos (IDs T01 ff.) |
 | HR-Sheet | `10PYamzuwl_9-cnoJOkbl0SO1sWvPrRWuhy8u0SaVS7Y` | Kandidaten, Abbrüche, Notizen, Members, Formularantworten 1 |
-| PSNG Lectures & Speaker | `12bBZKGjUA_ilIqYgz5racmCWZL_M7uBIjLLYsDlwfeI` | Lectures, Speaker, Talk-Schritte, Talk-Berichte, Speaker-Formular, Info, Zugang, Feedback (App-Feedback, nur anhängen) |
+| PSNG Lectures & Speaker | `12bBZKGjUA_ilIqYgz5racmCWZL_M7uBIjLLYsDlwfeI` | Lectures, Speaker, Talk-Schritte, Talk-Berichte, Speaker-Formular, Info, Zugang |
+| PSNG Orga-App Feedback (Ordner IT) | `1r3I326ipi1mMJ_KtdXJQt7vsb1qUiaJmtTiPv2iDE4s` | Feedback (nur anhängen, nie lesen) |
 | BPSA To-dos (nur lesen, nur Rolle `bpsa`) | `1avCLBCcHPuVjUGJbWeNXFikxHw9cHQzM6aQhsij8ueE` | To-dos (IDs B01 ff., zusätzlich Owner, Kontext, Verknüpft) |
 
 Regeln:

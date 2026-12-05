@@ -29,7 +29,7 @@ export async function createFeedback(
 ): Promise<void> {
   const first = Object.values(validateFeedback(entry.input))[0];
   if (first) throw new SheetsError('unknown', first);
-  const [values] = await sheets.batchGet(SHEET_IDS.lectures, [RANGES.feedback]);
+  const [values] = await sheets.batchGet(SHEET_IDS.feedback, [RANGES.feedback]);
   const header = headerOf(values ?? []);
   const missing = missingFeedbackColumns(header);
   if (missing.length > 0) {
@@ -39,7 +39,7 @@ export async function createFeedback(
     );
   }
   await sheets.append(
-    SHEET_IDS.lectures,
+    SHEET_IDS.feedback,
     `${quoteTab(TABS.feedback)}!A1`,
     safeRow(feedbackRow(header, entry.input, entry.email, entry.view, now)),
   );
