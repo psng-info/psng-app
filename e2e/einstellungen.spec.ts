@@ -85,8 +85,8 @@ test('Tour bis „Fertig“ blendet den Streifen aus', async ({ page }) => {
   // Der Demo-Nutzer hat die Rolle hr, am Desktop gibt es also alle Blöcke bis „Abschluss“.
   const weiter = dialog.getByRole('button', { name: 'Weiter' });
   for (let i = 0; i < 40 && (await weiter.isVisible()); i++) await weiter.click();
-  await expect(dialog).toContainText('Abschluss · 2 von 2');
-  await expect(dialog.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
+  await expect(dialog).toContainText('Abschluss · 3 von 3');
+  await expect(dialog.getByRole('heading', { name: 'Feedback geben' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Fertig' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('region', { name: 'Neu hier' })).toBeHidden();
@@ -232,6 +232,6 @@ test('Tour: Blöcke mit Fortschritt, Talk-Detail wird geöffnet und wieder gesch
   await weiter.click();
   await expect(dialog).toContainText('Kandidat:innen · 1 von 6');
   await skip.click();
-  await expect(dialog).toContainText('Abschluss · 1 von 2');
+  await expect(dialog).toContainText('Abschluss · 1 von 3');
   await expect(dialog.getByRole('heading', { name: 'Quellen und Hilfe' })).toBeVisible();
 });

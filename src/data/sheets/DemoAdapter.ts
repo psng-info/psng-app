@@ -54,7 +54,7 @@ async function loadFixtures(): Promise<Map<string, Values>> {
     [key(SHEET_IDS.lectures, TABS.steps), t.steps],
     [key(SHEET_IDS.lectures, TABS.reports), t.reports],
     [key(SHEET_IDS.lectures, TABS.speakerForm), t.speakerForm],
-    [key(SHEET_IDS.lectures, TABS.feedback), t.feedback],
+    [key(SHEET_IDS.feedback, TABS.feedback), t.feedback],
     [key(SHEET_IDS.lectures, TABS.access), DEMO_ACCESS],
     [key(SHEET_IDS.todos, TABS.todos), d.todos],
     [key(SHEET_IDS.bpsa, TABS.todos), b.bpsa],

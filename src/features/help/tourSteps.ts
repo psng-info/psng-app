@@ -18,6 +18,7 @@ import {
   UserPen,
   PanelRight,
   Plus,
+  MessageSquareText,
   Settings,
   UserRound,
   type LucideIcon,
@@ -295,5 +296,14 @@ export const TOUR_STEPS: TourStep[] = [
     icon: Settings,
     hash: '#/einstellungen',
     target: '[data-tour="nav-einstellungen"]',
+  },
+  {
+    id: 'feedback',
+    block: 'ende',
+    title: 'Feedback geben',
+    text: 'Etwas hakt oder fehlt? Hier schreibst du es in einer Minute auf. Es landet in einem eigenen Feedback-Sheet, das Lennert liest.',
+    icon: MessageSquareText,
+    hash: '#/einstellungen',
+    target: '[data-tour="feedback"]',
   },
 ];
