@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { useAuth } from '@/auth/useAuth';
 import { findAccess, normEmail, useAccessList } from '@/data/repos/access';
 import { SheetsError } from '@/data/sheets/SheetsAdapter';
+import { LogoMark } from '@/ui/blocks/LogoMark';
 import { Button } from '@/ui/shadcn/button';
 import { CurrentUserContext, type AccessInfo } from './CurrentUser';
 import { LoginScreen } from './LoginScreen';
@@ -94,9 +95,9 @@ function Message({
         aria-labelledby="gate-title"
         aria-busy={busy}
         role={busy ? 'status' : undefined}
-        className="bg-surface border-line w-full max-w-sm rounded-lg border p-6 text-center shadow-sm"
+        className="w-full max-w-sm text-center"
       >
-        <img src="/psng-logo.png" alt="" width={56} height={56} className="mx-auto size-14" />
+        <LogoMark size={56} className="mx-auto" />
         <h1 id="gate-title" className="font-display mt-4 text-xl font-semibold">
           {title}
         </h1>

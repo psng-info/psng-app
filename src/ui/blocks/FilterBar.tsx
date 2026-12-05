@@ -24,7 +24,7 @@ export interface FilterChip {
 }
 
 const FIELD =
-  'border-line bg-surface text-fg focus-visible:border-accent min-h-11 w-full rounded-md border px-3 text-base';
+  'border-line-strong bg-surface text-fg focus-visible:border-accent-brand min-h-11 w-full rounded-lg border px-3 text-base';
 
 /** Suche, Auswahlfelder mit Zählern und Chips für aktive Filter. */
 export function FilterBar({
@@ -49,11 +49,11 @@ export function FilterBar({
     <div
       role="search"
       aria-label={label ?? 'Filter'}
-      className="border-line bg-surface rounded-lg border p-3"
+      className="border-line bg-surface rounded-[10px] border p-3"
     >
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <div className="col-span-2 lg:col-span-1">
-          <label htmlFor={searchId} className="text-muted mb-1 block text-xs font-bold">
+          <label htmlFor={searchId} className="text-muted mb-1 block text-[13px] leading-[18px]">
             {search.label}
           </label>
           <div className="relative">
@@ -89,7 +89,7 @@ export function FilterBar({
               type="button"
               onClick={c.onClear}
               aria-label={`Filter entfernen: ${c.label}`}
-              className="bg-accent-soft text-accent relative inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-sm font-medium after:absolute after:-inset-1.5 after:content-['']"
+              className="bg-surface-2 text-fg relative inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-[13px] font-medium after:absolute after:-inset-1.5 after:content-['']"
             >
               {c.label}
               <X aria-hidden="true" className="size-3.5" />
@@ -112,7 +112,7 @@ function SelectField({ select }: { select: FilterSelect }): ReactNode {
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="text-muted mb-1 block text-xs font-bold">
+      <label htmlFor={id} className="text-muted mb-1 block text-[13px] leading-[18px]">
         {select.label}
       </label>
       <select

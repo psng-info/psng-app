@@ -8,84 +8,97 @@
 @import '@fontsource/ibm-plex-mono/latin-400.css';
 @import '@fontsource/ibm-plex-mono/latin-500.css';
 
-/* Hell ist Standard. Dunkel per Systemeinstellung oder data-theme="dark". */
+/* Welt „Laborjournal“: Papier und Tinte (hell, Standard), Graphit (dunkel).
+   Dunkel per Systemeinstellung oder data-theme="dark". */
 :root {
   color-scheme: light;
-  --bg: #fdf7f9;
+  --bg: #f7f5f3;
   --surface: #fff;
-  --fg: #2c1f24;
-  --muted: #6c6366;
-  --line: #f0dfe5;
-  /* Markenton #c94a6e ist auf hellen Flächen unter 4,5:1. Text und Knöpfe nutzen die dunklere Stufe. */
-  --accent: #b8365d;
+  --surface-2: #efebe8;
+  --fg: #1f1a1c;
+  --muted: #635b5f;
+  --line: #e3ddd9;
+  --line-strong: #cfc7c3;
+  /* --accent für Text und Knöpfe (mind. 4,5:1), --accent-brand für Logo, Fokusring, Deko. */
+  --accent: #b03a5e;
+  --accent-brand: #c94a6e;
   --accent2: #dc776b;
-  --accent-soft: #fbe8ee;
-  --warn: #8f5410;
-  --warn-soft: #fbf0de;
-  --crit: #b23a3a;
-  --crit-soft: #f8e4e2;
-  --ok: #276b43;
-  --ok-soft: #e3f2e8;
-  --glass: rgb(255 255 255 / 0.72);
+  --accent-soft: #f8e8ed;
   --on-accent: #fff;
+  --warn: #8a5800;
+  --warn-soft: #fbf0d9;
+  --crit: #b32f33;
+  --crit-soft: #fbe5e3;
+  --ok: #2e6a44;
+  --ok-soft: #e3f0e7;
+  --glass: rgb(255 255 255 / 0.78);
 
   --font-display: 'Space Grotesk', system-ui, sans-serif;
   --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
-  --radius: 0.75rem;
+  --radius: 0.625rem;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #1a1316;
-    --surface: #241a1e;
-    --fg: #f3e8ec;
-    --muted: #b39ea6;
-    --line: #3a2a30;
-    --accent: #ec7f9d;
-    --accent2: #f0a08f;
-    --accent-soft: #3a2029;
-    --warn: #e3a95a;
+    --bg: #141213;
+    --surface: #1c191b;
+    --surface-2: #242023;
+    --fg: #eee8ea;
+    --muted: #a79da2;
+    --line: #322d30;
+    --line-strong: #443d41;
+    --accent: #ee8aa6;
+    --accent-brand: #e06d8f;
+    --accent2: #eea092;
+    --accent-soft: #3a222b;
+    --on-accent: #141213;
+    --warn: #e2ad5e;
     --warn-soft: #33281a;
-    --crit: #ec8b85;
-    --crit-soft: #3a1f1e;
-    --ok: #7cc79a;
-    --ok-soft: #1f3227;
-    --glass: rgb(36 26 30 / 0.72);
-    --on-accent: #1a1316;
+    --crit: #f08f89;
+    --crit-soft: #3b1f1f;
+    --ok: #86c8a0;
+    --ok-soft: #1d3125;
+    --glass: rgb(28 25 27 / 0.78);
   }
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #1a1316;
-  --surface: #241a1e;
-  --fg: #f3e8ec;
-  --muted: #b39ea6;
-  --line: #3a2a30;
-  --accent: #ec7f9d;
-  --accent2: #f0a08f;
-  --accent-soft: #3a2029;
-  --warn: #e3a95a;
+  --bg: #141213;
+  --surface: #1c191b;
+  --surface-2: #242023;
+  --fg: #eee8ea;
+  --muted: #a79da2;
+  --line: #322d30;
+  --line-strong: #443d41;
+  --accent: #ee8aa6;
+  --accent-brand: #e06d8f;
+  --accent2: #eea092;
+  --accent-soft: #3a222b;
+  --on-accent: #141213;
+  --warn: #e2ad5e;
   --warn-soft: #33281a;
-  --crit: #ec8b85;
-  --crit-soft: #3a1f1e;
-  --ok: #7cc79a;
-  --ok-soft: #1f3227;
-  --glass: rgb(36 26 30 / 0.72);
-  --on-accent: #1a1316;
+  --crit: #f08f89;
+  --crit-soft: #3b1f1f;
+  --ok: #86c8a0;
+  --ok-soft: #1d3125;
+  --glass: rgb(28 25 27 / 0.78);
 }
 
 /* Tailwind-Farben und Schriften aus den Tokens. */
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-accent: var(--accent);
+  --color-accent-brand: var(--accent-brand);
   --color-accent2: var(--accent2);
   --color-accent-soft: var(--accent-soft);
   --color-warn: var(--warn);
@@ -110,7 +123,7 @@
   --color-destructive: var(--crit);
   --color-border: var(--line);
   --color-input: var(--line);
-  --color-ring: var(--accent);
+  --color-ring: var(--accent-brand);
 
   --font-display: 'Space Grotesk', system-ui, sans-serif;
   --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
@@ -118,8 +131,8 @@
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
   --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: 0.5rem;
+  --radius-sm: 0.375rem;
 }
 
 @layer base {
@@ -131,12 +144,19 @@
     margin: 0;
     min-height: 100dvh;
     font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
     color: var(--fg);
-    background:
-      radial-gradient(ellipse 80% 50% at 50% -10%, var(--accent-soft), transparent 70%), var(--bg);
-    background-attachment: fixed;
+    background: var(--bg);
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
+  }
+
+  @media (min-width: 768px) {
+    body {
+      font-size: 15px;
+      line-height: 22px;
+    }
   }
 
   h1,
@@ -145,14 +165,29 @@
     font-family: var(--font-display);
   }
 
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--fg);
+  }
+
+  input,
+  textarea {
+    caret-color: var(--accent-brand);
+  }
+
+  .mono,
+  time {
+    font-variant-numeric: tabular-nums;
+  }
+
   input,
   select,
   textarea {
-    font-size: 16px;
+    font-size: 16px !important;
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-brand);
     outline-offset: 2px;
   }
 }
