@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   // Die Demo-Daten gehen von heute = 26.11.2026 aus. Der Demo-Nutzer hat die Rolle bpsa.
@@ -6,36 +6,39 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/#/talks');
   await expect(page.getByRole('link', { name: 'BPSA' }).first()).toBeVisible();
   await page.getByRole('link', { name: 'BPSA' }).first().click();
-  await expect(page.getByRole('heading', { name: 'BPSA', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'BPSA', level: 1 })).toBeVisible();
 });
 
-test('Karten mit Verknüpft-Badge zeigen Titel und Status der Gegenseite', async ({ page }) => {
-  const card = page.getByRole('article', { name: /B01/ });
-  await expect(card).toBeVisible();
-  await card.getByRole('button', { name: /T52/ }).click();
-  await expect(card.getByRole('status').filter({ hasText: 'Beispiel-To-do T52' })).toContainText(
-    'läuft',
-  );
-  const missing = page.getByRole('article', { name: /B02/ });
-  await missing.getByRole('button', { name: /T999/ }).click();
-  await expect(missing.getByText('ID nicht gefunden', { exact: false }).last()).toBeVisible();
+const rows = (page: Page) => page.locator('li[data-todo-id]');
+
+test('Zeilen mit Verknüpfung öffnen das Detail und führen zum PSNG-To-do', async ({ page }) => {
+  const row = page.locator('li[data-todo-id="B01"]');
+  await expect(row).toBeVisible();
+  await expect(row).toContainText('T52');
+  await row.getByRole('button').click();
+  const detail = page.getByRole('complementary', { name: 'Detail' });
+  await expect(detail.getByRole('heading', { level: 3 })).toBeVisible();
+  await detail.getByRole('button', { name: /T52/ }).click();
+  await expect(page).toHaveURL(/#\/todos\/alle\/T52$/);
 });
 
 test('Standard zeigt offen und läuft, Filter Kontext funktioniert', async ({ page }) => {
-  await expect(page.getByRole('article')).toHaveCount(3);
+  await expect(rows(page)).toHaveCount(3);
   await page.getByLabel('Kontext').selectOption('PSNG');
-  await expect(page.getByRole('article')).toHaveCount(1);
-  await expect(page.getByRole('article', { name: /B03/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Filter entfernen: Kontext: PSNG' }).click();
-  await expect(page.getByRole('article')).toHaveCount(3);
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page).filter({ hasText: 'B03' })).toBeVisible();
+  await page.getByRole('button', { name: 'Filter zurücksetzen' }).first().click();
+  await expect(rows(page)).toHaveCount(3);
   await page.getByLabel('Status').selectOption('alle');
-  await expect(page.getByRole('article')).toHaveCount(6);
+  await expect(rows(page)).toHaveCount(6);
 });
 
 test('read-only: kein Abhaken, keine Notiz, kein neues To-do, Sheet-Link', async ({ page }) => {
   await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await rows(page).first().getByRole('button').click();
   await expect(page.getByRole('button', { name: /Notiz/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Neues To-do' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Abhaken/ })).toHaveCount(0);
   const link = page.getByRole('link', { name: /Im Sheet bearbeiten/ });
   await expect(link).toHaveAttribute('target', '_blank');
   await expect(link).toHaveAttribute('rel', /noopener/);

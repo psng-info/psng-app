@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import { makePerson } from '@/domain/people';
+import { parseTodos } from '@/domain/todos';
+import { TODAY, TODO_HEADER } from '@/domain/todos/test-helpers';
+import { hasNoOwner, ownerLabel, ownerTitle } from './format';
+
+const HEADER = [...TODO_HEADER, 'Owner'];
+const todo = (row: Record<string, string>) =>
+  parseTodos([HEADER, HEADER.map((h) => row[h] ?? '')], TODAY, { source: 'psng' })[0]!;
+const team = [makePerson({ name: 'Anna Beispiel', kuerzel: 'AB', roles: ['kern'] })];
+
+describe('Owner-Anzeige', () => {
+  it('löst Kürzel über das Team in Vornamen auf, Kürzel bleibt als Titel', () => {
+    const t = todo({ ID: 'T1', Status: 'offen', Owner: 'AB' });
+    expect(ownerLabel(t, team)).toBe('Anna');
+    expect(ownerTitle(t)).toBe('Kürzel: AB');
+  });
+
+  it('unbekannte Kürzel bleiben, ohne Owner heißt es „Ohne Owner“', () => {
+    expect(ownerLabel(todo({ ID: 'T1', Status: 'offen', Owner: 'XY' }), team)).toBe('XY');
+    const none = todo({ ID: 'T2', Status: 'offen' });
+    expect(ownerLabel(none, team)).toBe('Ohne Owner');
+    expect(hasNoOwner(none)).toBe(true);
+  });
+});

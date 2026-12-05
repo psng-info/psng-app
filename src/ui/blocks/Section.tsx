@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { cn } from '@/ui/lib/utils';
 
-/** Abschnitt mit Überschrift (h3, die Seite hat h2), optional Zähler, Hinweis und Aktion rechts. */
+/** Abschnitt mit Überschrift (h2, die Seite hat h1), optional Zähler, Hinweis und Aktion rechts. */
 export function Section({
   title,
   count,
@@ -23,12 +23,12 @@ export function Section({
   return (
     <section id={id} aria-labelledby={titleId} className={cn('scroll-mt-20', className)}>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 id={titleId} className="font-display text-[17px] leading-6 font-semibold">
+        <h2 id={titleId} className="font-display text-[17px] leading-6 font-semibold">
           {title}
           {count && (
             <span className="text-muted ml-2 font-mono text-[13px] font-normal">{count}</span>
           )}
-        </h3>
+        </h2>
         {action}
       </div>
       {hint && <p className="text-muted -mt-2 mb-3 text-[13px] leading-[18px]">{hint}</p>}

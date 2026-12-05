@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Gauge } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Gauge, SlidersHorizontal } from 'lucide-react';
 import { useMoodEnabled } from '@/app/settings';
 import { useHrData, useUpdateCandidate } from '@/data/repos/hr';
 import { SheetsError } from '@/data/sheets/SheetsAdapter';
@@ -20,17 +20,20 @@ import { norm } from '@/domain/text';
 import {
   EmptyState,
   ErrorBanner,
-  FilterBar,
   PageHeader,
+  SearchBox,
   Section,
   Skeleton,
-  Tile,
-  type FilterChip,
+  StatFilters,
+  ToolbarSelect,
 } from '@/ui/blocks';
+import { useIsDesktop } from '@/ui/lib/useMediaQuery';
 import { Button } from '@/ui/shadcn/button';
+import { Sheet, SheetContent } from '@/ui/shadcn/sheet';
 import { AbortedList } from './AbortedList';
 import { ActionList } from './ActionList';
-import { PersonCard } from './PersonCard';
+import { PersonDetail } from './PersonDetail';
+import { PersonRow } from './PersonRow';
 import { StatusSheet, type SheetMode } from './StatusSheet';
 
 const stageOf = (p: Person) => p.stage || NO_STATUS;
@@ -49,13 +52,21 @@ function haystack(p: Person): string {
   );
 }
 
+/**
+ * Kandidat:innen: Pipeline als Zahlenzeile (Text und Zahl), Handlungsbedarf als Zeilen, Personen als Zeilenliste.
+ * Klick auf eine Person öffnet das Detail (ab 1024 px rechte Spalte, sonst Bottom-Sheet).
+ */
 export function HrView() {
   const query = useHrData();
   const update = useUpdateCandidate();
+  const isDesktop = useIsDesktop();
+  const [moodEnabled] = useMoodEnabled();
   const [today] = useState(() => new Date());
   const [stage, setStage] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [buddy, setBuddy] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const [sheet, setSheet] = useState<{ key: string; mode: SheetMode } | null>(null);
 
   const people = useMemo(
@@ -63,7 +74,6 @@ export function HrView() {
     [query.data, today],
   );
   const groups = useMemo(() => flagGroups(people), [people]);
-  const [moodEnabled] = useMoodEnabled();
   const mood = useMemo(() => hrMood(people, today), [people, today]);
 
   const counts = useMemo(() => {
@@ -97,41 +107,36 @@ export function HrView() {
   const aborted = shown.filter((p) => p.stage === 'Abbruch');
   const filtered = !!(stage || buddy || needle);
 
-  const openTiles = [...STAGES.filter((s) => !CLOSED.has(s)), ONLY_FORM, NO_STATUS].filter(
+  const openStages = [...STAGES.filter((s) => !CLOSED.has(s)), ONLY_FORM, NO_STATUS].filter(
     (s) => !(s === ONLY_FORM || s === NO_STATUS) || (counts.get(s) ?? 0) > 0,
   );
-  const closedTiles = STAGES.filter((s) => CLOSED.has(s));
+  const closedStages = STAGES.filter((s) => CLOSED.has(s));
   const extra = [...counts.keys()].filter(
     (s) => !(STAGES as readonly string[]).includes(s) && s !== ONLY_FORM && s !== NO_STATUS,
   );
+  const entry = (s: string) => ({ key: s, label: s, count: counts.get(s) ?? 0 });
+  const toggleStage = (s: string): void => setStage((cur) => (cur === s ? null : s));
 
   const edit = (p: Person, set: HrSet) => update.mutate({ key: p.key, name: p.name, set });
   const sheetPerson = sheet ? (people.find((p) => p.key === sheet.key) ?? null) : null;
+  const selected = openKey ? (people.find((p) => p.key === openKey) ?? null) : null;
+  const open = (p: Person): void => setOpenKey(p.key);
+  const close = (): void => setOpenKey(null);
 
-  const card = (p: Person) => (
-    <PersonCard
-      person={p}
-      today={today}
-      onEdit={edit}
-      onStatus={(x) => setSheet({ key: x.key, mode: 'status' })}
-      onReview={(x) => setSheet({ key: x.key, mode: 'review' })}
-    />
-  );
+  // Esc schließt die Detailspalte, solange kein Sheet offen ist und nicht getippt wird.
+  useEffect(() => {
+    if (!selected || !isDesktop) return;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const t = e.target;
+      if (t instanceof HTMLElement && /^(input|textarea|select)$/i.test(t.tagName)) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      setOpenKey(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selected, isDesktop]);
 
-  const tile = (s: string) => (
-    <Tile
-      key={s}
-      count={counts.get(s) ?? 0}
-      label={s}
-      pressed={stage === s}
-      onToggle={() => setStage(stage === s ? null : s)}
-    />
-  );
-
-  const chips: FilterChip[] = [];
-  if (q) chips.push({ id: 'q', label: `Suche: „${q}“`, onClear: () => setQ('') });
-  if (stage) chips.push({ id: 'stage', label: `Status: ${stage}`, onClear: () => setStage(null) });
-  if (buddy) chips.push({ id: 'buddy', label: `Buddy: ${buddy}`, onClear: () => setBuddy('') });
   const clearAll = (): void => {
     setQ('');
     setStage(null);
@@ -143,8 +148,31 @@ export function HrView() {
       ? query.error.message
       : 'Daten konnten nicht geladen werden.';
 
+  const list = (title: string, people: Person[]) => (
+    <Section title={title} count={String(people.length)}>
+      <ul className="border-line bg-surface overflow-hidden rounded-[10px] border">
+        {people.map((p) => (
+          <PersonRow key={p.key} person={p} selected={openKey === p.key} onOpen={open} />
+        ))}
+      </ul>
+    </Section>
+  );
+
+  const detail = selected && (
+    <PersonDetail
+      key={selected.key}
+      person={selected}
+      today={today}
+      onEdit={edit}
+      onStatus={(x) => setSheet({ key: x.key, mode: 'status' })}
+      onReview={(x) => setSheet({ key: x.key, mode: 'review' })}
+      inSheet={!isDesktop}
+      onClose={close}
+    />
+  );
+
   return (
-    <section aria-labelledby="hr-title" className="flex flex-col gap-8">
+    <section aria-labelledby="hr-title" className="flex flex-col gap-6">
       <div>
         <PageHeader
           id="hr-title"
@@ -176,6 +204,7 @@ export function HrView() {
       {query.isPending && (
         <div role="status" aria-busy="true" className="flex flex-col gap-3">
           <span className="sr-only">Daten werden geladen</span>
+          <Skeleton className="h-10 w-2/3" />
           <Skeleton className="h-24" />
           <Skeleton className="h-40" />
         </div>
@@ -208,98 +237,154 @@ export function HrView() {
       {query.data && (
         <>
           <Section title="Pipeline">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-              {[...openTiles, ...extra].map(tile)}
-            </div>
-            <h4 className="text-muted mt-4 mb-2 text-sm font-medium">Ergebnisse</h4>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-              {closedTiles.map(tile)}
-            </div>
-          </Section>
-
-          <Section title="Handlungsbedarf" count={`(${groups.length})`}>
-            <ActionList groups={groups} />
-          </Section>
-
-          <Section
-            title="Personen"
-            count={filtered ? `(${shown.length} von ${people.length})` : `(${shown.length})`}
-          >
-            <div className="flex flex-col gap-4">
-              <FilterBar
-                label="Kandidat:innen filtern"
-                search={{
-                  label: 'Suche',
-                  placeholder: 'Name, Stadt, Interesse',
-                  value: q,
-                  onChange: setQ,
-                }}
-                selects={[
-                  {
-                    id: 'stage',
-                    label: 'Status',
-                    value: stage ?? '',
-                    onChange: (v) => setStage(v || null),
-                    options: [
-                      { value: '', label: 'alle' },
-                      ...[...openTiles, ...closedTiles, ...extra]
-                        .filter((s) => counts.get(s))
-                        .map((s) => ({ value: s, label: s, count: counts.get(s) ?? 0 })),
-                    ],
-                  },
-                  {
-                    id: 'buddy',
-                    label: 'Buddy',
-                    value: buddy,
-                    onChange: setBuddy,
-                    options: [
-                      { value: '', label: 'alle' },
-                      ...buddies.map(([b, n]) => ({ value: b, label: b, count: n })),
-                    ],
-                  },
-                ]}
-                chips={chips}
-                onClearAll={clearAll}
+            <div className="flex flex-col gap-1">
+              <StatFilters
+                label="Pipeline nach Status"
+                entries={[...openStages, ...extra].map(entry)}
+                active={stage}
+                onToggle={toggleStage}
               />
-
-              {shown.length === 0 && (
-                <EmptyState>
-                  {people.length
-                    ? 'Keine Treffer für diesen Filter.'
-                    : 'Im Tab Kandidaten steht noch niemand.'}
-                </EmptyState>
-              )}
-
-              {active.length > 0 && (
-                <ul className="grid gap-3 md:grid-cols-2">
-                  {active.map((p) => (
-                    <li key={p.key} className="flex">
-                      <div className="flex w-full">{card(p)}</div>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <StatFilters
+                label="Ergebnisse nach Status"
+                entries={closedStages.map(entry)}
+                active={stage}
+                onToggle={toggleStage}
+              />
             </div>
           </Section>
 
-          {results.length > 0 && (
-            <Section title="Ergebnisse" count={`(${results.length})`}>
-              <ul className="grid gap-3 md:grid-cols-2">
-                {results.map((p) => (
-                  <li key={p.key} className="flex">
-                    <div className="flex w-full">{card(p)}</div>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]">
+            <div className="flex min-w-0 flex-col gap-6">
+              <Section title="Handlungsbedarf" count={String(groups.length)}>
+                <ActionList groups={groups} onOpen={open} />
+              </Section>
 
-          {aborted.length > 0 && (
-            <Section title="Abgebrochen" count={`(${aborted.length})`}>
-              <AbortedList people={aborted} today={today} />
-            </Section>
-          )}
+              <section aria-label="Personen" className="space-y-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex min-w-0 basis-full items-center gap-2 sm:max-w-xs sm:flex-1 sm:basis-auto">
+                    <SearchBox
+                      value={q}
+                      onChange={setQ}
+                      placeholder="Name, Stadt, Interesse"
+                      label="Kandidat:innen durchsuchen"
+                    />
+                    {!isDesktop && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        aria-expanded={filtersOpen}
+                        aria-controls="hr-filter"
+                        onClick={() => setFiltersOpen((v) => !v)}
+                      >
+                        <SlidersHorizontal aria-hidden="true" />
+                        Filter
+                        {(stage || buddy) && (
+                          <span className="bg-accent size-2 rounded-full" aria-label="aktiv" />
+                        )}
+                      </Button>
+                    )}
+                  </div>
+                  <p className="text-muted font-mono text-[13px]" aria-live="polite">
+                    {filtered ? `${shown.length} von ${people.length}` : people.length} Personen
+                  </p>
+                </div>
+                {(isDesktop || filtersOpen) && (
+                  <div
+                    id="hr-filter"
+                    role="group"
+                    aria-label="Filter"
+                    className="flex flex-wrap items-center gap-x-3 gap-y-2"
+                  >
+                    <ToolbarSelect
+                      label="Status"
+                      value={stage ?? ''}
+                      onChange={(v) => setStage(v || null)}
+                      options={[
+                        { value: '', label: 'Alle Status' },
+                        ...[...openStages, ...closedStages, ...extra]
+                          .filter((s) => counts.get(s))
+                          .map((s) => ({ value: s, label: `${s} (${counts.get(s) ?? 0})` })),
+                      ]}
+                    />
+                    <ToolbarSelect
+                      label="Buddy"
+                      value={buddy}
+                      onChange={setBuddy}
+                      options={[
+                        { value: '', label: 'Alle Buddys' },
+                        ...buddies.map(([b, n]) => ({ value: b, label: `${b} (${n})` })),
+                      ]}
+                    />
+                    {filtered && (
+                      <button
+                        type="button"
+                        onClick={clearAll}
+                        className="text-accent min-h-11 px-2 text-[15px] underline underline-offset-2 md:min-h-10"
+                      >
+                        Alle zurücksetzen
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {shown.length === 0 && (
+                  <EmptyState
+                    action={
+                      filtered ? (
+                        <Button type="button" variant="outline" onClick={clearAll}>
+                          Filter zurücksetzen
+                        </Button>
+                      ) : undefined
+                    }
+                  >
+                    {people.length
+                      ? 'Keine Treffer für diesen Filter.'
+                      : 'Im Tab Kandidaten steht noch niemand.'}
+                  </EmptyState>
+                )}
+
+                {active.length > 0 && list('Aktiv', active)}
+                {results.length > 0 && list('Ergebnisse', results)}
+                {aborted.length > 0 && (
+                  <Section title="Abgebrochen" count={String(aborted.length)}>
+                    <AbortedList people={aborted} today={today} />
+                  </Section>
+                )}
+              </section>
+            </div>
+
+            {isDesktop && (
+              <aside
+                aria-label="Detail"
+                className="border-line bg-surface sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-[10px] border p-5"
+              >
+                {detail ?? (
+                  <div className="text-muted flex flex-col gap-2 py-6 text-[15px]">
+                    <p className="font-display text-fg text-[17px] leading-6 font-semibold">
+                      Person auswählen
+                    </p>
+                    <p>
+                      Ein Klick auf eine Zeile zeigt hier Stand, Checkliste und Formularantworten.
+                      Kontaktdaten erscheinen erst nach einem Klick auf „Kontakt anzeigen“.
+                    </p>
+                  </div>
+                )}
+              </aside>
+            )}
+          </div>
         </>
+      )}
+
+      {!isDesktop && (
+        <Sheet open={!!selected} onOpenChange={(o) => !o && close()}>
+          <SheetContent
+            side="bottom"
+            aria-describedby={undefined}
+            className="glass mx-auto w-full max-w-xl"
+          >
+            {detail}
+          </SheetContent>
+        </Sheet>
       )}
 
       <StatusSheet

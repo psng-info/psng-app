@@ -44,7 +44,7 @@ describe('mineTodos: Auswahl', () => {
     ]);
   });
 
-  it('Statusfilter: Standard offen, leer und läuft, geparkt nur auf Wunsch', () => {
+  it('Statusfilter: Standard offen, leer, läuft und wartet, geparkt nur auf Wunsch', () => {
     const all = psng(
       ['offen', '', 'läuft', 'geparkt', 'wartet', 'erledigt', 'verworfen'].map((s, i) => ({
         ID: `T${i + 1}`,
@@ -56,8 +56,8 @@ describe('mineTodos: Auswahl', () => {
       mineTodos(all, TODAY, { ...opts, includeParked: p })
         .flatMap((g) => g.items.map((i) => i.todo.id))
         .sort();
-    expect(flat(false)).toEqual(['T1', 'T2', 'T3']);
-    expect(flat(true)).toEqual(['T1', 'T2', 'T3', 'T4']);
+    expect(flat(false)).toEqual(['T1', 'T2', 'T3', 'T5']);
+    expect(flat(true)).toEqual(['T1', 'T2', 'T3', 'T4', 'T5']);
   });
 
   it('keepIds: gerade Abgehaktes bleibt sichtbar, in der Gruppe Erledigt', () => {

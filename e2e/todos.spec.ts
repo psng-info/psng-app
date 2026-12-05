@@ -12,7 +12,7 @@ test('Klickpfad: Meine, Alle, Schnellfilter, Detail, Abhaken mit Rückgängig, O
   // Startseite ist „Meine“, auch bei unbekannter Route.
   await page.goto('/#/gibtsnicht');
   const switcher = page.getByRole('navigation', { name: 'Ansicht der To-dos' });
-  await expect(page.getByRole('heading', { name: 'To-dos', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'To-dos', level: 1 })).toBeVisible();
   await expect(switcher.getByRole('link', { name: /^Meine/ })).toHaveAttribute(
     'aria-current',
     'page',
@@ -75,7 +75,7 @@ test('Abhaken in der Liste: Zeile wandert nach Erledigt', async ({ page }) => {
 test('Alter Link #/meine leitet auf #/todos um', async ({ page }) => {
   await page.goto('/#/meine');
   await expect(page).toHaveURL(/#\/todos$/);
-  await expect(page.getByRole('heading', { name: 'To-dos', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'To-dos', level: 1 })).toBeVisible();
   await expect(
     page.getByRole('navigation', { name: 'Hauptnavigation', exact: true }).getByRole('link', {
       name: 'Meine',

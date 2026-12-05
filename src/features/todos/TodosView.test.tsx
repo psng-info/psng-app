@@ -83,9 +83,9 @@ describe('TodosView', () => {
       'aria-current',
       'page',
     );
-    expect(within(nav).getByRole('link', { name: 'Meine 12' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Meine 14' })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: 'Alle 24' })).toBeInTheDocument();
-    expect(rows()).toHaveLength(12);
+    expect(rows()).toHaveLength(14);
     // Verknüpftes BPSA-To-do steht unter der PSNG-Zeile und nicht noch einmal separat.
     expect(document.querySelectorAll('[data-todo-id="B02"]')).toHaveLength(1);
   });
@@ -95,7 +95,7 @@ describe('TodosView', () => {
     const late = within(await loaded()).getByRole('button', { name: /^\d+ überfällig$/ });
     expect(late).toHaveTextContent('2');
     expect(rows()).toHaveLength(24);
-    expect(screen.getByRole('heading', { name: /Überfällig/, level: 3 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Überfällig/, level: 2 })).toBeInTheDocument();
 
     fireEvent.click(late);
     expect(late).toHaveAttribute('aria-pressed', 'true');
@@ -168,7 +168,7 @@ describe('TodosView', () => {
     const toast = await screen.findByText('T116 erledigt');
     expect(toast).toBeInTheDocument();
     // Bleibt sichtbar, jetzt unter „Erledigt“.
-    const done = screen.getByRole('heading', { name: /Erledigt/, level: 3 });
+    const done = screen.getByRole('heading', { name: /Erledigt/, level: 2 });
     expect(done.closest('section')?.querySelector('[data-todo-id="T116"]')).not.toBeNull();
 
     cell.mockClear();

@@ -1,39 +1,44 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+const personRow = (page: Page, name: string | RegExp) =>
+  page.getByRole('region', { name: 'Personen' }).getByRole('button', { name });
+const detail = (page: Page) => page.getByRole('complementary', { name: 'Detail' });
 
 test.describe('Kandidat:innen (Demo)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/#/kandidaten');
-    await expect(page.getByRole('heading', { name: 'Kandidat:innen', level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Kandidat:innen', level: 1 })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Pipeline' })).toBeVisible();
   });
 
-  test('Pipeline-Kachel filtert die Personenliste', async ({ page }) => {
-    const anselm = page.getByRole('article', { name: 'Anselm Rieder' });
+  test('Pipeline-Zahl filtert die Personenliste', async ({ page }) => {
+    const anselm = personRow(page, /Anselm Rieder/);
     await expect(anselm).toBeVisible();
     await page
+      .getByRole('group', { name: 'Pipeline nach Status' })
       .getByRole('button', { name: /Review/, pressed: false })
       .first()
       .click();
-    await expect(page.getByRole('article', { name: 'Konstantin Fehr' })).toBeVisible();
+    await expect(personRow(page, /Konstantin Fehr/)).toBeVisible();
     await expect(anselm).toHaveCount(0);
     await page.getByRole('button', { name: 'Alle zurücksetzen' }).click();
     await expect(anselm).toBeVisible();
   });
 
   test('Kontaktdaten erst nach Klick sichtbar', async ({ page }) => {
-    const card = page.getByRole('article', { name: 'Anselm Rieder' });
+    await personRow(page, /Anselm Rieder/).click();
     await expect(page.locator('body')).not.toContainText('example.org');
-    await card.getByRole('button', { name: 'Kontakt anzeigen' }).click();
-    await expect(card.getByText('anselm.rieder@example.org')).toBeVisible();
-    await card.getByRole('button', { name: 'Kontakt verbergen' }).click();
+    await detail(page).getByRole('button', { name: 'Kontakt anzeigen' }).click();
+    await expect(detail(page).getByText('anselm.rieder@example.org')).toBeVisible();
+    await detail(page).getByRole('button', { name: 'Kontakt verbergen' }).click();
     await expect(page.locator('body')).not.toContainText('example.org');
   });
 
   test('Checklisten-Schritt abhaken schreibt und aktualisiert den Fortschritt', async ({
     page,
   }) => {
-    const card = page.getByRole('article', { name: 'Marlene Oswald' });
-    await card.getByText('Checkliste').click();
+    await personRow(page, /Marlene Oswald/).click();
+    const card = detail(page);
     const box = card.getByRole('checkbox', { name: /Aufgabe \/ Projekt vereinbart/ });
     await expect(box).not.toBeChecked();
     await box.click();
@@ -42,11 +47,18 @@ test.describe('Kandidat:innen (Demo)', () => {
   });
 
   test('Status per Bottom-Sheet ändern', async ({ page }) => {
-    const card = page.getByRole('article', { name: 'Marlene Oswald' });
-    await card.getByRole('button', { name: 'Status ändern' }).click();
+    await personRow(page, /Marlene Oswald/).click();
+    await detail(page).getByRole('button', { name: 'Status ändern' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Review', exact: true }).click();
     await expect(dialog).toBeHidden();
-    await expect(card.getByText('Review', { exact: true }).first()).toBeVisible();
+    await expect(detail(page).getByText('Review', { exact: true }).first()).toBeVisible();
+  });
+
+  test('Esc schließt das Detail', async ({ page }) => {
+    await personRow(page, /Marlene Oswald/).click();
+    await expect(detail(page).getByRole('heading', { name: 'Marlene Oswald' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(detail(page).getByText('Person auswählen')).toBeVisible();
   });
 });

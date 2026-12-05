@@ -110,9 +110,9 @@ export function SettingsView() {
   return (
     <section aria-labelledby="einstellungen-title" className="flex max-w-3xl flex-col gap-8">
       <div>
-        <h2 id="einstellungen-title" className="font-display text-2xl leading-[30px] font-semibold">
+        <h1 id="einstellungen-title" className="font-display text-2xl leading-[30px] font-semibold">
           Einstellungen
-        </h2>
+        </h1>
         <p className="text-muted mt-1">Gilt nur für dieses Gerät.</p>
       </div>
 

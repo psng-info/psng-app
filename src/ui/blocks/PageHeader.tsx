@@ -17,7 +17,7 @@ function standOf(updatedAt: number): string {
     : '';
 }
 
-/** Kopf jeder Ansicht: Titel (h2), Stand des Abrufs, „Neu laden“ und optional weitere Aktionen. */
+/** Kopf jeder Ansicht: Titel (h1), Stand des Abrufs, „Neu laden“ und optional weitere Aktionen. */
 export function PageHeader({
   id,
   title,
@@ -41,9 +41,9 @@ export function PageHeader({
   const stand = standOf(updatedAt);
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <h2 id={id} className="font-display text-2xl leading-[30px] font-semibold">
+      <h1 id={id} className="font-display text-2xl leading-[30px] font-semibold">
         {title}
-      </h2>
+      </h1>
       <div className="flex flex-wrap items-center gap-3">
         {offline ? (
           <span

@@ -548,6 +548,7 @@ export function TodosView({
                   offlineHint={OFFLINE_HINT}
                   links={linkIds}
                   conflict={conflict}
+                  team={team}
                   onOpen={open}
                   onToggle={toggle}
                 />

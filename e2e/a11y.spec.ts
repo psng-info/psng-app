@@ -23,7 +23,7 @@ for (const scheme of SCHEMES) {
     test(`axe: #/${view} (${scheme}) ohne schwere Verstöße`, async ({ page }) => {
       await setScheme(page, scheme);
       await page.goto(`/#/${view}`);
-      await expect(page.locator('h2').first()).toBeVisible();
+      await expect(page.locator('h1').first()).toBeVisible();
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
       const result = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
@@ -44,7 +44,7 @@ for (const scheme of SCHEMES) {
 
 test('Tastatur: Tab erreicht Navigation, Fokus ist sichtbar', async ({ page }) => {
   await page.goto('/#/todos');
-  await expect(page.getByRole('heading', { name: 'To-dos', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'To-dos', level: 1 })).toBeVisible();
   await page.keyboard.press('Tab');
   const outline = await page.evaluate<{ style: string; shadow: string } | null>(`(() => {
     const el = document.activeElement;
