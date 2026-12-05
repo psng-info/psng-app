@@ -8,6 +8,12 @@ import {
 import { startOfDay } from '@/domain/dates';
 import { headerOf, type Values } from '@/domain/rows';
 import {
+  missingReportColumns,
+  reportRow,
+  validateReport,
+  type ReportInput,
+} from '@/domain/talks/report';
+import {
   lectureChanges,
   stepLogRow,
   withLectureCells,
@@ -57,6 +63,7 @@ export function useTalksData() {
 export const TALKS_KEY = ['talks'] as const;
 const LOG_MUTATION = ['talks', 'log'] as const;
 const LECTURE_MUTATION = ['talks', 'lecture'] as const;
+const REPORT_MUTATION = ['talks', 'report'] as const;
 
 const fresh = async (sheets: SheetsAdapter, range: string): Promise<Values> => {
   const [values] = await sheets.batchGet(SHEET_IDS.lectures, [range]);
@@ -75,6 +82,34 @@ export async function logStep(
     SHEET_IDS.lectures,
     `${quoteTab(TABS.steps)}!A1`,
     safeRow(stepLogRow(header, entry, today)),
+  );
+}
+
+export interface ReportEntry {
+  /** Talk-Schlüssel `TT.MM.JJJJ · Speaker`, kommt in die Spalte Lecture. */
+  talk: string;
+  input: ReportInput;
+  /** Name der angemeldeten Person laut Zugang. */
+  by: string;
+}
+
+/** Talk-Bericht als neue Zeile in Talk-Berichte (Kopfzeile frisch gelesen, Reihenfolge nach Kopfzeile). */
+export async function createReport(
+  sheets: SheetsAdapter,
+  entry: ReportEntry,
+  now: Date,
+): Promise<void> {
+  const first = Object.values(validateReport(entry.input))[0];
+  if (first) throw new SheetsError('unknown', first);
+  const values = await fresh(sheets, RANGES.talks.reports);
+  const missing = missingReportColumns(headerOf(values));
+  if (missing.length > 0) {
+    throw new SheetsError('missing_column', `Spalte „${missing[0]}“ fehlt im Tab ${TABS.reports}.`);
+  }
+  await sheets.append(
+    SHEET_IDS.lectures,
+    `${quoteTab(TABS.reports)}!A1`,
+    safeRow(reportRow(headerOf(values), entry.input, entry.talk, entry.by, now)),
   );
 }
 
@@ -136,6 +171,19 @@ export function useLogStep(callbacks: WriteCallbacks<StepLogInput, void> = {}) {
       if (ctx?.previous) qc.setQueryData(TALKS_KEY, ctx.previous);
       callbacks.onError?.(err, v);
     },
+    onSuccess: (r, v) => callbacks.onSuccess?.(r, v),
+    onSettled: () => settle(qc),
+  });
+}
+
+/** Bericht speichern. Keine optimistische Anzeige: der Bericht erscheint nach dem Neulesen. */
+export function useCreateReport(callbacks: WriteCallbacks<ReportEntry, void> = {}) {
+  const sheets = useSheets();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationKey: REPORT_MUTATION,
+    mutationFn: (v: ReportEntry) => createReport(sheets, v, new Date()),
+    onError: (err, v) => callbacks.onError?.(err, v),
     onSuccess: (r, v) => callbacks.onSuccess?.(r, v),
     onSettled: () => settle(qc),
   });

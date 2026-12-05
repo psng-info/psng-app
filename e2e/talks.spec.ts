@@ -76,3 +76,26 @@ test('Talks: Verknüpfte To-dos führen zum To-do', async ({ page }) => {
   await expect(page).toHaveURL(/#\/todos\/T61$/);
   await expect(page.getByRole('article', { name: /T61/ })).toBeFocused();
 });
+
+test('Talks: Bericht direkt ausfüllen und speichern (Demo)', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 10, 26, 10, 0));
+  await page.goto(`/#/talks/${encodeURIComponent('03.12.2026 · Selina Marquardt')}`);
+  const card = page.locator('details[open]').first();
+  await expect(card.getByRole('heading', { name: /^Ablauf/ })).toBeVisible();
+  await expect(card.getByText(/Bericht vorhanden/)).toHaveCount(0);
+
+  await card.getByText('Bericht ausfüllen', { exact: true }).click();
+  const form = card.getByRole('form', { name: 'Talk-Bericht' });
+  await form.getByLabel('Teilnehmende vor Ort').fill('abc');
+  await form.getByRole('button', { name: 'Speichern' }).click();
+  await expect(form.getByText('Bitte eine ganze Zahl ab 0 eintragen.')).toBeVisible();
+
+  await form.getByLabel('Teilnehmende vor Ort').fill('12');
+  await form.getByLabel('Teilnehmende online (Maximum)').fill('30');
+  await form.getByLabel('Was lief gut?').fill('Gute Fragen aus dem Publikum.');
+  await form.getByLabel('Aufnahme vorhanden?').selectOption('Ja');
+  await form.getByRole('button', { name: 'Speichern' }).click();
+
+  await expect(form.getByText('Bericht gespeichert.')).toBeVisible();
+  await expect(card.getByText(/Bericht vorhanden: von Demo am \d{2}\.\d{2}\.\d{4}/)).toBeVisible();
+});

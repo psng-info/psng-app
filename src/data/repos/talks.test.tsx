@@ -3,11 +3,13 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { headerOf, type Values } from '@/domain/rows';
-import { STEP_HEADERS, table } from '@/domain/talks/test-helpers';
+import { EMPTY_REPORT } from '@/domain/talks/report';
+import { FORM_REPORT_HEADERS, STEP_HEADERS, table } from '@/domain/talks/test-helpers';
 import { RANGES } from '../config';
 import { SheetsError, type SheetsAdapter } from '../sheets/SheetsAdapter';
 import { parseCell, splitRange } from '../sheets/table';
 import {
+  createReport,
   logStep,
   TALKS_KEY,
   updateLecture,
@@ -33,6 +35,7 @@ class Fake implements SheetsAdapter {
   fail = false;
   lectures: Values = LECTURES.map((r) => [...r]);
   steps: Values = table(STEP_HEADERS, []);
+  reports: Values = table(FORM_REPORT_HEADERS, []);
   batchGet(_id: string, ranges: string[]) {
     this.reads++;
     return Promise.resolve(
@@ -41,7 +44,9 @@ class Fake implements SheetsAdapter {
           ? this.lectures.map((x) => [...x])
           : r === RANGES.talks.steps
             ? this.steps.map((x) => [...x])
-            : [['x']],
+            : r === RANGES.talks.reports
+              ? this.reports.map((x) => [...x])
+              : [['x']],
       ),
     );
   }
@@ -55,7 +60,7 @@ class Fake implements SheetsAdapter {
   append(_id: string, range: string, row: (string | boolean)[]) {
     if (this.fail) return Promise.reject(new SheetsError('forbidden', 'Keine Freigabe.'));
     this.appends.push([range, row]);
-    this.steps.push(row.map(String));
+    (range.includes('Berichte') ? this.reports : this.steps).push(row.map(String));
     return Promise.resolve();
   }
 }
@@ -96,6 +101,45 @@ describe('logStep', () => {
     await expect(
       logStep(f, { talk: KEY, step: 'x', status: '', owner: '', note: '', by: '' }, TODAY),
     ).rejects.toMatchObject({ kind: 'missing_column' });
+    expect(f.appends).toEqual([]);
+  });
+});
+
+describe('createReport', () => {
+  const input = {
+    ...EMPTY_REPORT,
+    onsite: '13',
+    good: '=HYPERLINK("x")',
+    interested: '-Beispiel Person',
+  };
+  it('liest die Kopfzeile frisch und hängt eine Zeile an Talk-Berichte an, Formel-Anfänge mit Apostroph', async () => {
+    const f = new Fake();
+    await createReport(f, { talk: KEY, input, by: 'Polina' }, new Date(2026, 11, 4, 9, 5, 7));
+    expect(f.reads).toBe(1);
+    expect(f.appends).toHaveLength(1);
+    const [range, row] = f.appends[0] ?? ['', []];
+    expect(range).toBe("'Talk-Berichte'!A1");
+    expect(row[0]).toBe('04.12.2026 09:05:07');
+    expect(row[1]).toBe(KEY);
+    expect(row[4]).toBe('Polina');
+    expect(row[5]).toBe('13');
+    expect(row[7]).toBe('\'=HYPERLINK("x")');
+    expect(row[12]).toBe("'-Beispiel Person");
+  });
+  it('Spalte fehlt: missing_column, nichts geschrieben', async () => {
+    const f = new Fake();
+    f.reports = [['Zeitstempel', 'Lecture']];
+    await expect(createReport(f, { talk: KEY, input, by: 'x' }, TODAY)).rejects.toMatchObject({
+      kind: 'missing_column',
+    });
+    expect(f.appends).toEqual([]);
+  });
+  it('ungültige Zahl: Fehler ohne Schreiben', async () => {
+    const f = new Fake();
+    await expect(
+      createReport(f, { talk: KEY, input: { ...input, onsite: 'viele' }, by: 'x' }, TODAY),
+    ).rejects.toThrow(/ganze Zahl/);
+    expect(f.reads).toBe(0);
     expect(f.appends).toEqual([]);
   });
 });
