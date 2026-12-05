@@ -39,7 +39,7 @@ test('Kurz erklärt: Streifen, Erklärung durchklicken, später und ausblenden',
   await fresh.close();
 
   // „Ausblenden“ bleibt auch nach dem Neuladen weg.
-  await page.goto('/#/meine');
+  await page.goto('/#/todos');
   await page.evaluate(() => sessionStorage.clear());
   await page.reload();
   await page
@@ -48,7 +48,7 @@ test('Kurz erklärt: Streifen, Erklärung durchklicken, später und ausblenden',
     .click();
   await expect(page.getByRole('region', { name: 'Neu hier' })).toBeHidden();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Meine To-dos', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'To-dos', level: 2 })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Neu hier' })).toBeHidden();
 });
 
