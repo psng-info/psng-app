@@ -14,6 +14,7 @@ import { Button } from '@/ui/shadcn/button';
 import { Checkbox } from '@/ui/shadcn/checkbox';
 import { cn } from '@/ui/lib/utils';
 import { useTalkActions } from './actions';
+import { ReportForm } from './ReportForm';
 import {
   dueText,
   firstSpeakerForm,
@@ -227,6 +228,11 @@ function StepRow({ talk, step, ctx }: { talk: Talk; step: StepState; ctx: Ctx })
           ) : (
             <Pill tone="crit">Owner fehlt</Pill>
           )}
+        </div>
+      )}
+      {actions && step.def.key === 'Talk-Bericht' && step.status !== 'implied' && (
+        <div className="col-span-full pr-1 pb-2 pl-11">
+          <ReportForm talk={talk} />
         </div>
       )}
     </li>

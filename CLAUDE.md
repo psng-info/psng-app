@@ -52,7 +52,7 @@ Regeln:
 1. **Meine To-dos (Startseite, nur lesen):** alle To-dos der angemeldeten Person (`belongsTo`), gruppiert nach Deadline (Überfällig, Diese Woche, Später, Ohne Deadline), Standard offen und läuft, Schalter „auch geparkt“. BPSA-Zeilen nur mit Rolle `bpsa`, als Kind unter der verknüpften PSNG-Zeile. Abhaken über Link nach `#/todos/<ID>`. „Ansicht als“ nur für `admin`: ändert nur die Auswahl dieser Ansicht, Rechte und BPSA-Abfrage folgen der echten Anmeldung.
 2. **To-dos:** Lage-Kacheln, Ziele mit Fortschritt, Liste mit Filtern (Modus, Person, Bereich, Bearbeitet), abhaken, Notiz, neues To-do. Neue To-dos bekommen ID, Quelle und Erfasst-Datum.
 3. **Kandidat:innen:** Pipeline, Handlungsbedarf, Personenkarten mit Checkliste. Kontaktdaten nur auf Klick, nie in Listen.
-4. **Talks:** nächster Talk, Handlungsbedarf, Talks als aufklappbare Karten mit Ablauf in 19 Schritten (Owner, Fälligkeit, Log), Eckdaten, Speaker, Nachbereitung, verknüpfte To-dos, Zahlen, Speaker-Pool.
+4. **Talks:** nächster Talk, Handlungsbedarf, Talks als aufklappbare Karten mit Ablauf in 19 Schritten (Owner, Fälligkeit, Log), Eckdaten, Speaker, Nachbereitung (Talk-Bericht direkt ausfüllen), verknüpfte To-dos, Zahlen, Speaker-Pool.
 5. **KI (v2, nach v1):** „Mit Claude verarbeiten“: Notizen rein, Vorschlag für Sheet-Änderungen raus, Vorschau, erst nach Klick schreiben. Als Vercel Function (`api/claude.ts`), API-Schlüssel nur als Umgebungsvariable bei Vercel. Die Function prüft das Google-Token (nur Leute aus `Zugang`), begrenzt Anfragen pro Person und Tag, schickt keine Kontaktdaten. Standardmodell Haiku, Sonnet nur für schwierige Fälle. Ausgabenlimit in der Claude Console.
 
 ## Design

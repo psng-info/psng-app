@@ -86,3 +86,20 @@ export function stepOf(t: Talk, key: string) {
 }
 
 export const flagOf = (t: Talk, tag: string) => t.flags.find((f) => f.tag === tag);
+/** Kopfzeile von Talk-Berichte (Google-Formular). */
+export const FORM_REPORT_HEADERS = [
+  'Zeitstempel',
+  'Lecture',
+  'Falls nicht in der Liste: Datum',
+  'Falls nicht in der Liste: Speaker und Titel',
+  'Ausgefüllt von',
+  'Teilnehmende vor Ort',
+  'Teilnehmende online (Maximum)',
+  'Was lief gut?',
+  'Was lief schlecht, was verbessern?',
+  'Aufnahme vorhanden?',
+  'Endorsement und Empfehlungen in der Dankesmail erfragt?',
+  'Speaker-Empfehlungen (eine Person pro Zeile, z. B. "Name (Institution)")',
+  'Neue Interessierte fürs Mitmachen (Name + Kontakt)',
+  'Sonstige Notizen',
+];

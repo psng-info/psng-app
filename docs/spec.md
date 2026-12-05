@@ -18,6 +18,7 @@ Quelle: das alte Claude-Dashboard (lokal: `docs/reference/dashboard.html`, nicht
 - Speaker: Name, Akad. Titel, Affiliation, Status, Thema, Kontakt via (PSNG), Empfohlen von, Endorsement, Endorsement-Text, Hat empfohlen, Letzter Kontakt, Nächster Schritt, Website / Social, Bio, E-Mail, Telefon (führendes `'` weg), Notizen.
 - Talk-Schritte: Zeitpunkt, Talk, Schritt, Status, Owner, Von, Notiz. Neuester Eintrag je Schritt gewinnt (je Feld: letzter nicht leerer Status, Owner, Notiz).
 - Talk-Berichte: Lecture (`TT.MM.JJJJ · Speaker` oder `ohne Datum · …`), Ausgefüllt von, Zeitstempel; Präfix-Spalten „Falls nicht in der Liste: Datum“, „Falls nicht in der Liste: Speaker“, „Neue Interessierte“.
+- Bericht direkt ausfüllen: im Schritt „Talk-Bericht“ gibt es den Bereich „Bericht ausfüllen“. Speichern hängt eine Zeile an Talk-Berichte an (Zeitstempel `TT.MM.JJJJ HH:MM:SS`, Lecture = Talk-Schlüssel, Ausgefüllt von = angemeldete Person, „Falls nicht in der Liste“ leer, Spalten über den Anfang der Kopfzeile). Teilnehmende ganze Zahlen, Ja/Nein als Auswahl, Formel-Anfänge mit `'` gesichert; vorhandene Berichte erscheinen als Hinweis ohne Inhalt.
 - Speaker-Formular: über `col(row, präfix)` (exakt, sonst erste Kopfzeile, die mit dem Präfix beginnt): E-Mail, Vollständiger Name, Affiliation, Livestream, Fotos vom Abend, Freigabe der Präsentationsfolien, Technik, Interessenkonflikte, Sonstiges, Social Media, Porträtfoto, Kurzbio, Handynummer. Anzeige kürzt Antworten auf den Teil vor dem ersten `/`.
 
 **Modell**
