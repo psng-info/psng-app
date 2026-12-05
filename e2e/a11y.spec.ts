@@ -7,6 +7,7 @@ const VIEWS = [
   'todos/alle/T116',
   'todos/T116',
   'talks',
+  'talks/03.12.2026%20%C2%B7%20Selina%20Marquardt',
   'kandidaten',
   'einstellungen',
   'hilfe',
@@ -24,11 +25,6 @@ for (const scheme of SCHEMES) {
       await page.goto(`/#/${view}`);
       await expect(page.locator('h2').first()).toBeVisible();
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
-      if (view === 'talks') {
-        // Alle Karten öffnen, damit Ablauf und Eckdaten mitgeprüft werden.
-        const closed = page.locator('details:not([open]) > summary');
-        while ((await closed.count()) > 0) await closed.first().click();
-      }
       const result = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
         .analyze();

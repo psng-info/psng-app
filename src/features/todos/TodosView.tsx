@@ -35,6 +35,7 @@ import {
   EmptyState,
   ErrorBanner,
   PageHeader,
+  SearchBox,
   Skeleton,
   ToastRegion,
   type ToastData,
@@ -49,7 +50,7 @@ import { QuickFilters } from './QuickFilters';
 import { ShortcutsSheet } from './ShortcutsSheet';
 import { TodoDetail } from './TodoDetail';
 import { TodoList } from './TodoList';
-import { FilterRow, ScopeSwitch, SearchBox } from './Toolbar';
+import { FilterRow, ScopeSwitch } from './Toolbar';
 import { useTodos } from './useTodos';
 import { useTodoShortcuts } from './useTodoShortcuts';
 

@@ -30,6 +30,8 @@ interface Ctx {
   isMember: (owner: string) => boolean;
 }
 
+const DIVIDER = 'border-line border-t pt-5';
+
 /** Beschriftung und Wert, leere Werte fallen weg. */
 function Facts({ items }: { items: [string, ReactNode][] }) {
   const shown = items.filter(([, v]) => v !== null && v !== undefined && v !== '' && v !== false);
@@ -155,9 +157,9 @@ function StepRow({ talk, step, ctx }: { talk: Talk; step: StepState; ctx: Ctx })
   return (
     <li
       aria-busy={pending || undefined}
-      className="border-line grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-1 gap-y-0 border-t py-0.5 first:border-t-0 sm:grid-cols-[2.75rem_minmax(0,1fr)_auto]"
+      className="border-line grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-1 gap-y-0 border-t py-0.5 first:border-t-0"
     >
-      <span className="row-span-2 flex size-11 items-center justify-center self-start sm:row-span-1">
+      <span className="row-span-2 flex size-11 items-center justify-center self-start">
         {checkable ? (
           <Checkbox
             checked={pending}
@@ -175,7 +177,7 @@ function StepRow({ talk, step, ctx }: { talk: Talk; step: StepState; ctx: Ctx })
       </span>
       <div
         className={cn(
-          'min-w-0 pt-2.5 pb-1 text-sm sm:pb-2.5',
+          'min-w-0 pt-2.5 pb-1 text-[15px] leading-5',
           step.late
             ? 'text-crit'
             : step.status === 'done' || step.status === 'implied' || step.status === 'unk'
@@ -194,7 +196,7 @@ function StepRow({ talk, step, ctx }: { talk: Talk; step: StepState; ctx: Ctx })
         )}
       </div>
       {step.status !== 'implied' && (
-        <div className="col-start-2 flex flex-wrap items-center gap-x-2 gap-y-0 sm:col-start-3 sm:justify-end">
+        <div className="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-0">
           {due && step.due && (
             <span
               className={cn(
@@ -214,14 +216,14 @@ function StepRow({ talk, step, ctx }: { talk: Talk; step: StepState; ctx: Ctx })
               disabled={actions.offline}
               title={actions.offline ? OFFLINE_HINT : undefined}
               aria-label={`${step.def.label} bearbeiten, Owner: ${step.owner || 'fehlt'}`}
-              className="hover:bg-accent-soft focus-visible:outline-accent -mx-1 -my-2.5 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 sm:my-0"
+              className="hover:bg-surface-2 focus-visible:outline-accent -mx-1 -my-2.5 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 md:my-0 md:min-h-9"
             >
               {step.owner ? (
                 <OwnerChip name={step.owner} member={ctx.isMember(step.owner)} />
               ) : (
                 <Pill tone="crit">Owner fehlt</Pill>
               )}
-              <Pencil aria-hidden="true" className="text-muted hidden size-3.5 sm:block" />
+              <Pencil aria-hidden="true" className="text-muted size-3.5" />
             </button>
           ) : step.owner ? (
             <OwnerChip name={step.owner} member={ctx.isMember(step.owner)} />
@@ -254,7 +256,7 @@ function Ablauf({ talk, ctx }: { talk: Talk; ctx: Ctx }) {
           if (!steps.length) return null;
           return (
             <div key={name}>
-              <p className="text-muted mb-0.5 text-xs font-bold tracking-wide uppercase">{name}</p>
+              <p className="text-muted mb-0.5 text-[13px] leading-[18px] font-medium">{name}</p>
               <ul>
                 {steps.map((s) => (
                   <StepRow key={s.def.key} talk={talk} step={s} ctx={ctx} />
@@ -461,8 +463,8 @@ function SpeakerBlock({ x }: { x: TalkSpeaker }) {
 function Kpi({ value, label }: { value: string; label: string }) {
   return (
     <div className="border-line bg-bg flex min-w-24 flex-col rounded-lg border px-3 py-1.5">
-      <b className="font-display text-xl font-semibold tabular-nums">{value || '–'}</b>
-      <span className="text-muted text-xs">{label}</span>
+      <b className="font-mono text-[17px] leading-6 font-medium tabular-nums">{value || '–'}</b>
+      <span className="text-muted text-[13px] leading-[18px]">{label}</span>
     </div>
   );
 }
@@ -473,7 +475,7 @@ function AfterTalk({ talk }: { talk: Talk }) {
   const bad = cell(r, 'Was schlecht lief');
   const tn = tnOf(talk);
   return (
-    <div className="border-line flex flex-col gap-3 border-t pt-4">
+    <div className={cn(DIVIDER, 'flex flex-col gap-3')}>
       <SubHeading className="mb-0">Nach dem Talk</SubHeading>
       <div className="flex flex-wrap gap-2">
         <Kpi value={cell(r, 'TN vor Ort')} label="TN vor Ort" />
@@ -530,7 +532,7 @@ function RelatedTodos({ talk, today }: { talk: Talk; today: Date }) {
     return [...related].sort((a, b) => Number(a.isDone) - Number(b.isDone));
   }, [query.data, talk, today]);
   return (
-    <div className="border-line border-t pt-4">
+    <div className={DIVIDER}>
       <SubHeading>
         <span className="inline-flex items-center gap-1.5">
           <ListTodo aria-hidden="true" className="size-4" />
@@ -571,28 +573,30 @@ function RelatedTodos({ talk, today }: { talk: Talk; today: Date }) {
 
 // --- Gesamt -------------------------------------------------------------
 
+/**
+ * Inhalt des Talk-Details in einer Spalte: Hinweise, Ablauf, Eckdaten, Speaker, Abstract,
+ * Nachbereitung, verknüpfte To-dos, Notizen. Der Kopf (Titel, Schließen) kommt von TalkDetail.
+ */
 export function TalkBody({ talk, ctx }: { talk: Talk; ctx: Ctx }) {
   const r = talk.raw;
   const sheetUrl = `https://docs.google.com/spreadsheets/d/${SHEET_IDS.lectures}/edit#gid=0&range=A${talk.row}`;
   return (
-    <div className="reveal border-line flex flex-col gap-5 border-t p-3 sm:p-4">
+    <div className="flex flex-col gap-5">
       <FlagList talk={talk} />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <Ablauf talk={talk} ctx={ctx} />
-        <div className="flex min-w-0 flex-col gap-4">
-          <Eckdaten talk={talk} ctx={ctx} />
-          <div className="flex flex-col gap-3">
-            <SubHeading className="mb-0">
-              {talk.speakers.length > 1 ? 'Speaker:innen' : 'Speaker'}
-            </SubHeading>
-            {talk.speakers.map((x) => (
-              <SpeakerBlock key={x.name} x={x} />
-            ))}
-          </div>
-        </div>
+      <Ablauf talk={talk} ctx={ctx} />
+      <div className={DIVIDER}>
+        <Eckdaten talk={talk} ctx={ctx} />
+      </div>
+      <div className={cn(DIVIDER, 'flex flex-col gap-3')}>
+        <SubHeading className="mb-0">
+          {talk.speakers.length > 1 ? 'Speaker:innen' : 'Speaker'}
+        </SubHeading>
+        {talk.speakers.map((x) => (
+          <SpeakerBlock key={x.name} x={x} />
+        ))}
       </div>
       {cell(r, 'Abstract') && (
-        <div className="border-line border-t pt-4">
+        <div className={DIVIDER}>
           <SubHeading>Abstract</SubHeading>
           <Prose>{cell(r, 'Abstract')}</Prose>
         </div>
@@ -600,7 +604,7 @@ export function TalkBody({ talk, ctx }: { talk: Talk; ctx: Ctx }) {
       {isHeld(talk) && <AfterTalk talk={talk} />}
       <RelatedTodos talk={talk} today={ctx.today} />
       {cell(r, 'Notizen') && (
-        <div className="border-line border-t pt-4">
+        <div className={DIVIDER}>
           <SubHeading>Notizen</SubHeading>
           <Prose>{cell(r, 'Notizen')}</Prose>
         </div>

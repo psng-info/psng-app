@@ -13,5 +13,7 @@ export { ProgressSegments, SegmentLegend } from './ProgressSegments';
 export { SEGMENT_LABEL, type SegmentKind } from './segments';
 export { Section, SubHeading } from './Section';
 export { Skeleton } from './Skeleton';
+export { StatFilters, type StatEntry } from './StatFilters';
 export { StatTile, Tile } from './Tile';
 export { ToastRegion, type ToastData } from './Toast';
+export { SearchBox, TOOLBAR_FIELD, ToolbarSelect } from './toolbar';

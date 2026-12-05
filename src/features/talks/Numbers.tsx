@@ -37,8 +37,8 @@ function Bar({
       </div>
       <span
         className={cn(
-          'w-12 shrink-0 text-right font-mono text-xs tabular-nums',
-          warn && 'text-warn font-bold',
+          'w-12 shrink-0 text-right font-mono text-[13px] tabular-nums',
+          warn && 'text-warn font-medium',
         )}
       >
         {shown}
@@ -58,7 +58,13 @@ export function Numbers({
 }) {
   if (!stats.rows.length) return <EmptyState>Noch keine Zahlen.</EmptyState>;
   return (
-    <div className="border-line bg-surface rounded-xl border p-3 sm:p-4">
+    <div className="border-line bg-surface rounded-[10px] border p-3 sm:p-4">
+      <p className="text-muted mb-4 text-[15px] leading-5">
+        <span className="text-fg font-mono font-medium">{fmtNumber(stats.totalTn)}</span>{' '}
+        Teilnehmende gesamt ·{' '}
+        <span className="text-fg font-mono font-medium">{fmtNumber(stats.totalViews)}</span>{' '}
+        YouTube-Views nach 4 Wochen
+      </p>
       <ul className="flex flex-col gap-4 sm:gap-3">
         {stats.rows.map(({ talk, tn, views }) => {
           const vo = cell(talk.raw, 'TN vor Ort');
@@ -111,10 +117,7 @@ export function Numbers({
       </ul>
       {stats.averageTn !== null && (
         <p className="border-line mt-4 border-t pt-3 text-sm">
-          <span className="font-display text-accent text-lg font-semibold">
-            Ø {stats.averageTn}
-          </span>{' '}
-          Teilnehmende pro Talk
+          <span className="font-mono font-medium">Ø {stats.averageTn}</span> Teilnehmende pro Talk
         </p>
       )}
     </div>

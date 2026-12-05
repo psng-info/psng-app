@@ -1,5 +1,5 @@
-import { Check, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useCurrentUser, useTeam } from '@/features/access/CurrentUser';
 import { memberMatcher } from '@/features/access/team';
 import {
@@ -22,38 +22,51 @@ import {
 } from '@/domain/talks/model';
 import { cell } from '@/domain/talks/steps';
 import type { Flag, StepState, Talk } from '@/domain/talks/types';
-import { EmptyState, ErrorBanner, PageHeader, Section, Skeleton } from '@/ui/blocks';
+import {
+  EmptyState,
+  ErrorBanner,
+  PageHeader,
+  Section,
+  Skeleton,
+  StatFilters,
+  ToastRegion,
+  type StatEntry,
+  type ToastData,
+} from '@/ui/blocks';
+import { useIsDesktop } from '@/ui/lib/useMediaQuery';
 import { Button } from '@/ui/shadcn/button';
+import { Sheet, SheetContent } from '@/ui/shadcn/sheet';
 import { TalkActionsContext, type TalkActions } from './actions';
 import { ActionList } from './ActionList';
 import { FactsSheet } from './FactsSheet';
 import { StepSheet, type StepEdit } from './StepSheet';
-import { NO_FILTERS, hasActiveFilter, type TalkFilters } from './filters';
-import { NextTalkHero, NumberTiles, TileGrid } from './Lage';
+import { NO_FILTERS, type TalkFilters } from './filters';
+import { NextTalk } from './NextTalk';
 import { Numbers } from './Numbers';
 import { SpeakerPool } from './SpeakerPool';
-import { cardId } from './links';
+import { TalkDetail } from './TalkDetail';
 import { TalkList } from './TalkList';
+
+/** Kurze Beschriftung je Schnellfilter, so wie sie in der Zahlenzeile steht. Der volle Text steht als Tooltip. */
+const STAT_LABEL: Record<string, string> = {
+  up: 'anstehend',
+  late: 'überfällig',
+  soon: 'fällig in 7 Tagen',
+  own: 'ohne Owner',
+  dq: 'Daten prüfen',
+  rec: 'Aufnahme ausstehend',
+  held: 'gehalten',
+};
 
 function Loading() {
   return (
-    <div role="status" aria-busy="true" className="flex flex-col gap-8">
+    <div role="status" aria-busy="true" className="flex flex-col gap-6">
       <span className="sr-only">Talks werden geladen</span>
-      <div className="grid gap-3 lg:grid-cols-3">
-        <Skeleton className="h-52 lg:col-span-2" />
-        <div className="grid gap-3">
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+      <Skeleton className="h-32" />
+      <Skeleton className="h-10 w-2/3" />
+      <div className="flex flex-col gap-2">
         {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-20" />
-        ))}
-      </div>
-      <div className="flex flex-col gap-3">
-        {Array.from({ length: 3 }, (_, i) => (
-          <Skeleton key={i} className="h-28" />
+          <Skeleton key={i} className="h-14" />
         ))}
       </div>
     </div>
@@ -68,10 +81,12 @@ function writeError(err: unknown): string {
 }
 
 const prefersReducedMotion = (): boolean =>
+  typeof window.matchMedia === 'function' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * Ansicht Talks (nur lesen). `param` ist der Talk-Schlüssel aus `#/talks/<key>`.
+ * Ansicht Talks. `param` ist der Talk-Schlüssel aus `#/talks/<key>` und öffnet das Detail:
+ * ab 1024 px in der rechten Spalte, darunter als Bottom-Sheet.
  * `today` nur für Tests setzen, dann stabil halten.
  */
 export function TalksView({
@@ -83,6 +98,7 @@ export function TalksView({
 }) {
   const query = useTalksData();
   const online = useOnline();
+  const isDesktop = useIsDesktop();
   const team = useTeam();
   const defaultToday = useMemo(() => startOfDay(new Date()), []);
   const today = todayProp ?? defaultToday;
@@ -95,57 +111,58 @@ export function TalksView({
   const ctx = useMemo(() => ({ today, isMember: memberMatcher(team) }), [today, team]);
 
   const [filters, setFilters] = useState<TalkFilters>(NO_FILTERS);
-  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
-  const [touched, setTouched] = useState(false);
-  const [scrollReq, setScrollReq] = useState<{ key: string; n: number } | null>(null);
-  const [seenParam, setSeenParam] = useState<string | undefined>(undefined);
 
   // Schreiben: Sheets für Schritt und Eckdaten, Meldungen, laufende Speicherungen
   const user = useCurrentUser();
   const [stepTarget, setStepTarget] = useState<{ talk: string; step: string } | null>(null);
   const [factsTarget, setFactsTarget] = useState<string | null>(null);
   const [problem, setProblem] = useState('');
-  const [notice, setNotice] = useState('');
+  const [toast, setToast] = useState<ToastData | null>(null);
+  const say = useCallback((message: string): void => {
+    setToast((t) => ({ id: (t?.id ?? 0) + 1, message }));
+  }, []);
+  const dismissToast = useCallback(() => setToast(null), []);
   const log = useLogStep({
     onError: (e) => setProblem(writeError(e)),
-    onSuccess: (_r, v) => setNotice(`Gespeichert: ${v.step}.`),
+    onSuccess: (_r, v) => say(`Gespeichert: ${v.step}.`),
   });
   const lecture = useUpdateLecture({
     onError: (e) => setProblem(writeError(e)),
-    onSuccess: () => setNotice('Eckdaten gespeichert.'),
+    onSuccess: () => say('Eckdaten gespeichert.'),
   });
   const pending = usePendingTalkWrites();
 
+  const selected = useMemo(
+    () => (param && model ? model.talks.find((t) => t.key === param) : undefined),
+    [param, model],
+  );
+  const detailOpen = !!param;
+  const open = useCallback((key: string): void => navigate('talks', key), []);
+  const close = useCallback(() => navigate('talks'), []);
+
+  // Esc schließt die Detailspalte, solange kein Sheet offen ist und nicht getippt wird.
   useEffect(() => {
-    if (!notice) return;
-    const t = window.setTimeout(() => setNotice(''), 6000);
-    return () => window.clearTimeout(t);
-  }, [notice]);
+    if (!detailOpen || !isDesktop) return;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const t = e.target;
+      if (t instanceof HTMLElement && /^(input|textarea|select)$/i.test(t.tagName)) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      close();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [detailOpen, isDesktop, close]);
 
-  const open = (key: string): void => {
-    setFilters(NO_FILTERS);
-    setTouched(true);
-    setOverrides((o) => ({ ...o, [key]: true }));
-    setScrollReq((r) => ({ key, n: (r?.n ?? 0) + 1 }));
-  };
-
-  // Neuer Schlüssel in der URL: Karte öffnen und hinscrollen (State-Anpassung beim Rendern)
-  if (param !== seenParam) {
-    setSeenParam(param);
-    if (param) open(param);
-  }
-
-  const nextKey = model?.next?.key;
-  const isOpen = (key: string): boolean => overrides[key] ?? (!touched && key === nextKey);
-  const toggle = (key: string): void => {
-    setTouched(true);
-    setOverrides((o) => ({ ...o, [key]: !isOpen(key) }));
-  };
-
-  const openFromUi = (key: string): void => {
-    open(key);
-    navigate('talks', key);
-  };
+  // Link mit Schlüssel: die Zeile ins Bild holen, ohne den Fokus zu stehlen.
+  const selectedKey = selected?.key;
+  useEffect(() => {
+    if (!selectedKey) return;
+    document.querySelector(`[data-talk-key="${CSS.escape(selectedKey)}"]`)?.scrollIntoView?.({
+      block: 'nearest',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    });
+  }, [selectedKey]);
 
   const { mutate: logMutate } = log;
   const { mutate: lectureMutate } = lecture;
@@ -196,35 +213,47 @@ export function TalksView({
     setProblem('');
     lectureMutate({ key: talk.key, set });
     setFactsTarget(null);
-    // Neues Datum = neuer Schlüssel: die Karte unter dem neuen Schlüssel offen halten
-    if ('Datum' in set) openFromUi(talkKey(parseDate(set.Datum), cell(talk.raw, 'Speaker')));
+    // Neues Datum = neuer Schlüssel: das Detail unter dem neuen Schlüssel offen halten
+    if ('Datum' in set) open(talkKey(parseDate(set.Datum), cell(talk.raw, 'Speaker')));
   };
-
-  const scrolled = useRef(0);
-  useEffect(() => {
-    if (!scrollReq || !model || scrolled.current === scrollReq.n) return;
-    const talk = model.talks.find((t) => t.key === scrollReq.key);
-    if (!talk) return;
-    scrolled.current = scrollReq.n;
-    requestAnimationFrame(() => {
-      document
-        .getElementById(cardId(talk))
-        ?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
-    });
-  }, [scrollReq, model]);
 
   const toggleTile = (k: string): void =>
     setFilters((f) => ({ ...f, tile: f.tile === k ? '' : k }));
+  const statEntries: StatEntry[] = model
+    ? TALK_TILES.map((tile) => ({
+        key: tile.k,
+        label: STAT_LABEL[tile.k] ?? tile.label,
+        title: tile.label,
+        count: model.talks.filter(tile.test).length,
+        level: tile.level,
+      }))
+    : [];
 
   const errorText =
     query.error instanceof SheetsError
       ? query.error.message
       : 'Die Talks konnten nicht geladen werden.';
-  const activeTile = TALK_TILES.find((t) => t.k === filters.tile);
+
+  const detail = selected ? (
+    <TalkDetail key={selected.key} talk={selected} ctx={ctx} inSheet={!isDesktop} onClose={close} />
+  ) : (
+    <div className="flex flex-col gap-3">
+      <p className="font-display text-[17px] leading-6 font-semibold">
+        {query.isPending ? 'Lädt …' : 'Talk nicht gefunden'}
+      </p>
+      <p className="text-muted text-[15px]">
+        Diesen Talk gibt es in den geladenen Daten nicht. Vielleicht wurde Datum oder Speaker im
+        Sheet geändert.
+      </p>
+      <Button variant="outline" onClick={close} className="self-start">
+        Schließen
+      </Button>
+    </div>
+  );
 
   return (
     <TalkActionsContext.Provider value={talkActions}>
-      <section aria-labelledby="talks-title" className="flex flex-col gap-8">
+      <section aria-labelledby="talks-title" className="flex flex-col gap-6">
         <PageHeader
           id="talks-title"
           title="Talks"
@@ -234,13 +263,6 @@ export function TalksView({
           onReload={() => void query.refetch()}
         />
 
-        <p
-          role="status"
-          className={notice ? 'text-ok flex items-center gap-2 text-sm font-medium' : 'sr-only'}
-        >
-          {notice && <Check aria-hidden="true" className="size-4" />}
-          {notice}
-        </p>
         {problem && (
           <ErrorBanner
             action={
@@ -274,66 +296,82 @@ export function TalksView({
 
         {model && numbers && pool && (
           <>
-            <Section title="Lage">
-              <div className="grid gap-3 lg:grid-cols-3">
-                <div className="lg:col-span-2">
-                  <NextTalkHero talk={model.next} today={today} onOpen={openFromUi} />
-                </div>
-                <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
-                  <NumberTiles stats={numbers} />
-                </div>
+            <NextTalk talk={model.next} today={today} onOpen={open} />
+
+            <StatFilters
+              entries={statEntries}
+              active={filters.tile}
+              onToggle={toggleTile}
+              label="Talks filtern"
+            />
+
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]">
+              <div className="flex min-w-0 flex-col gap-6">
+                <Section
+                  title="Handlungsbedarf"
+                  count={actions.length ? String(actions.length) : undefined}
+                >
+                  <ActionList items={actions} onOpen={open} />
+                </Section>
+
+                {model.talks.length === 0 ? (
+                  <Section title="Talks">
+                    <EmptyState>Im Tab Lectures steht noch kein Talk.</EmptyState>
+                  </Section>
+                ) : (
+                  <TalkList
+                    talks={model.talks}
+                    filters={filters}
+                    onFilters={setFilters}
+                    selectedKey={param}
+                    today={today}
+                    onOpen={open}
+                  />
+                )}
               </div>
-              <div className="mt-3">
-                <TileGrid talks={model.talks} active={filters.tile} onToggle={toggleTile} />
-              </div>
-              {activeTile && (
-                <p className="text-muted mt-2 text-sm" aria-live="polite">
-                  Filter aktiv: {activeTile.label}.{' '}
-                  <button
-                    type="button"
-                    className="text-accent min-h-11 underline underline-offset-2"
-                    onClick={() =>
-                      document.getElementById('talks-liste')?.scrollIntoView({
-                        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-                        block: 'start',
-                      })
-                    }
-                  >
-                    Zur Liste
-                  </button>
-                </p>
+
+              {isDesktop && (
+                <aside
+                  aria-label="Detail"
+                  className="border-line bg-surface sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-[10px] border p-5"
+                >
+                  {detailOpen ? (
+                    detail
+                  ) : (
+                    <div className="text-muted flex flex-col gap-2 py-6 text-[15px]">
+                      <p className="font-display text-fg text-[17px] leading-6 font-semibold">
+                        Talk auswählen
+                      </p>
+                      <p>
+                        Ein Klick auf eine Zeile zeigt hier den Ablauf mit Schritten, Owner und
+                        Fälligkeit, die Eckdaten, den Speaker und die Nachbereitung.
+                      </p>
+                    </div>
+                  )}
+                </aside>
               )}
+            </div>
+
+            <Section title="Zahlen" hint="Gehaltene Talks">
+              <Numbers stats={numbers} today={today} onOpen={open} />
             </Section>
 
-            <Section
-              title="Handlungsbedarf"
-              count={actions.length ? `(${actions.length})` : undefined}
-            >
-              <ActionList items={actions} onOpen={openFromUi} />
-            </Section>
-
-            {model.talks.length === 0 ? (
-              <Section title="Talks">
-                <EmptyState>Im Tab Lectures steht noch kein Talk.</EmptyState>
-              </Section>
-            ) : (
-              <TalkList
-                talks={model.talks}
-                filters={filters}
-                onFilters={setFilters}
-                isOpen={isOpen}
-                onToggle={toggle}
-                ctx={ctx}
-              />
-            )}
-
-            <Section title="Zahlen" hint={hasActiveFilter(filters) ? undefined : 'Gehaltene Talks'}>
-              <Numbers stats={numbers} today={today} onOpen={openFromUi} />
-            </Section>
-
-            <SpeakerPool pool={pool} today={today} onOpen={openFromUi} />
+            <SpeakerPool pool={pool} today={today} onOpen={open} />
           </>
         )}
+
+        {!isDesktop && (
+          <Sheet open={detailOpen && !query.isPending} onOpenChange={(o) => !o && close()}>
+            <SheetContent
+              side="bottom"
+              aria-describedby={undefined}
+              className="glass mx-auto w-full max-w-xl"
+            >
+              {detailOpen && detail}
+            </SheetContent>
+          </Sheet>
+        )}
+
         <StepSheet
           target={stepSheet}
           team={team.map((m) => m.name)}
@@ -341,6 +379,7 @@ export function TalksView({
           onSave={saveStep}
         />
         <FactsSheet talk={factsTalk} onClose={() => setFactsTarget(null)} onSave={saveFacts} />
+        <ToastRegion toast={toast} onDismiss={dismissToast} />
       </section>
     </TalkActionsContext.Provider>
   );
