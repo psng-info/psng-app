@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nameMatch, nn, spell, splitNames } from './names';
+import { nameMatch, nn, splitNames } from './names';
 
 describe('nn', () => {
   it('entfernt Titel und Satzzeichen', () => {
@@ -47,23 +47,5 @@ describe('splitNames', () => {
   });
   it('leer ergibt leere Liste', () => {
     expect(splitNames('')).toEqual([]);
-  });
-});
-
-describe('spell', () => {
-  it('meldet die Schreibweise der E-Mail bei genau einem Buchstaben Abweichung', () => {
-    expect(spell('Nils Kampmann', 'nils.kampman@example.org')).toBe('kampman');
-  });
-  it('schweigt bei exakter Übereinstimmung', () => {
-    expect(spell('Nils Kampmann', 'nils.kampmann@example.org')).toBe('');
-  });
-  it('schweigt bei zwei Buchstaben Abweichung, kurzen Namensteilen und ohne E-Mail', () => {
-    expect(spell('Nils Kampmann', 'nils.kampmenx@example.org')).toBe('');
-    expect(spell('Jo Li', 'jo.lo@example.org')).toBe('');
-    expect(spell('Nils Kampmann', '')).toBe('');
-    expect(spell('Nils Kampmann', null)).toBe('');
-  });
-  it('ignoriert Ziffern und Trennzeichen in der E-Mail', () => {
-    expect(spell('Anna Beispiel', 'a_beispiel1@example.org')).toBe('');
   });
 });

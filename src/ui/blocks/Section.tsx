@@ -9,6 +9,7 @@ export function Section({
   action,
   id,
   className,
+  tour,
   children,
 }: {
   title: string;
@@ -17,11 +18,18 @@ export function Section({
   action?: ReactNode;
   id?: string;
   className?: string;
+  /** Anker für die geführte Tour (`data-tour`). */
+  tour?: string;
   children: ReactNode;
 }) {
   const titleId = useId();
   return (
-    <section id={id} aria-labelledby={titleId} className={cn('scroll-mt-20', className)}>
+    <section
+      id={id}
+      aria-labelledby={titleId}
+      data-tour={tour}
+      className={cn('scroll-mt-20', className)}
+    >
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id={titleId} className="font-display text-[17px] leading-6 font-semibold">
           {title}

@@ -34,7 +34,7 @@ export function ContactReveal({ person }: { person: Person }) {
   const { mail, tel } = contactOf(person);
   if (!mail && !tel) return null;
   return (
-    <div>
+    <div data-tour="hr-kontakt">
       <Button
         type="button"
         variant="outline"

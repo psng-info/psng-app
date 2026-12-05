@@ -1,5 +1,5 @@
 import { addDays, daysFrom, formatDate, formatShort, monthLabel, parseDate } from '@/domain/dates';
-import { nameMatch, nn, spell, splitNames } from '@/domain/names';
+import { nameMatch, nn, splitNames } from '@/domain/names';
 import { col, rowsOf, type Row, type Values } from '@/domain/rows';
 import { norm } from '@/domain/text';
 import { ROLE, STEPS, TRACK_FROM, cell, hasYT, isHeld, isOff, num, onsite, tnOf } from './steps';
@@ -159,10 +159,6 @@ export function flagsOf(t: TalkBase & { steps: StepState[] }, today: Date): Flag
   for (const x of t.speakers) {
     if (!x.speaker) {
       add('warn', 'Speaker', `${x.name} fehlt im Tab Speaker (oder andere Schreibweise)`);
-    } else {
-      const hint = spell(x.name, cell(x.speaker.raw, 'E-Mail'));
-      if (hint)
-        add('warn', 'Schreibweise', `„${x.name}“, die E-Mail schreibt „${hint}“. Namen prüfen`);
     }
   }
   return flags;

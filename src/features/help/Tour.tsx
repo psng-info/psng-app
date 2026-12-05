@@ -2,7 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useHasRole } from '@/features/access/CurrentUser';
 import { cn } from '@/ui/lib/utils';
 import { Button } from '@/ui/shadcn/button';
-import { TOUR_STEPS, type TourStep } from './tourSteps';
+import { useMoodEnabled } from '@/app/settings';
+import { useIsDesktop } from '@/ui/lib/useMediaQuery';
+import { BLOCK_LABEL, SKIPPABLE_BLOCKS, TOUR_STEPS, type TourStep } from './tourSteps';
 
 interface Box {
   top: number;
@@ -18,16 +20,25 @@ const CARD_W = 360;
 const FOCUSABLE = 'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
 /** Das erste sichtbare Element zum Selektor (Seitenleiste und Tab-Leiste tragen dasselbe Ziel, eines ist immer versteckt). */
-function findTarget(selector: string | undefined): Box | null {
+function findElement(selector: string | undefined): Element | null {
   if (!selector) return null;
   for (const el of document.querySelectorAll(selector)) {
     const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) {
-      return { top: r.top, left: r.left, width: r.width, height: r.height };
-    }
+    if (r.width > 0 && r.height > 0) return el;
   }
   return null;
 }
+
+const boxOf = (el: Element): Box => {
+  const r = el.getBoundingClientRect();
+  return { top: r.top, left: r.left, width: r.width, height: r.height };
+};
+
+/** Erste Zeile einer Liste, deren Detail ein Schritt mit `open` braucht. */
+const FIRST_ROW: Record<'talk' | 'person', string> = {
+  talk: 'li[data-talk-key] > button',
+  person: 'li[data-person-key] > button',
+};
 
 const pad = (b: Box): Box => ({
   top: b.top - PAD,
@@ -83,10 +94,22 @@ function placeDesktop(spot: Box | null, w: number, h: number, vw: number, vh: nu
  */
 export function Tour({ onClose, onFinished }: { onClose: () => void; onFinished: () => void }) {
   const isHr = useHasRole('hr');
-  const steps = useMemo<TourStep[]>(() => TOUR_STEPS.filter((s) => !s.role || isHr), [isHr]);
+  const [moodOn] = useMoodEnabled();
+  const isDesktop = useIsDesktop();
+  // Schritte mit offenem Detail gibt es nur am Desktop (dort ist das Detail eine Seitenspalte).
+  const steps = useMemo<TourStep[]>(
+    () =>
+      TOUR_STEPS.filter(
+        (s) => (!s.role || isHr) && (!s.needsMood || moodOn) && (!s.open || isDesktop),
+      ),
+    [isHr, moodOn, isDesktop],
+  );
   const [index, setIndex] = useState(0);
   const step = steps[index];
   const last = index === steps.length - 1;
+  const inBlock = step ? steps.filter((s) => s.block === step.block) : [];
+  const posInBlock = step ? inBlock.findIndex((s) => s.id === step.id) : 0;
+  const canSkipBlock = !!step && posInBlock === 0 && SKIPPABLE_BLOCKS.includes(step.block);
 
   const cardRef = useRef<HTMLDivElement>(null);
   const startHash = useRef(window.location.hash);
@@ -100,6 +123,13 @@ export function Tour({ onClose, onFinished }: { onClose: () => void; onFinished:
     if (last) onFinished();
     else setIndex((i) => i + 1);
   }, [last, onFinished]);
+  // Block überspringen: zum ersten Schritt des nächsten Blocks.
+  const skipBlock = useCallback(() => {
+    if (!step) return;
+    const at = steps.findIndex((s, i) => i > index && s.block !== step.block);
+    if (at < 0) onFinished();
+    else setIndex(at);
+  }, [step, steps, index, onFinished]);
   const prev = useCallback(() => setIndex((i) => Math.max(0, i - 1)), []);
   // Vorzeitig beendet: zurück zur Ansicht, in der die Tour gestartet wurde.
   const abort = useCallback(() => {
@@ -109,9 +139,32 @@ export function Tour({ onClose, onFinished }: { onClose: () => void; onFinished:
     onClose();
   }, [onClose]);
 
-  // Ansicht zum Schritt.
+  // Ansicht zum Schritt. Braucht er ein offenes Detail, öffnet die Tour die erste Zeile der Liste,
+  // jeder Schritt ohne `open` setzt die Ansicht zurück und schließt es damit wieder.
   useEffect(() => {
-    if (step && window.location.hash !== step.hash) window.location.hash = step.hash;
+    if (!step) return;
+    const base = step.hash;
+    const inDetail = (): boolean => window.location.hash.startsWith(`${base}/`);
+    if (!step.open) {
+      if (window.location.hash !== base) window.location.hash = base;
+      return;
+    }
+    if (!inDetail() && window.location.hash !== base) window.location.hash = base;
+    const selector = FIRST_ROW[step.open];
+    let tries = 0;
+    const id = window.setInterval(() => {
+      tries += 1;
+      if (inDetail() || tries > 60) {
+        window.clearInterval(id);
+        return;
+      }
+      const row = document.querySelector<HTMLElement>(selector);
+      if (row && window.location.hash === base) {
+        row.click();
+        window.clearInterval(id);
+      }
+    }, 100);
+    return () => window.clearInterval(id);
   }, [step]);
 
   // Fokus in die Karte, beim Schließen zurück zum Auslöser.
@@ -133,9 +186,12 @@ export function Tour({ onClose, onFinished }: { onClose: () => void; onFinished:
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       setNarrow(vw < 768);
-      const found = findTarget(step.target);
-      if (found && scrolledFor.current !== index) {
+      const el = findElement(step.target);
+      const found = el ? boxOf(el) : null;
+      if (el && found && scrolledFor.current !== index) {
         scrolledFor.current = index;
+        // Liegt das Ziel in der scrollbaren Detailspalte, scrollt diese, nicht die Seite.
+        if (el.closest('aside')) el.scrollIntoView({ block: 'nearest' });
         const wantTop = vw < 768 ? 96 : Math.max(EDGE, vh / 2 - found.height / 2);
         const outside = found.top < 56 || found.top + found.height > vh - 8;
         const lowOnPhone = vw < 768 && found.top > vh * 0.45;
@@ -245,7 +301,7 @@ export function Tour({ onClose, onFinished }: { onClose: () => void; onFinished:
         }
       >
         <p className="text-muted font-mono text-[13px]" aria-hidden="true">
-          Schritt {index + 1} von {steps.length}
+          {BLOCK_LABEL[step.block]} · {posInBlock + 1} von {inBlock.length}
         </p>
         <div className="flex items-start gap-3">
           <Icon className="text-accent mt-0.5 size-5 shrink-0" aria-hidden="true" />
@@ -254,10 +310,17 @@ export function Tour({ onClose, onFinished }: { onClose: () => void; onFinished:
             <p className="mt-1">{step.text}</p>
           </div>
         </div>
-        <div className="flex items-center justify-between gap-3 pt-1">
-          <Button type="button" variant="ghost" onClick={abort}>
-            Beenden
-          </Button>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1">
+          <div className="flex flex-wrap gap-x-1">
+            <Button type="button" variant="ghost" onClick={abort}>
+              Beenden
+            </Button>
+            {canSkipBlock && (
+              <Button type="button" variant="ghost" onClick={skipBlock}>
+                Block überspringen
+              </Button>
+            )}
+          </div>
           <div className="flex gap-2">
             <Button type="button" variant="outline" onClick={prev} disabled={index === 0}>
               Zurück
@@ -270,7 +333,7 @@ export function Tour({ onClose, onFinished }: { onClose: () => void; onFinished:
       </div>
 
       <p className="sr-only" role="status" aria-live="polite">
-        Schritt {index + 1} von {steps.length}: {step.title}
+        {BLOCK_LABEL[step.block]}, Schritt {posInBlock + 1} von {inBlock.length}: {step.title}
       </p>
     </div>
   );

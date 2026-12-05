@@ -14,7 +14,7 @@ test('Tour: Streifen, Weiter navigiert und hebt hervor, Esc schließt, später u
 
   await banner.getByRole('button', { name: 'Tour starten' }).click();
   const dialog = page.getByRole('dialog', { name: 'Kurz erklärt' });
-  await expect(dialog).toContainText('Schritt 1 von');
+  await expect(dialog).toContainText('Einstieg · 1 von 1');
   await expect(dialog.getByRole('heading', { name: 'Willkommen' })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Zurück' })).toBeDisabled();
   // Schritt 1 wechselt im Hintergrund zu den To-dos, ohne Spotlight.
@@ -38,15 +38,15 @@ test('Tour: Streifen, Weiter navigiert und hebt hervor, Esc schließt, später u
 
   // Weiter bis „Talks“: Ansicht wechselt, ohne Link in den Schritten.
   await expect(dialog.getByRole('link')).toHaveCount(0);
-  for (let i = 0; i < 6; i++) await dialog.getByRole('button', { name: 'Weiter' }).click();
-  await expect(dialog.getByRole('heading', { name: 'Talks' })).toBeVisible();
+  for (let i = 0; i < 7; i++) await dialog.getByRole('button', { name: 'Weiter' }).click();
+  await expect(dialog.getByRole('heading', { name: 'Nächster Talk' })).toBeVisible();
   await expect(page).toHaveURL(/#\/talks$/);
   await dialog.getByRole('button', { name: 'Zurück' }).click();
   await expect(dialog.getByRole('heading', { name: 'Neues To-do und Tastenkürzel' })).toBeVisible();
 
   // Pfeiltaste führt weiter, Esc schließt und kehrt zur Startansicht zurück. Der Streifen bleibt.
   await page.keyboard.press('ArrowRight');
-  await expect(dialog.getByRole('heading', { name: 'Talks' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Nächster Talk' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(/#\/talks$/);
@@ -81,9 +81,11 @@ test('Tour bis „Fertig“ blendet den Streifen aus', async ({ page }) => {
     .getByRole('button', { name: 'Tour starten' })
     .click();
   const dialog = page.getByRole('dialog', { name: 'Kurz erklärt' });
-  await expect(dialog).toContainText('Schritt 1 von');
-  // Der Demo-Nutzer hat die Rolle hr, also gibt es alle elf Schritte.
-  for (let i = 0; i < 10; i++) await dialog.getByRole('button', { name: 'Weiter' }).click();
+  await expect(dialog).toContainText('Einstieg · 1 von 1');
+  // Der Demo-Nutzer hat die Rolle hr, am Desktop gibt es also alle Blöcke bis „Abschluss“.
+  const weiter = dialog.getByRole('button', { name: 'Weiter' });
+  for (let i = 0; i < 40 && (await weiter.isVisible()); i++) await weiter.click();
+  await expect(dialog).toContainText('Abschluss · 2 von 2');
   await expect(dialog.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Fertig' }).click();
   await expect(dialog).toBeHidden();
@@ -179,4 +181,57 @@ test.describe('mobil', () => {
     await expect(sheet).toBeHidden();
     await expect(tabs.getByRole('button', { name: 'Mehr' })).toHaveCSS('font-weight', '700');
   });
+});
+
+test('Tour: Blöcke mit Fortschritt, Talk-Detail wird geöffnet und wieder geschlossen, Block überspringen', async ({
+  page,
+}) => {
+  await page.goto('/#/todos');
+  await page
+    .getByRole('region', { name: 'Neu hier' })
+    .getByRole('button', { name: 'Tour starten' })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'Kurz erklärt' });
+  const weiter = dialog.getByRole('button', { name: 'Weiter' });
+  const skip = dialog.getByRole('button', { name: 'Block überspringen' });
+
+  // „Willkommen“ ist ein eigener Block ohne Überspringen, der To-dos-Block bietet es am Anfang an.
+  await expect(skip).toHaveCount(0);
+  await weiter.click();
+  await expect(dialog).toContainText('To-dos · 1 von 7');
+  await expect(skip).toBeVisible();
+  await weiter.click();
+  await expect(dialog).toContainText('To-dos · 2 von 7');
+  await expect(skip).toHaveCount(0);
+
+  // Block überspringen führt zum ersten Schritt von „Talks“.
+  await dialog.getByRole('button', { name: 'Zurück' }).click();
+  await skip.click();
+  await expect(dialog).toContainText('Talks · 1 von 8');
+  await expect(dialog.getByRole('heading', { name: 'Nächster Talk' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/talks$/);
+  await expect(page.getByTestId('tour-spotlight')).toBeVisible();
+
+  // Bis „Ablauf in Strichen“: die Tour öffnet den ersten Talk.
+  for (let i = 0; i < 4; i++) await weiter.click();
+  await expect(dialog.getByRole('heading', { name: 'Ablauf in Strichen' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/talks\/.+/);
+  await expect(page.getByTestId('tour-spotlight')).toBeVisible();
+  await weiter.click();
+  await expect(dialog.getByRole('heading', { name: 'Owner eines Schritts setzen' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/talks\/.+/);
+  await weiter.click();
+  await expect(dialog.getByRole('heading', { name: 'Talk-Bericht' })).toBeVisible();
+
+  // Danach wird das Detail wieder geschlossen.
+  await weiter.click();
+  await expect(dialog.getByRole('heading', { name: 'Zahlen' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/talks$/);
+
+  // Weiter in den Block „Kandidat:innen“, dort lässt sich ebenfalls überspringen.
+  await weiter.click();
+  await expect(dialog).toContainText('Kandidat:innen · 1 von 6');
+  await skip.click();
+  await expect(dialog).toContainText('Abschluss · 1 von 2');
+  await expect(dialog.getByRole('heading', { name: 'Quellen und Hilfe' })).toBeVisible();
 });

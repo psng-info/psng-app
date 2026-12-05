@@ -59,7 +59,7 @@ export function ToolbarSelect({
 }) {
   const id = useId();
   return (
-    <div>
+    <div className="flex items-center">
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
@@ -67,7 +67,7 @@ export function ToolbarSelect({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={cn(TOOLBAR_FIELD, 'max-w-[14rem] truncate')}
+        className={cn(TOOLBAR_FIELD, 'block max-w-[14rem] truncate')}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -76,5 +76,28 @@ export function ToolbarSelect({
         ))}
       </select>
     </div>
+  );
+}
+
+/** Checkbox der Werkzeugleiste: gleiche Höhe wie die Felder, vertikal zentriert, Beschriftung bricht nie mittendrin um. */
+export function ToolbarCheck({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-[15px] leading-5 whitespace-nowrap md:min-h-10">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="accent-accent m-0 block size-5 shrink-0 cursor-pointer"
+      />
+      {label}
+    </label>
   );
 }

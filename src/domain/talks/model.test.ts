@@ -325,19 +325,6 @@ describe('Flags', () => {
     const known = oneTalk(upcoming, { speakers: [{ Name: 'Dr. Anna Beispiel' }] });
     expect(flagOf(known, 'Speaker')).toBeUndefined();
   });
-
-  it('Schreibweise: Name weicht um einen Buchstaben von der E-Mail ab', () => {
-    const t = oneTalk(
-      { ...upcoming, Speaker: 'Nils Kampmann' },
-      { speakers: [{ Name: 'Nils Kampmann', 'E-Mail': 'nils.kampman@example.org' }] },
-    );
-    expect(flagOf(t, 'Schreibweise')?.why).toContain('kampman');
-    const fine = oneTalk(
-      { ...upcoming, Speaker: 'Nils Kampmann' },
-      { speakers: [{ Name: 'Nils Kampmann', 'E-Mail': 'nils.kampmann@example.org' }] },
-    );
-    expect(flagOf(fine, 'Schreibweise')).toBeUndefined();
-  });
 });
 
 describe('Zuordnung', () => {

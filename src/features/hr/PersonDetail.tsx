@@ -154,7 +154,7 @@ export function PersonDetail({
       )}
 
       {p.editable && (
-        <details className="group" open>
+        <details className="group" data-tour="hr-checkliste" open>
           <summary className="hover:bg-surface-2 -mx-2 flex min-h-11 cursor-pointer items-center rounded-md px-2 text-[15px] font-medium">
             Checkliste
             <ChevronDown
@@ -207,6 +207,7 @@ export function PersonDetail({
             disabled={!online}
             title={online ? undefined : OFFLINE_HINT}
             onClick={() => onStatus(p)}
+            data-tour="hr-status"
           >
             <Pencil aria-hidden="true" />
             Status ändern

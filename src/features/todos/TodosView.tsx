@@ -509,7 +509,7 @@ export function TodosView({
               />
             </div>
           )}
-          {scope === 'alle' && (
+          <div data-tour="goals">
             <GoalsSection
               goals={goals}
               todos={todos}
@@ -517,7 +517,7 @@ export function TodosView({
               today={today}
               onOpenTodo={open}
             />
-          )}
+          </div>
 
           <div className="grid items-start gap-6 pt-2 lg:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]">
             <div className="min-w-0">

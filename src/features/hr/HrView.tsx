@@ -184,7 +184,7 @@ export function HrView() {
           onReload={() => void query.refetch()}
         />
         {query.data && moodEnabled && (
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div data-tour="hr-mood" className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
             <MoodGauge mood={mood} className="w-48 shrink-0" />
             <div>
               <p className="flex items-baseline gap-2">
@@ -246,12 +246,12 @@ export function HrView() {
         <>
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]">
             <div className="flex min-w-0 flex-col gap-6">
-              <Section title="Handlungsbedarf" count={String(groups.length)}>
+              <Section title="Handlungsbedarf" count={String(groups.length)} tour="hr-actions">
                 <ActionList groups={groups} onOpen={open} />
               </Section>
 
               <section aria-label="Personen" className="space-y-4">
-                <Section title="Pipeline">
+                <Section title="Pipeline" tour="hr-pipeline">
                   <div className="flex flex-col gap-1">
                     <StatFilters
                       label="Pipeline nach Status"

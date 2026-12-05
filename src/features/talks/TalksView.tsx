@@ -310,6 +310,7 @@ export function TalksView({
               <div className="flex min-w-0 flex-col gap-6">
                 <Section
                   title="Handlungsbedarf"
+                  tour="talks-actions"
                   count={actions.length ? String(actions.length) : undefined}
                 >
                   <ActionList items={actions} onOpen={open} />
@@ -356,7 +357,7 @@ export function TalksView({
               )}
             </div>
 
-            <Section title="Zahlen" hint="Gehaltene Talks">
+            <Section title="Zahlen" hint="Gehaltene Talks" tour="talks-numbers">
               <Numbers stats={numbers} today={today} onOpen={open} />
             </Section>
 
