@@ -18,7 +18,12 @@ describe('speakerPhoto', () => {
   it('findet nach Namen', () => {
     expect(speakerPhoto('Max Wolff')).toBe('/people/speaker/max-wolff.webp');
   });
+  it('findet über eindeutigen Nachnamen, wenn der volle Name fehlt', () => {
+    expect(speakerPhoto('Maximilian Wolff')).toBe('/people/speaker/max-wolff.webp');
+    expect(speakerPhoto('Dr. Max Wolff')).toBe('/people/speaker/max-wolff.webp');
+  });
   it('liefert undefined für Unbekannte', () => {
+    expect(speakerPhoto('Anna Unbekannt')).toBeUndefined();
     expect(speakerPhoto('Max')).toBeUndefined();
     expect(speakerPhoto(undefined)).toBeUndefined();
   });

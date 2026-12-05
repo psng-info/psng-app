@@ -5,6 +5,7 @@ import type { Talk } from '@/domain/talks/types';
 import { EmptyState, ProgressSegments, Section } from '@/ui/blocks';
 import { Button } from '@/ui/shadcn/button';
 import { progressOf, speakerLine } from './format';
+import { SpeakerAvatars } from './SpeakerAvatars';
 
 function countdown(dd: number | null): string {
   if (dd === null) return '';
@@ -46,10 +47,13 @@ export function NextTalk({
         <div className="min-w-0 lg:max-w-[34rem] lg:flex-1">
           <p className="text-fg font-mono text-[15px] leading-5 font-medium">{when.join(' · ')}</p>
           <p className="mt-1 text-[17px] leading-6 font-semibold break-words">{talk.title}</p>
-          <p className="text-muted mt-0.5 text-[15px] leading-5 break-words">
-            {speakerLine(talk) || talk.names.join(', ')}
-            {where.length > 0 && ` · ${where.join(' · ')}`}
-          </p>
+          <div className="mt-1 flex items-center gap-3">
+            <SpeakerAvatars talk={talk} size={48} />
+            <p className="text-muted min-w-0 text-[15px] leading-5 break-words">
+              {speakerLine(talk) || talk.names.join(', ')}
+              {where.length > 0 && ` · ${where.join(' · ')}`}
+            </p>
+          </div>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:w-[28rem] lg:shrink-0">
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">

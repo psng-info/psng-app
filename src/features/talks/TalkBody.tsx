@@ -5,11 +5,13 @@ import { OFFLINE_HINT } from '@/data/online';
 import { stepId } from '@/data/repos/talks';
 import { useTodosData } from '@/data/repos/todos';
 import { formatShort, relDays } from '@/domain/dates';
+import { speakerPhoto } from '@/domain/photos';
 import { col, type Row } from '@/domain/rows';
 import { cell, coord, hasYT, isHeld, isOff, onsite, tnOf } from '@/domain/talks/steps';
 import { PHASES, type StepState, type Talk, type TalkSpeaker } from '@/domain/talks/types';
 import { parseTodos, relatedTodos } from '@/domain/todos';
 import {
+  Avatar,
   LevelPill,
   OwnerChip,
   Pill,
@@ -393,7 +395,8 @@ function SpeakerBlock({ x }: { x: TalkSpeaker }) {
   const status = pick('Status');
   return (
     <div className="border-line bg-bg flex flex-col gap-3 rounded-lg border p-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Avatar name={x.name} src={speakerPhoto(x.name)} size={64} />
         <span className="font-display font-semibold">
           {[pick('Akad. Titel'), x.name].filter(Boolean).join(' ')}
         </span>

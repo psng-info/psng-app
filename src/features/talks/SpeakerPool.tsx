@@ -2,8 +2,9 @@ import { ChevronDown } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { formatShort } from '@/domain/dates';
 import type { SpeakerPool as Pool } from '@/domain/talks/model';
+import { speakerPhoto } from '@/domain/photos';
 import { cell } from '@/domain/talks/steps';
-import { EmptyState, Section, StatFilters } from '@/ui/blocks';
+import { Avatar, EmptyState, Section, StatFilters } from '@/ui/blocks';
 import { Button } from '@/ui/shadcn/button';
 
 const CLOSED = /^(gesprochen|abgesagt)$/;
@@ -74,6 +75,7 @@ export function SpeakerPool({
               <li key={speaker.row}>
                 <details className="group">
                   <summary className="no-marker hover:bg-surface-2 flex min-h-14 cursor-pointer items-center gap-3 px-3 py-2.5 sm:px-4">
+                    <Avatar name={speaker.name} src={speakerPhoto(speaker.name)} size={24} />
                     <span className="block min-w-0 flex-1">
                       <span className="block text-[15px] leading-5 font-medium break-words">
                         {name}

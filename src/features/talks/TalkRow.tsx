@@ -8,6 +8,7 @@ import { ProgressSegments } from '@/ui/blocks';
 import { cn } from '@/ui/lib/utils';
 import { dueText, progressOf, speakerLine } from './format';
 import { cardId } from './links';
+import { SpeakerAvatars } from './SpeakerAvatars';
 
 /**
  * Eine Zeile der Talk-Liste: Datum (Mono) | Titel und Speaker | Fortschritt und nächster fälliger Schritt.
@@ -63,6 +64,7 @@ export const TalkRow = memo(function TalkRow({
             </span>
           )}
         </span>
+        {talk.speakers.length > 0 && <SpeakerAvatars talk={talk} size={24} />}
         <span className="block min-w-0 flex-1">
           <span
             className={cn(
