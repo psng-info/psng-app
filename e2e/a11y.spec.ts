@@ -1,7 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-const VIEWS = ['meine', 'talks', 'todos', 'kandidaten'] as const;
+const VIEWS = [
+  'todos',
+  'todos/alle',
+  'todos/alle/T116',
+  'todos/T116',
+  'talks',
+  'kandidaten',
+] as const;
 const SCHEMES = ['light', 'dark'] as const;
 
 async function setScheme(page: Page, scheme: (typeof SCHEMES)[number]): Promise<void> {

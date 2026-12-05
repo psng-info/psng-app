@@ -1,51 +1,57 @@
-import { Plus, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Keyboard, Plus, SlidersHorizontal, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { navigateTodos, todosHash, type TodoScope } from '@/app/router';
 import {
   useCompleteTodo,
   useCreateTodo,
+  useHasOwnerColumn,
   usePendingTodoIds,
+  useRestoreTodo,
+  useSetOwner,
   useUpdateTodoNote,
 } from '@/data/repos/todos';
+import { OFFLINE_HINT, useOnline } from '@/data/online';
 import { SheetsError } from '@/data/sheets/SheetsAdapter';
 import { koordinationHolders } from '@/domain/people';
-import { useCurrentUser, useTeam } from '@/features/access/CurrentUser';
-import { memberMatcher } from '@/features/access/team';
 import {
   EMPTY_FILTERS,
-  SINCE_LABELS,
   areaOptions,
-  filterTodos,
+  buildList,
   goalPeriod,
   goalsOf,
-  groupByDue,
   linkTargets,
   personOptions,
+  tileCounts,
   tilesFor,
   type ConflictFn,
   type LinkTarget,
-  type NewTodoFields,
+  type PreviousState,
   type Todo,
-  type SinceKey,
   type TodoFilters,
 } from '@/domain/todos';
+import { useCurrentUser, useTeam } from '@/features/access/CurrentUser';
+import { useBpsaTodos } from '@/features/bpsa/useBpsaTodos';
 import {
   EmptyState,
   ErrorBanner,
-  FilterBar,
   PageHeader,
-  Section,
   Skeleton,
-  Tile,
-  type FilterChip,
+  ToastRegion,
+  type ToastData,
 } from '@/ui/blocks';
-import { OFFLINE_HINT, useOnline } from '@/data/online';
+import { useIsDesktop } from '@/ui/lib/useMediaQuery';
 import { Button } from '@/ui/shadcn/button';
-import { useBpsaTodos } from '@/features/bpsa/useBpsaTodos';
+import { Sheet, SheetContent } from '@/ui/shadcn/sheet';
+import { isClosedDone, ownerOptions } from './format';
 import { GoalsSection } from './GoalsSection';
 import { NewTodoSheet } from './NewTodoSheet';
-import { NoteSheet } from './NoteSheet';
-import { TodoCard } from './TodoCard';
+import { QuickFilters } from './QuickFilters';
+import { ShortcutsSheet } from './ShortcutsSheet';
+import { TodoDetail } from './TodoDetail';
+import { TodoList } from './TodoList';
+import { FilterRow, ScopeSwitch, SearchBox } from './Toolbar';
 import { useTodos } from './useTodos';
+import { useTodoShortcuts } from './useTodoShortcuts';
 
 /** Fehlertext ohne Zellinhalte. SheetsError-Texte sind für Menschen gedacht. */
 function errorText(err: unknown): string {
@@ -54,40 +60,78 @@ function errorText(err: unknown): string {
     : 'Speichern fehlgeschlagen. Bitte neu laden und nochmal versuchen.';
 }
 
+/** Was bei leerer Liste und aktivem Schnellfilter steht. */
+const EMPTY_TILE: Record<string, string> = {
+  late: 'Nichts überfällig.',
+  week: 'Diese Woche ist nichts fällig.',
+  wait: 'Nichts wartet.',
+  noowner: 'Alles hat einen Owner.',
+  a: 'Keine offene Prio A.',
+  hr: 'Kein Widerspruch zum HR-Sheet.',
+};
+
+const NO_IDS: ReadonlySet<string> = new Set();
+
 /**
- * To-dos der Koordination: Lage, Ziele, Liste mit Filtern, Abhaken, Notiz, neues To-do.
- * `conflict` kommt später vom HR-Feature (Widerspruch zwischen To-do und Kandidat:in).
+ * To-dos: „Meine“ und „Alle“ in einer Ansicht. Zahlenzeile als Schnellfilter, Zeilenliste nach Fälligkeit,
+ * rechts das Detail (ab 1024 px) oder als Bottom-Sheet. Die URL bestimmt Ansicht und geöffnetes To-do.
+ * `conflict` kommt vom HR-Feature (Widerspruch zwischen To-do und Kandidat:in), nur für die Rolle hr.
  */
-export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: string }) {
-  const { todos, today, isPending, error, refetch, isFetching, dataUpdatedAt, data } = useTodos();
+export function TodosView({
+  conflict,
+  scope = 'meine',
+  param,
+}: {
+  conflict?: ConflictFn;
+  scope?: TodoScope;
+  /** ID des geöffneten To-dos. */
+  param?: string;
+}) {
+  const psng = useTodos();
   const bpsa = useBpsaTodos();
   const online = useOnline();
+  const isDesktop = useIsDesktop();
   const team = useTeam();
   const user = useCurrentUser();
-  const isMember = useMemo(() => memberMatcher(team), [team]);
+  const hasOwnerColumn = useHasOwnerColumn();
+  const { todos, today } = psng;
   const tiles = useMemo(() => tilesFor(conflict), [conflict]);
+  const holders = useMemo(() => koordinationHolders(team), [team]);
 
   const [filters, setFilters] = useState<TodoFilters>(EMPTY_FILTERS);
-  const [noteFor, setNoteFor] = useState<Todo | null>(null);
+  const [parked, setParked] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [notice, setNotice] = useState('');
+  const [help, setHelp] = useState(false);
+  /** Unter 1024 px sind die Filter hinter dem Knopf „Filter“. */
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [problem, setProblem] = useState('');
-  const [focusId, setFocusId] = useState<string | null>(null);
-  const [seenParam, setSeenParam] = useState<string | undefined>(undefined);
+  const [toast, setToast] = useState<ToastData | null>(null);
+  /** In dieser Sitzung abgehakt: ID → Stand davor. Diese Zeilen bleiben sichtbar, in „Erledigt“. */
+  const [recent, setRecent] = useState<ReadonlyMap<string, PreviousState>>(new Map());
+  const searchRef = useRef<HTMLInputElement>(null);
+  const toastSeq = useRef(0);
 
-  // Neue ID in der URL (`#/todos/T07`): Suche auf die ID, Erledigte zeigen, danach hinscrollen
-  if (param !== seenParam) {
-    setSeenParam(param);
-    setFocusId(param ?? null);
-    if (param) setFilters({ ...EMPTY_FILTERS, q: param, showDone: true });
-  }
+  const say = useCallback((message: string, undo?: { label: string; run: () => void }): void => {
+    toastSeq.current += 1;
+    setToast({
+      id: toastSeq.current,
+      message,
+      ...(undo ? { actionLabel: undo.label, onAction: undo.run } : {}),
+    });
+  }, []);
+  const dismissToast = useCallback(() => setToast(null), []);
 
   const onError = (e: Error): void => setProblem(errorText(e));
   const complete = useCompleteTodo({ onError });
+  const restore = useRestoreTodo({ onError });
   const note = useUpdateTodoNote({ onError });
+  const setOwner = useSetOwner({ onError });
   const create = useCreateTodo({
     onError,
-    onSuccess: (id) => setNotice(`Neues To-do ${id} angelegt.`),
+    onSuccess: (id) => {
+      say(`${id} angelegt`);
+      navigateTodos(scope, id);
+    },
   });
   const pending = usePendingTodoIds();
 
@@ -95,61 +139,61 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
   const toggleTile = (key: string): void =>
     setFilters((f) => ({ ...f, tile: f.tile === key ? null : key }));
 
-  const counts = useMemo(
-    () => Object.fromEntries(tiles.map((t) => [t.key, todos.filter(t.test).length])),
-    [tiles, todos],
+  const all = useMemo(() => [...todos, ...bpsa.todos], [todos, bpsa.todos]);
+  const keepIds = useMemo(() => new Set([...pending, ...recent.keys()]), [pending, recent]);
+  const list = useMemo(
+    () =>
+      buildList(
+        {
+          scope,
+          psng: todos,
+          bpsa: bpsa.todos,
+          person: user,
+          people: team,
+          koordinationHolders: holders,
+          includeParked: parked,
+          tiles,
+          filters,
+          keepIds,
+        },
+        today,
+      ),
+    [todos, bpsa.todos, user, team, holders, parked, tiles, scope, filters, keepIds, today],
   );
+  const counts = useMemo(() => tileCounts(list.base, tiles), [list.base, tiles]);
+  const meineOpen = useMemo(
+    () =>
+      buildList(
+        {
+          scope: 'meine',
+          psng: todos,
+          bpsa: bpsa.todos,
+          person: user,
+          people: team,
+          koordinationHolders: holders,
+          includeParked: false,
+          tiles,
+          filters: EMPTY_FILTERS,
+          keepIds: NO_IDS,
+        },
+        today,
+      ).base.length,
+    [todos, bpsa.todos, user, team, holders, tiles, today],
+  );
+  const alleOpen = useMemo(() => todos.filter((t) => !t.isDone).length, [todos]);
+
   const goals = useMemo(() => goalsOf(todos, today), [todos, today]);
   const period = useMemo(() => goalPeriod(todos, today), [todos, today]);
-  const holders = useMemo(() => koordinationHolders(team), [team]);
   const persons = useMemo(() => personOptions(todos, team, holders), [todos, team, holders]);
-  const areas = useMemo(() => areaOptions(todos), [todos]);
-  // Verknüpfungen nur, wenn BPSA-Daten geladen sind (also nur für die Rolle bpsa).
+  const areas = useMemo(() => areaOptions(scope === 'meine' ? all : todos), [scope, all, todos]);
   const links = useMemo(
-    () => (bpsa.data ? linkTargets([...todos, ...bpsa.todos]) : new Map<string, LinkTarget[]>()),
-    [bpsa.data, bpsa.todos, todos],
+    () => (psng.data ? linkTargets(all) : new Map<string, LinkTarget[]>()),
+    [psng.data, all],
   );
-  const shown = useMemo(
-    () =>
-      filterTodos(todos, filters, today, {
-        tiles,
-        keepIds: pending,
-        people: team,
-        koordinationHolders: holders,
-      }),
-    [todos, filters, today, tiles, pending, team, holders],
+  const linkIds = useMemo(
+    () => new Map([...links].map(([id, ts]) => [id, ts.map((l) => l.id)])),
+    [links],
   );
-  const buckets = useMemo(() => groupByDue(shown, today), [shown, today]);
-
-  const chips: FilterChip[] = [];
-  const addChip = (id: string, label: string, onClear: () => void): void => {
-    chips.push({ id, label, onClear });
-  };
-  if (filters.q) addChip('q', `Suche: „${filters.q}“`, () => patch({ q: '' }));
-  const tile = tiles.find((t) => t.key === filters.tile);
-  if (tile) addChip('tile', `Kachel: ${tile.label}`, () => patch({ tile: null }));
-  if (filters.person) addChip('person', `Person: ${filters.person}`, () => patch({ person: null }));
-  if (filters.area) addChip('area', `Bereich: ${filters.area}`, () => patch({ area: null }));
-  if (filters.since)
-    addChip('since', `Bearbeitet: ${SINCE_LABELS[filters.since]}`, () => patch({ since: '' }));
-  if (filters.showDone) addChip('done', 'inkl. Erledigte', () => patch({ showDone: false }));
-
-  useEffect(() => {
-    if (!focusId || isPending) return;
-    const el = document.getElementById(`todo-${focusId}`);
-    if (!el) return;
-    el.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-      block: 'center',
-    });
-    el.focus({ preventScroll: true });
-  }, [focusId, isPending, shown]);
-
-  const startComplete = (t: Todo): void => {
-    setProblem('');
-    complete.mutate({ id: t.id });
-  };
-
   const newGoals = useMemo(
     () =>
       [...new Set(todos.map((t) => t.goal).filter(Boolean))].sort((a, b) =>
@@ -157,22 +201,199 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
       ),
     [todos],
   );
-  const newAreas = useMemo(() => areas.map((a) => a.value), [areas]);
+  const newAreas = useMemo(() => areaOptions(todos).map((a) => a.value), [todos]);
+
+  const selected = useMemo(
+    () => (param ? all.find((t) => t.id.toUpperCase() === param.toUpperCase()) : undefined),
+    [param, all],
+  );
+  const detailOpen = !!param;
+  const dirty =
+    !!filters.q ||
+    !!filters.tile ||
+    !!filters.person ||
+    !!filters.area ||
+    !!filters.since ||
+    (scope === 'alle' && filters.showDone);
+
+  const open = (t: Todo): void => navigateTodos(scope, t.id);
+  const openId = (id: string): void => navigateTodos(scope, id);
+  const close = (): void => navigateTodos(scope);
+
+  // Link mit ID (`#/todos/T07`): die Zeile ins Bild holen, ohne den Fokus zu stehlen.
+  useEffect(() => {
+    if (!param || psng.isPending) return;
+    const row = document.querySelector(`[data-todo-id="${CSS.escape(param)}"]`);
+    row?.scrollIntoView?.({
+      block: 'nearest',
+      behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+  }, [param, psng.isPending]);
+
+  /* ---------- Aktionen ---------- */
+
+  const undoComplete = (id: string, prev: PreviousState): void => {
+    setProblem('');
+    restore.mutate({ id, ...prev });
+    setRecent((r) => {
+      const next = new Map(r);
+      next.delete(id);
+      return next;
+    });
+  };
+
+  /** Abhaken oder, bei erledigten To-dos, wieder öffnen. */
+  const toggle = (t: Todo): void => {
+    if (t.source !== 'psng') return;
+    setProblem('');
+    if (isClosedDone(t)) {
+      const prev = recent.get(t.id) ?? { status: 'offen', doneOn: '' };
+      undoComplete(t.id, prev);
+      say(`${t.id} wieder offen`);
+      return;
+    }
+    const prev: PreviousState = { status: t.status, doneOn: t.doneOn };
+    setRecent((r) => new Map(r).set(t.id, prev));
+    complete.mutate({ id: t.id });
+    say(`${t.id} erledigt`, { label: 'Rückgängig', run: () => undoComplete(t.id, prev) });
+  };
+
+  const changeOwner = (t: Todo, kuerzel: string): void => {
+    setProblem('');
+    const before = t.owner;
+    setOwner.mutate({ id: t.id, kuerzel });
+    say(kuerzel ? `${t.id} gehört jetzt ${kuerzel}` : `${t.id} hat keinen Owner mehr`, {
+      label: 'Rückgängig',
+      run: () => setOwner.mutate({ id: t.id, kuerzel: before }),
+    });
+  };
+
+  const addNote = (t: Todo, text: string): void => {
+    setProblem('');
+    note.mutate({ id: t.id, text });
+    say(`Notiz zu ${t.id} gespeichert`);
+  };
+
+  /* ---------- Tastatur ---------- */
+
+  const rows = (): HTMLElement[] =>
+    Array.from(document.querySelectorAll<HTMLElement>('[data-todo-open]'));
+  const idOf = (el: Element | null | undefined): string | undefined =>
+    el?.closest('[data-todo-id]')?.getAttribute('data-todo-id') ?? undefined;
+
+  useTodoShortcuts({
+    onMove: (delta) => {
+      const list = rows();
+      if (list.length === 0) return;
+      let i = list.findIndex((r) => r === document.activeElement);
+      if (i < 0 && param) i = list.findIndex((r) => idOf(r) === param);
+      const next =
+        list[
+          i < 0
+            ? delta > 0
+              ? 0
+              : list.length - 1
+            : Math.min(list.length - 1, Math.max(0, i + delta))
+        ];
+      if (!next) return;
+      next.focus();
+      next.scrollIntoView?.({ block: 'nearest' });
+      const id = idOf(next);
+      // Ist das Detail offen, folgt es der Auswahl.
+      if (detailOpen && isDesktop && id && id !== param) navigateTodos(scope, id, true);
+    },
+    onComplete: () => {
+      const focusedId = idOf(document.activeElement);
+      const t = todos.find((x) => x.id === (focusedId ?? param));
+      if (!t || !online) return;
+      // Fokus auf die Nachbarzeile, sonst geht er mit der umziehenden Zeile verloren.
+      const list = rows();
+      const i = list.findIndex((r) => idOf(r) === t.id);
+      const neighbor = list[i + 1] ?? list[i - 1];
+      toggle(t);
+      if (focusedId && neighbor) window.requestAnimationFrame(() => neighbor.focus());
+    },
+    onUndo: () => {
+      if (!toast?.onAction) return;
+      toast.onAction();
+      setToast(null);
+    },
+    onNew: () => {
+      if (online) setCreating(true);
+    },
+    onSearch: () => {
+      searchRef.current?.focus();
+      searchRef.current?.select();
+    },
+    onClose: () => {
+      if (detailOpen) close();
+    },
+    onHelp: () => setHelp(true),
+  });
+
+  /* ---------- Darstellung ---------- */
+
+  const detail = selected ? (
+    <TodoDetail
+      key={selected.id}
+      todo={selected}
+      today={today}
+      linked={links.get(selected.id.toUpperCase()) ?? []}
+      team={team}
+      ownerColumn={hasOwnerColumn}
+      online={online}
+      offlineHint={OFFLINE_HINT}
+      pending={pending.has(selected.id)}
+      conflict={conflict && !selected.isDone ? conflict(selected) : null}
+      inSheet={!isDesktop}
+      onClose={close}
+      onToggle={toggle}
+      onSetOwner={changeOwner}
+      onAddNote={addNote}
+      onOpenLinked={openId}
+    />
+  ) : (
+    <div className="flex flex-col gap-3">
+      <p className="font-display text-[17px] leading-6 font-semibold">
+        {psng.isPending ? 'Lädt …' : `${param} nicht gefunden`}
+      </p>
+      <p className="text-muted text-[15px]">
+        Dieses To-do gibt es in den geladenen Daten nicht. Vielleicht wurde es gelöscht oder die ID
+        stimmt nicht.
+      </p>
+      <Button variant="outline" onClick={close} className="self-start">
+        Schließen
+      </Button>
+    </div>
+  );
+
+  const emptyText = filters.tile
+    ? (EMPTY_TILE[filters.tile] ?? 'Keine Treffer.')
+    : dirty
+      ? 'Keine Treffer für diesen Filter.'
+      : scope === 'meine'
+        ? 'Für dich ist nichts offen.'
+        : todos.length
+          ? 'Nichts offen.'
+          : 'Im Sheet steht noch kein To-do.';
 
   return (
-    <section aria-labelledby="todos-title" className="space-y-8">
+    <section aria-labelledby="todos-title" className="space-y-4">
       <PageHeader
         id="todos-title"
         title="To-dos"
-        updatedAt={dataUpdatedAt}
-        fetching={isFetching}
-        failed={!!error}
-        onReload={() => void refetch()}
+        updatedAt={psng.dataUpdatedAt}
+        fetching={psng.isFetching || bpsa.isFetching}
+        failed={!!psng.error}
+        onReload={() => {
+          void psng.refetch();
+          if (bpsa.enabled) void bpsa.refetch();
+        }}
         actions={
           <Button
             onClick={() => setCreating(true)}
             disabled={!online}
-            title={online ? undefined : OFFLINE_HINT}
+            title={online ? 'Neues To-do (Taste n)' : OFFLINE_HINT}
           >
             <Plus aria-hidden="true" />
             Neues To-do
@@ -180,9 +401,45 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
         }
       />
 
-      <p role="status" className="sr-only">
-        {notice}
-      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <ScopeSwitch
+          scope={scope}
+          counts={{ meine: meineOpen, alle: alleOpen }}
+          hrefs={{ meine: todosHash('meine', param), alle: todosHash('alle', param) }}
+          onSelect={(s) => navigateTodos(s, param)}
+        />
+        <div className="flex min-w-0 basis-full items-center gap-2 sm:max-w-xs sm:flex-1 sm:basis-auto">
+          <SearchBox
+            value={filters.q}
+            onChange={(q) => patch({ q })}
+            inputRef={searchRef}
+            placeholder={isDesktop ? 'Suchen (Taste /)' : 'Suchen'}
+          />
+          {!isDesktop && (
+            <Button
+              type="button"
+              variant="outline"
+              aria-expanded={filtersOpen}
+              aria-controls="todo-filter"
+              onClick={() => setFiltersOpen((v) => !v)}
+            >
+              <SlidersHorizontal aria-hidden="true" />
+              Filter
+              {dirty && <span className="bg-accent size-2 rounded-full" aria-label="aktiv" />}
+            </Button>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => setHelp(true)}
+          aria-label="Tastenkürzel anzeigen"
+          title="Tastenkürzel (?)"
+          className="text-muted hover:bg-surface-2 ml-auto hidden size-10 items-center justify-center rounded-lg lg:inline-flex"
+        >
+          <Keyboard className="size-5" aria-hidden="true" />
+        </button>
+      </div>
+
       {problem && (
         <ErrorBanner
           action={
@@ -200,33 +457,35 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
         </ErrorBanner>
       )}
 
-      {isPending ? (
-        <div role="status" aria-busy="true" className="flex flex-col gap-3">
+      {psng.isPending ? (
+        <div role="status" aria-busy="true" className="flex flex-col gap-2">
           <span className="sr-only">To-dos werden geladen</span>
-          <Skeleton className="h-24" />
-          <Skeleton className="h-40" />
+          <Skeleton className="h-10 w-2/3" />
+          <Skeleton className="h-14" />
+          <Skeleton className="h-14" />
+          <Skeleton className="h-14" />
         </div>
-      ) : error && !data ? (
+      ) : psng.error && !psng.data ? (
         <ErrorBanner
           action={
-            <Button variant="outline" onClick={() => void refetch()}>
+            <Button variant="outline" onClick={() => void psng.refetch()}>
               Erneut versuchen
             </Button>
           }
         >
-          {errorText(error).replace('Speichern fehlgeschlagen.', 'Laden fehlgeschlagen.')}
+          {errorText(psng.error).replace('Speichern fehlgeschlagen.', 'Laden fehlgeschlagen.')}
         </ErrorBanner>
       ) : (
         <>
-          {error && (
+          {psng.error && (
             <ErrorBanner
               action={
-                <Button variant="outline" onClick={() => void refetch()}>
+                <Button variant="outline" onClick={() => void psng.refetch()}>
                   Erneut versuchen
                 </Button>
               }
             >
-              {errorText(error).replace(
+              {errorText(psng.error).replace(
                 'Speichern fehlgeschlagen.',
                 'Aktualisieren fehlgeschlagen.',
               )}{' '}
@@ -235,155 +494,126 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
           )}
           {bpsa.enabled && bpsa.isError && (
             <p role="status" className="text-muted text-sm">
-              BPSA-Sheet nicht erreichbar. Verknüpfungen zu BPSA werden nicht angezeigt.
+              BPSA-Sheet nicht erreichbar. BPSA-To-dos und Verknüpfungen fehlen oder stammen vom
+              letzten gespeicherten Stand.
             </p>
           )}
-          <GoalsSection goals={goals} period={period} today={today} />
-          <Section title="Lage">
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
-              {tiles.map((t) => (
-                <Tile
-                  key={t.key}
-                  count={counts[t.key] ?? 0}
-                  label={t.label}
-                  level={t.level}
-                  pressed={filters.tile === t.key}
-                  onToggle={() => toggleTile(t.key)}
-                />
-              ))}
-            </div>
-          </Section>
 
-          <Section title="Liste" count={`(${shown.length})`}>
-            <div className="flex flex-col gap-4">
-              <FilterBar
-                label="To-dos filtern"
-                search={{
-                  label: 'Suche',
-                  placeholder: 'Suche in allen Spalten',
-                  value: filters.q,
-                  onChange: (q) => patch({ q }),
-                }}
-                selects={[
-                  {
-                    id: 'person',
-                    label: 'Person',
-                    value: filters.person ?? '',
-                    onChange: (v) => patch({ person: v || null }),
-                    options: [
-                      { value: '', label: 'alle' },
-                      ...persons.map((p) => ({ value: p.value, label: p.label, count: p.count })),
-                    ],
-                  },
-                  {
-                    id: 'area',
-                    label: 'Bereich',
-                    value: filters.area ?? '',
-                    onChange: (v) => patch({ area: v || null }),
-                    options: [
-                      { value: '', label: 'alle' },
-                      ...areas.map((a) => ({ value: a.value, label: a.label, count: a.count })),
-                    ],
-                  },
-                  {
-                    id: 'since',
-                    label: 'Bearbeitet',
-                    value: filters.since,
-                    onChange: (v) => patch({ since: v as SinceKey }),
-                    options: (Object.keys(SINCE_LABELS) as SinceKey[]).map((k) => ({
-                      value: k,
-                      label: SINCE_LABELS[k],
-                    })),
-                  },
-                ]}
-                chips={chips}
-                onClearAll={() => setFilters(EMPTY_FILTERS)}
-                extra={
-                  <label className="mt-3 flex min-h-11 w-fit cursor-pointer items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={filters.showDone}
-                      onChange={(e) => patch({ showDone: e.target.checked })}
-                      className="accent-accent size-5"
-                    />
-                    <span className="text-sm font-medium">Erledigte anzeigen</span>
-                  </label>
-                }
+          <QuickFilters tiles={tiles} counts={counts} active={filters.tile} onToggle={toggleTile} />
+          {(isDesktop || filtersOpen) && (
+            <div id="todo-filter">
+              <FilterRow
+                scope={scope}
+                filters={filters}
+                patch={patch}
+                persons={persons}
+                areas={areas}
+                parked={parked}
+                onParked={setParked}
+                dirty={dirty}
+                onReset={() => setFilters(EMPTY_FILTERS)}
               />
+            </div>
+          )}
+          {scope === 'alle' && <GoalsSection goals={goals} period={period} today={today} />}
 
-              {shown.length === 0 ? (
-                <EmptyState>
-                  {todos.length
-                    ? 'Keine Treffer für diesen Filter.'
-                    : 'Im Sheet steht noch kein To-do.'}
+          <div className="grid items-start gap-6 pt-2 lg:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]">
+            <div className="min-w-0">
+              {list.shown === 0 ? (
+                <EmptyState
+                  action={
+                    scope === 'meine' && !dirty ? (
+                      <Button variant="outline" onClick={() => navigateTodos('alle')}>
+                        Alle To-dos ansehen
+                      </Button>
+                    ) : dirty ? (
+                      <Button variant="outline" onClick={() => setFilters(EMPTY_FILTERS)}>
+                        Filter zurücksetzen
+                      </Button>
+                    ) : undefined
+                  }
+                >
+                  {emptyText}
+                  {scope === 'meine' && !dirty && ' Mit „auch geparkt“ siehst du geparkte To-dos.'}
                 </EmptyState>
               ) : (
-                <div className="grid items-start gap-6 md:grid-cols-2">
-                  {buckets.map((b) => (
-                    <section
-                      key={b.key}
-                      aria-labelledby={`todos-col-${b.key}`}
-                      className="space-y-3"
-                    >
-                      <div>
-                        <h4 id={`todos-col-${b.key}`} className="font-display font-semibold">
-                          {b.label}{' '}
-                          <span className="text-muted font-mono text-sm">({b.todos.length})</span>
-                        </h4>
-                      </div>
-                      {b.todos.length === 0 ? (
-                        <p className="text-muted text-sm">Nichts offen.</p>
-                      ) : (
-                        <ul className="space-y-3">
-                          {b.todos.map((t) => (
-                            <li key={t.id || t.row}>
-                              <TodoCard
-                                todo={t}
-                                today={today}
-                                pending={pending.has(t.id)}
-                                highlight={focusId === t.id}
-                                isMember={isMember}
-                                showSource={bpsa.enabled}
-                                linked={links.get(t.id.toUpperCase()) ?? []}
-                                conflict={conflict && !t.isDone ? conflict(t) : null}
-                                onComplete={startComplete}
-                                onNote={setNoteFor}
-                              />
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </section>
-                  ))}
-                </div>
+                <TodoList
+                  groups={list.groups}
+                  today={today}
+                  selectedId={param}
+                  pending={pending}
+                  recent={new Set(recent.keys())}
+                  online={online}
+                  offlineHint={OFFLINE_HINT}
+                  links={linkIds}
+                  conflict={conflict}
+                  onOpen={open}
+                  onToggle={toggle}
+                />
               )}
             </div>
-          </Section>
+
+            {isDesktop && (
+              <aside
+                aria-label="Detail"
+                className="border-line bg-surface sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-[10px] border p-5"
+              >
+                {detailOpen ? (
+                  detail
+                ) : (
+                  <div className="text-muted flex flex-col gap-2 py-6 text-[15px]">
+                    <p className="font-display text-fg text-[17px] leading-6 font-semibold">
+                      To-do auswählen
+                    </p>
+                    <p>Klick auf eine Zeile zeigt hier alle Angaben, die Notiz und den Owner.</p>
+                    <p>
+                      Mit <kbd className="font-mono text-[13px]">j</kbd> und{' '}
+                      <kbd className="font-mono text-[13px]">k</kbd> wechselst du die Zeile, mit{' '}
+                      <kbd className="font-mono text-[13px]">x</kbd> hakst du ab.{' '}
+                      <button
+                        type="button"
+                        onClick={() => setHelp(true)}
+                        className="text-accent underline underline-offset-2"
+                      >
+                        Alle Tastenkürzel
+                      </button>
+                    </p>
+                  </div>
+                )}
+              </aside>
+            )}
+          </div>
         </>
       )}
 
-      <NoteSheet
-        todo={noteFor}
-        onClose={() => setNoteFor(null)}
-        onSave={(t, text) => {
-          setProblem('');
-          note.mutate({ id: t.id, text });
-          setNoteFor(null);
-        }}
-      />
+      {!isDesktop && (
+        <Sheet open={detailOpen} onOpenChange={(o) => !o && close()}>
+          <SheetContent
+            side="bottom"
+            aria-describedby={undefined}
+            className="glass mx-auto w-full max-w-xl"
+          >
+            {detailOpen && detail}
+          </SheetContent>
+        </Sheet>
+      )}
+
       <NewTodoSheet
         open={creating}
         onClose={() => setCreating(false)}
         goals={newGoals}
         areas={newAreas}
         people={team.map((m) => m.name)}
-        onCreate={(fields: NewTodoFields) => {
+        owners={hasOwnerColumn ? ownerOptions(team) : null}
+        defaultOwner={user.kuerzel}
+        onCreate={(fields) => {
           setProblem('');
-          // Owner = Kürzel der angemeldeten Person; ohne Spalte Owner im Sheet ignoriert das Schreiben es.
-          create.mutate({ ...fields, Owner: user.kuerzel });
+          create.mutate(fields);
           setCreating(false);
         }}
       />
+      <ShortcutsSheet open={help} onClose={() => setHelp(false)} />
+      <ToastRegion toast={toast} onDismiss={dismissToast} />
     </section>
   );
 }

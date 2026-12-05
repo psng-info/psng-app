@@ -1,1 +1,0 @@
-export { MeineView } from './MeineView';

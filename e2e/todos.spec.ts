@@ -1,48 +1,139 @@
 import { expect, test } from '@playwright/test';
 
+// Die Demo-Daten gehen von heute = 26.11.2026 aus. Der Demo-Nutzer hat u. a. die Rollen koordination, admin, bpsa.
+// Desktop (1280 px): Detail steht in der rechten Spalte.
 test.beforeEach(async ({ page }) => {
-  // Die Demo-Daten gehen von heute = 26.11.2026 aus.
   await page.clock.setFixedTime(new Date(2026, 10, 26, 10, 0));
+});
+
+test('Klickpfad: Meine, Alle, Schnellfilter, Detail, Abhaken mit Rückgängig, Owner', async ({
+  page,
+}) => {
+  // Startseite ist „Meine“, auch bei unbekannter Route.
+  await page.goto('/#/gibtsnicht');
+  const switcher = page.getByRole('navigation', { name: 'Ansicht der To-dos' });
+  await expect(page.getByRole('heading', { name: 'To-dos', level: 2 })).toBeVisible();
+  await expect(switcher.getByRole('link', { name: /^Meine/ })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.locator('[data-todo-id="T116"]')).toBeVisible();
+  await expect(page.locator('[data-todo-id="T104"]')).toHaveCount(0);
+
+  // Umschalten auf Alle.
+  await switcher.getByRole('link', { name: /^Alle/ }).click();
+  await expect(page).toHaveURL(/#\/todos\/alle$/);
+  await expect(page.locator('[data-todo-id="T104"]')).toBeVisible();
+  await expect(page.locator('[data-todo-id]')).toHaveCount(24);
+
+  // Schnellfilter „überfällig“.
+  const late = page.getByRole('group', { name: 'Schnellfilter' }).getByRole('button', {
+    name: /überfällig/,
+  });
+  await late.click();
+  await expect(late).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-todo-id]')).toHaveCount(2);
+  await late.click();
+  await expect(page.locator('[data-todo-id]')).toHaveCount(24);
+
+  // Zeile öffnen zeigt das Detail rechts.
+  await page.locator('[data-todo-id="T116"] [data-todo-open]').click();
+  await expect(page).toHaveURL(/#\/todos\/alle\/T116$/);
+  const detail = page.getByRole('complementary', { name: 'Detail' });
+  await expect(
+    detail.getByRole('heading', { name: 'Heute fälliges Beispiel-To-do' }),
+  ).toBeVisible();
+
+  // Owner setzen (die Demo-Daten haben die Spalte Owner).
+  await detail.getByLabel('Owner ändern').selectOption({ label: 'Meta Beispiel (MT)' });
+  await expect(page.getByText('T116 gehört jetzt MT')).toBeVisible();
+  await expect(detail.getByLabel('Owner ändern')).toHaveValue('MT');
+
+  // Abhaken, Hinweis, Rückgängig.
+  await detail.getByRole('button', { name: /Abhaken/ }).click();
+  const toast = page.getByRole('status').filter({ hasText: 'T116 erledigt' });
+  await expect(toast).toBeVisible();
+  await expect(detail.getByRole('button', { name: 'Wieder öffnen' })).toBeVisible();
+  await toast.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.getByText('T116 erledigt')).toHaveCount(0);
+  await expect(detail.getByRole('button', { name: /Abhaken/ })).toBeVisible();
+
+  // Esc schließt das Detail.
+  await page.keyboard.press('Escape');
+  await expect(detail.getByText('To-do auswählen')).toBeVisible();
+  await expect(page).toHaveURL(/#\/todos\/alle$/);
+});
+
+test('Abhaken in der Liste: Zeile wandert nach Erledigt', async ({ page }) => {
+  await page.goto('/#/todos/alle');
+  await page.getByRole('checkbox', { name: /Als erledigt markieren: T116/ }).click();
+  await expect(page.getByText('T116 erledigt')).toBeVisible();
+  const done = page.getByRole('region', { name: /^Erledigt/ });
+  await expect(done.locator('[data-todo-id="T116"]')).toBeVisible();
+});
+
+test('Alter Link #/meine leitet auf #/todos um', async ({ page }) => {
+  await page.goto('/#/meine');
+  await expect(page).toHaveURL(/#\/todos$/);
+  await expect(page.getByRole('heading', { name: 'To-dos', level: 2 })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Hauptnavigation', exact: true }).getByRole('link', {
+      name: 'Meine',
+    }),
+  ).toHaveCount(0);
+});
+
+test('BPSA-Zeile steht eingerückt unter der verknüpften PSNG-Zeile; auch geparkt', async ({
+  page,
+}) => {
   await page.goto('/#/todos');
-  await expect(page.getByRole('heading', { name: 'Lage' })).toBeVisible();
+  await expect(page.locator('[data-todo-id="T116"]')).toBeVisible();
+  const ids: (string | null)[] = [];
+  for (const row of await page.locator('[data-todo-id]').all()) {
+    ids.push(await row.getAttribute('data-todo-id'));
+  }
+  expect(ids.indexOf('B02')).toBe(ids.indexOf('T116') + 1);
+  // BPSA nur lesen: keine Checkbox.
+  await expect(page.locator('[data-todo-id="B02"]').getByRole('checkbox')).toHaveCount(0);
+
+  await expect(page.locator('[data-todo-id="T18"]')).toHaveCount(0);
+  await page.getByLabel('auch geparkt').check();
+  await expect(page.locator('[data-todo-id="T18"]')).toBeVisible();
 });
 
-test('Kachel filtert die Liste, Chip entfernt den Filter', async ({ page }) => {
-  const count = page.getByRole('heading', { name: /^Liste/ });
-  await expect(count).toContainText('24');
-  await page.getByRole('button', { name: /Überfällig/ }).click();
-  await expect(count).toContainText('2');
-  await expect(page.getByRole('article')).toHaveCount(2);
-  await page.getByRole('button', { name: 'Filter entfernen: Kachel: Überfällig' }).click();
-  await expect(count).toContainText('24');
-});
-
-test('To-do abhaken', async ({ page }) => {
-  await page.getByRole('checkbox', { name: /Als erledigt markieren: Heute fälliges/ }).click();
-  await expect(page.getByRole('article', { name: /T116/ })).toHaveCount(0);
-  await page.getByLabel('Erledigte anzeigen').check();
-  const card = page.getByRole('article', { name: /T116/ });
-  await expect(card).toContainText('erledigt 26.11.2026');
-});
-
-test('Neues To-do anlegen', async ({ page }) => {
+test('Neues To-do anlegen: Owner vorausgefüllt, danach geöffnet', async ({ page }) => {
+  await page.goto('/#/todos/alle');
   await page.getByRole('button', { name: 'Neues To-do' }).click();
   const sheet = page.getByRole('dialog');
+  await expect(sheet.getByLabel('Owner')).toHaveValue('DM');
   await sheet.getByLabel('To-do', { exact: true }).fill('Poster für Dezember drucken');
   await sheet.getByLabel('Prio').selectOption('A');
   await sheet.getByRole('button', { name: 'Anlegen' }).click();
   await expect(sheet.getByText('Prio A braucht eine Deadline.')).toBeVisible();
   await sheet.getByLabel('Deadline').fill('2026-12-02');
   await sheet.getByRole('button', { name: 'Anlegen' }).click();
-  await expect(page.getByRole('article', { name: /T118 Poster/ })).toBeVisible();
-  await expect(page.getByRole('article', { name: /T118/ })).toContainText('App 26.11.2026');
+  await expect(page.getByText('T118 angelegt')).toBeVisible();
+  await expect(page).toHaveURL(/#\/todos\/alle\/T118$/);
+  await expect(page.locator('[data-todo-id="T118"]')).toBeVisible();
 });
 
-test('Kachel „Ohne Owner“ zeigt To-dos ohne Owner, Gruppen folgen der Fälligkeit', async ({
-  page,
-}) => {
-  await expect(page.getByRole('heading', { name: 'Überfällig', level: 4 })).toBeVisible();
-  await page.getByRole('button', { name: /Ohne Owner/ }).click();
-  await expect(page.getByRole('article')).toHaveCount(1);
-  await expect(page.getByRole('article', { name: /T111/ })).toBeVisible();
+test('Tastatur: j wählt, x hakt ab, / sucht, ? zeigt die Übersicht', async ({ page }) => {
+  await page.goto('/#/todos/alle');
+  await expect(page.locator('[data-todo-id]').first()).toBeVisible();
+  await page.keyboard.press('j');
+  const first = page.locator('[data-todo-open]').first();
+  await expect(first).toBeFocused();
+  const firstId = await page.locator('[data-todo-id]').first().getAttribute('data-todo-id');
+  await page.keyboard.press('x');
+  await expect(page.getByText(`${firstId} erledigt`)).toBeVisible();
+  // Der Fokus bleibt in der Liste, auf der Nachbarzeile.
+  await expect(page.locator('[data-todo-open]:focus')).toHaveCount(1);
+  await page.keyboard.press('z');
+  await expect(page.getByText(`${firstId} erledigt`)).toHaveCount(0);
+  await page.keyboard.press('/');
+  await expect(page.getByRole('searchbox', { name: 'Suche' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await page.getByRole('searchbox', { name: 'Suche' }).blur();
+  await page.keyboard.press('?');
+  await expect(page.getByRole('dialog', { name: 'Tastenkürzel' })).toBeVisible();
 });

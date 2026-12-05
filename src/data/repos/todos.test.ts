@@ -3,7 +3,7 @@ import type { Values } from '@/domain/rows';
 import { TODO_HEADER, todoValues } from '@/domain/todos/test-helpers';
 import { SHEET_IDS } from '../config';
 import { SheetsError, type SheetsAdapter } from '../sheets/SheetsAdapter';
-import { addTodoNote, completeTodo, createTodo, setOwner } from './todos';
+import { addTodoNote, completeTodo, createTodo, restoreTodo, setOwner } from './todos';
 
 const TODAY = new Date(2026, 10, 26);
 
@@ -88,6 +88,31 @@ describe('completeTodo', () => {
     await expect(completeTodo(f.adapter, 'T01', TODAY)).rejects.toMatchObject({
       kind: 'missing_column',
     });
+  });
+});
+
+describe('restoreTodo', () => {
+  const values = todoValues([
+    { ID: 'T01', 'To-do': 'a', Status: 'erledigt', Erledigt: '26.11.2026' },
+    { ID: 'T02', 'To-do': 'b', Status: 'erledigt', Erledigt: '26.11.2026' },
+  ]);
+
+  it('liest frisch und schreibt alten Status, leeres Erledigt, Geändert', async () => {
+    const f = fake(values);
+    await restoreTodo(f.adapter, 'T02', { status: 'läuft', doneOn: '' }, TODAY);
+    expect(f.calls.map((c) => c.kind)).toEqual(['get', 'cell', 'cell', 'cell']);
+    expect(f.calls.slice(1).map((c) => c.args)).toEqual([
+      [SHEET_IDS.todos, `'To-dos'!${col('Status')}3`, 'läuft'],
+      [SHEET_IDS.todos, `'To-dos'!${col('Erledigt')}3`, ''],
+      [SHEET_IDS.todos, `'To-dos'!${col('Geändert')}3`, '26.11.2026'],
+    ]);
+  });
+  it('unbekannte ID: row_missing, nichts geschrieben', async () => {
+    const f = fake(values);
+    await expect(
+      restoreTodo(f.adapter, 'T99', { status: 'offen', doneOn: '' }, TODAY),
+    ).rejects.toMatchObject({ kind: 'row_missing' });
+    expect(f.calls.filter((c) => c.kind === 'cell')).toHaveLength(0);
   });
 });
 

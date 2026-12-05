@@ -59,6 +59,18 @@ describe('mineTodos: Auswahl', () => {
     expect(flat(false)).toEqual(['T1', 'T2', 'T3']);
     expect(flat(true)).toEqual(['T1', 'T2', 'T3', 'T4']);
   });
+
+  it('keepIds: gerade Abgehaktes bleibt sichtbar, in der Gruppe Erledigt', () => {
+    const all = psng([
+      { ID: 'T1', Status: 'erledigt', 'Delegiert an': 'Anna' },
+      { ID: 'T2', Status: 'erledigt', 'Delegiert an': 'Anna' },
+      { ID: 'T3', Status: 'offen', 'Delegiert an': 'Anna' },
+    ]);
+    expect(ids(mineTodos(all, TODAY, { ...opts, keepIds: new Set(['T1']) }))).toEqual([
+      ['Ohne Deadline', ['T3']],
+      ['Erledigt', ['T1']],
+    ]);
+  });
 });
 
 describe('mineTodos: Gruppen', () => {

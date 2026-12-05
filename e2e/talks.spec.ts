@@ -74,7 +74,9 @@ test('Talks: Verknüpfte To-dos führen zum To-do', async ({ page }) => {
   await expect(card.getByRole('heading', { name: /^Verknüpfte To-dos \(1\)/ })).toBeVisible();
   await card.getByRole('link', { name: /T61/ }).click();
   await expect(page).toHaveURL(/#\/todos\/T61$/);
-  await expect(page.getByRole('article', { name: /T61/ })).toBeFocused();
+  await expect(
+    page.getByRole('complementary', { name: 'Detail' }).getByRole('heading', { level: 3 }),
+  ).toContainText('Dezember-Lecture Marquardt');
 });
 
 test('Talks: Bericht direkt ausfüllen und speichern (Demo)', async ({ page }) => {

@@ -1,0 +1,92 @@
+import type { Person } from '@/domain/people';
+import { mineCount, mineTodos, type MineGroupResult } from './mine';
+import { groupByDue, filterTodos, type TodoFilters } from './view';
+import type { Tile } from './tiles';
+import type { Todo } from './types';
+
+/** Meine To-dos oder alle To-dos. */
+export type ListScope = 'meine' | 'alle';
+
+export interface ListInput {
+  scope: ListScope;
+  /** To-dos aus dem PSNG-Sheet. */
+  psng: readonly Todo[];
+  /** To-dos aus dem BPSA-Sheet. Leer ohne Rolle bpsa. Nur „Meine“ zeigt sie. */
+  bpsa: readonly Todo[];
+  /** Angemeldete Person (für „Meine“). */
+  person: Person;
+  /** Team aus dem Tab Zugang (für den Personenfilter in „Alle“). */
+  people: readonly Person[];
+  koordinationHolders: readonly string[];
+  filters: TodoFilters;
+  /** Nur „Meine“: auch Status geparkt. */
+  includeParked: boolean;
+  tiles: readonly Tile[];
+  /** Bleiben trotz Filtern sichtbar (gerade abgehakt oder noch am Speichern). */
+  keepIds: ReadonlySet<string>;
+}
+
+export interface ListResult {
+  /** Gruppen nach Fälligkeit, leere fehlen. Kinder sind verknüpfte BPSA-To-dos (nur „Meine“). */
+  groups: MineGroupResult[];
+  /** Zeilen insgesamt, Kinder eingerechnet. */
+  shown: number;
+  /** Offene To-dos der Ansicht ohne Filter: Basis für die Zahlen (Umschalter, Schnellfilter). */
+  base: Todo[];
+}
+
+const flatten = (groups: MineGroupResult[]): Todo[] =>
+  groups.flatMap((g) => g.items.flatMap((i) => [i.todo, ...i.children]));
+
+/**
+ * Die Liste der To-do-Ansicht. „Meine“: Auswahl über `belongsTo` (Owner-Prinzip), Standard offen und läuft,
+ * BPSA-Zeilen als Kinder. „Alle“: alle PSNG-To-dos, Person-Filter über `belongsTo`.
+ * Beide Ansichten teilen Suche, Schnellfilter, Bereich und Bearbeitet und gruppieren nach Fälligkeit.
+ */
+export function buildList(input: ListInput, today: Date): ListResult {
+  const { filters: f, keepIds } = input;
+  if (input.scope === 'alle') {
+    const shown = filterTodos([...input.psng], f, today, {
+      tiles: input.tiles,
+      people: input.people,
+      koordinationHolders: input.koordinationHolders,
+      keepIds,
+    });
+    const groups = groupByDue(shown, today).map((b) => ({
+      group: b.key as MineGroupResult['group'],
+      items: b.todos.map((todo) => ({ todo, children: [] })),
+    }));
+    return {
+      groups,
+      shown: shown.length,
+      base: input.psng.filter((t) => !t.isDone),
+    };
+  }
+
+  const all = [...input.psng, ...input.bpsa];
+  const mine = {
+    person: input.person,
+    koordinationHolders: input.koordinationHolders,
+    includeBpsa: input.bpsa.length > 0,
+  };
+  // Der Statusfilter (offen, läuft, geparkt) liegt in `mineTodos`, darum hier nichts über „Erledigte“ ausblenden.
+  const filtered = filterTodos(all, { ...f, person: null, showDone: true }, today, {
+    tiles: input.tiles,
+    keepIds,
+  });
+  const groups = mineTodos(filtered, today, {
+    ...mine,
+    includeParked: input.includeParked,
+    keepIds,
+  });
+  return {
+    groups,
+    shown: groups.reduce((n, g) => n + mineCount(g), 0),
+    base: flatten(mineTodos(all, today, mine)),
+  };
+}
+
+/** Anzahl je Schnellfilter über der Basis (ohne Filter). */
+export function tileCounts(base: readonly Todo[], tiles: readonly Tile[]): Record<string, number> {
+  return Object.fromEntries(tiles.map((t) => [t.key, base.filter(t.test).length]));
+}

@@ -22,3 +22,32 @@ summary.no-marker {
 summary.no-marker::-webkit-details-marker {
   display: none;
 }
+
+/* Abhaken: das Häkchen füllt sich, die Zeile tritt zurück (je 160 ms). */
+@keyframes psng-check {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes psng-settle {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+
+.check-pop {
+  animation: psng-check 160ms ease-out;
+}
+
+.row-settle {
+  animation: psng-settle 160ms ease-out both;
+}

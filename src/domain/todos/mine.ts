@@ -27,6 +27,8 @@ export interface MineOptions {
   includeBpsa: boolean;
   /** Auch Status „geparkt“. */
   includeParked?: boolean;
+  /** Diese IDs bleiben trotz Statusfilter sichtbar (gerade abgehakt, dann in „Erledigt“). */
+  keepIds?: ReadonlySet<string>;
 }
 
 const key = (id: string): string => id.trim().toUpperCase();
@@ -62,7 +64,7 @@ export function mineTodos(all: readonly Todo[], today: Date, opts: MineOptions):
   const holders = opts.koordinationHolders ?? [];
   const selected = all
     .filter((t) => t.source === 'psng' || opts.includeBpsa)
-    .filter((t) => statusShown(t, opts.includeParked ?? false))
+    .filter((t) => statusShown(t, opts.includeParked ?? false) || opts.keepIds?.has(t.id))
     .filter((t) => belongsTo(t, opts.person, holders))
     .sort(compareMine);
 

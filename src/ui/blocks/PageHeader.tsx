@@ -66,9 +66,11 @@ export function PageHeader({
           onClick={onReload}
           disabled={fetching}
           aria-busy={fetching}
+          aria-label="Neu laden"
+          className="max-sm:w-11 max-sm:px-0"
         >
           <RefreshCw aria-hidden="true" className={cn(fetching && 'animate-spin')} />
-          Neu laden
+          <span className="max-sm:hidden">Neu laden</span>
         </Button>
         {actions}
       </div>

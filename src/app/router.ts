@@ -1,37 +1,67 @@
 import { useSyncExternalStore } from 'react';
 
-export type View = 'meine' | 'talks' | 'todos' | 'kandidaten' | 'bpsa';
+export type View = 'talks' | 'todos' | 'kandidaten' | 'bpsa';
+/** Ansicht der To-dos: ohne Angabe „Meine“, mit `alle` die Liste aller To-dos. */
+export type TodoScope = 'meine' | 'alle';
 export interface Route {
   view: View;
+  /** Talk-Schlüssel oder To-do-ID (geöffnetes Detail). */
   param?: string;
+  /** Nur bei `todos`: `alle`. Fehlt es, gilt „Meine“. */
+  scope?: 'alle';
 }
 
-/** Wandelt einen Hash wie `#/talks/abc` oder `#/todos/T07` in eine Route um. Unbekanntes führt zu `meine` (Startseite). */
+const decode = (s: string | undefined): string | undefined => {
+  if (!s) return undefined;
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * Wandelt einen Hash in eine Route um.
+ * `#/todos` (Meine, Startseite), `#/todos/alle`, `#/todos/<ID>`, `#/todos/alle/<ID>`, `#/talks/<Schlüssel>`.
+ * `#/meine` (alter Link) und Unbekanntes führen zu `todos`.
+ */
 export function parseHash(hash: string): Route {
-  const [, first, second] = hash.replace(/^#/, '').split('/');
+  const [, first, second, third] = hash.replace(/^#/, '').split('/');
   if (first === 'todos') {
-    if (!second) return { view: 'todos' };
-    try {
-      return { view: 'todos', param: decodeURIComponent(second) };
-    } catch {
-      return { view: 'todos' };
+    if (second === 'alle') {
+      const param = decode(third);
+      return param ? { view: 'todos', scope: 'alle', param } : { view: 'todos', scope: 'alle' };
     }
+    const param = decode(second);
+    return param ? { view: 'todos', param } : { view: 'todos' };
   }
   if (first === 'kandidaten') return { view: 'kandidaten' };
   if (first === 'bpsa') return { view: 'bpsa' };
   if (first === 'talks') {
-    if (!second) return { view: 'talks' };
-    try {
-      return { view: 'talks', param: decodeURIComponent(second) };
-    } catch {
-      return { view: 'talks' };
-    }
+    const param = decode(second);
+    return param ? { view: 'talks', param } : { view: 'talks' };
   }
-  return { view: 'meine' };
+  return { view: 'todos' };
 }
+
+/** Ist der Hash der alte Link `#/meine`? Dann ersetzt die App ihn durch `#/todos`. */
+export const isLegacyMeine = (hash: string): boolean => /^#\/meine(\/|$)/.test(hash);
 
 export function navigate(view: View, param?: string): void {
   window.location.hash = param ? `#/${view}/${encodeURIComponent(param)}` : `#/${view}`;
+}
+
+/** Hash für die To-do-Ansicht: Meine oder Alle, optional mit geöffnetem Detail. */
+export function todosHash(scope: TodoScope, id?: string): string {
+  const base = scope === 'alle' ? '#/todos/alle' : '#/todos';
+  return id ? `${base}/${encodeURIComponent(id)}` : base;
+}
+
+/** To-do-Ansicht öffnen. `replace` ersetzt den Verlaufseintrag (Auswahl mit Tastatur), sonst gibt es einen neuen. */
+export function navigateTodos(scope: TodoScope, id?: string, replace = false): void {
+  const hash = todosHash(scope, id);
+  if (replace) window.location.replace(hash);
+  else window.location.hash = hash;
 }
 
 function subscribe(onChange: () => void): () => void {
