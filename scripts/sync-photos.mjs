@@ -59,6 +59,16 @@ for (const dir of dirs(join(content, 'events'))) {
   speaker[norm(name)] = `/people/speaker/${slug}.webp`;
 }
 
+// Speaker-Fotos, die auf psng.info nicht neben der Veranstaltung liegen, sondern in src/assets.
+const EXTRA = { 'torsten passie': 'Torsten-Passie.webp' };
+for (const [name, file] of Object.entries(EXTRA)) {
+  const photo = join(src, 'src/assets', file);
+  if (!existsSync(photo) || name in speaker) continue;
+  const slug = name.replace(/ /g, '-');
+  copyFileSync(photo, join(root, 'public/people/speaker', `${slug}.webp`));
+  speaker[name] = `/people/speaker/${slug}.webp`;
+}
+
 const obj = (o) =>
   Object.entries(o)
     .sort(([a], [b]) => a.localeCompare(b))

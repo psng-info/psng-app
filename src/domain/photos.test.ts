@@ -27,4 +27,12 @@ describe('speakerPhoto', () => {
     expect(speakerPhoto('Max')).toBeUndefined();
     expect(speakerPhoto(undefined)).toBeUndefined();
   });
+  it('findet Speaker aus dem Sheet trotz Abweichungen', () => {
+    expect(speakerPhoto('Max Wollf')).toBe('/people/speaker/max-wolff.webp');
+    expect(speakerPhoto('Miguel Estefano')).toBe('/people/speaker/miguel-mora-vera.webp');
+    expect(speakerPhoto('Timo T. Schmidt')).toBe('/people/speaker/timo-schmidt.webp');
+    expect(speakerPhoto('Torsten Passie')).toBe('/people/speaker/torsten-passie.webp');
+    expect(speakerPhoto('Martha Nari Havenith')).toBeUndefined();
+    expect(speakerPhoto('Dario')).toBeUndefined();
+  });
 });

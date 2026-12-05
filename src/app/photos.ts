@@ -20,4 +20,5 @@ export const SPEAKER_PHOTOS: Record<string, string> = {
   'miguel mora vera': '/people/speaker/miguel-mora-vera.webp',
   'timo schmidt': '/people/speaker/timo-schmidt.webp',
   'tomislav majic': '/people/speaker/tomislav-majic.webp',
+  'torsten passie': '/people/speaker/torsten-passie.webp',
 };
