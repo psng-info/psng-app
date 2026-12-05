@@ -3,7 +3,9 @@ import type { ConflictInfo, Todo } from '@/domain/todos';
 import { cn } from '@/ui/lib/utils';
 import { Checkbox } from '@/ui/shadcn/checkbox';
 import type { Person } from '@/domain/people';
-import { dueShort, hasNoOwner, isClosedDone, ownerLabel, ownerTitle } from './format';
+import { Avatar } from '@/ui/blocks';
+import { teamPhoto } from '@/domain/photos';
+import { dueShort, hasNoOwner, isClosedDone, ownerLabel, ownerPeople, ownerTitle } from './format';
 
 /**
  * Eine Zeile der To-do-Liste: Checkbox zum Abhaken, ID, Titel mit einer Meta-Zeile, rechts die Fälligkeit.
@@ -129,6 +131,18 @@ export function TodoRow({
                 title={ownerTitle(t)}
                 className={cn(noOwner && !t.isDone && 'text-fg font-medium')}
               >
+                {ownerPeople(t, team)
+                  .slice(0, 2)
+                  .map((p) => (
+                    <Avatar
+                      key={p.kuerzel}
+                      name={p.name}
+                      member
+                      size={16}
+                      src={teamPhoto(p.name)}
+                      className="mr-1 align-[-3px]"
+                    />
+                  ))}
                 {ownerLabel(t, team)}
               </span>
               {meta.map((m) => ` · ${m}`).join('')}

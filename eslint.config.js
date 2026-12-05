@@ -8,7 +8,7 @@ import react from 'eslint-plugin-react';
 import prettier from 'eslint-config-prettier';
 
 export default tseslint.config(
-  { ignores: ['dist', 'dev-dist', 'playwright-report', 'test-results', 'docs'] },
+  { ignores: ['dist', 'dev-dist', 'playwright-report', 'test-results', 'docs', 'scripts'] },
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   {

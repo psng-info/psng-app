@@ -77,6 +77,11 @@ Drei Dinge gehören zusammen, am besten in dieser Reihenfolge:
 
 Stolpersteine: Die Adresse muss in allen drei Schritten genau dieselbe sein (Google-Konto, nicht die Arbeitsadresse). Fehlt Schritt 3, zeigt Google „Zugriff blockiert“, fehlt Schritt 1, die App „Kein Zugang“, fehlt Schritt 2, „Keine Berechtigung für dieses Sheet“.
 
+## Fotos aktualisieren
+
+Team- und Speaker-Fotos kommen aus dem Repo psng.info: `node scripts/sync-photos.mjs [Pfad zu psng.info]` kopiert sie nach `public/people/` und schreibt `src/app/photos.ts` neu.
+Danach Änderungen committen. Fehlt ein Foto, zeigt die App Initialen (Zuordnung über den Namen im Tab „Zugang“).
+
 ## Person verlässt das Team
 
 Alle drei Schritte rückgängig machen:
