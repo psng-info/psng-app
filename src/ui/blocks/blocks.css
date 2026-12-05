@@ -87,3 +87,67 @@ summary.no-marker::-webkit-details-marker {
     animation: psng-flash-still 600ms linear;
   }
 }
+
+/* Easter Egg: Logo 7× klicken. Das Logo dreht sich einmal, rosé Kreise blühen kurz um es herum. */
+@keyframes psng-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes psng-bloom {
+  0% {
+    opacity: 0;
+    transform: rotate(0deg) scale(0.3);
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(120deg) scale(1.6);
+  }
+}
+
+.logo-spin {
+  animation: psng-spin 1600ms ease-in-out;
+}
+
+.logo-bloom {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: psng-bloom 4s ease-out forwards;
+}
+
+.logo-bloom > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 55%;
+  height: 55%;
+  margin: -27.5% 0 0 -27.5%;
+  border-radius: 9999px;
+  background: var(--accent-brand);
+  opacity: 0.35;
+  transform: rotate(calc(var(--i) * 60deg)) translateY(-95%);
+}
+
+.logo-bloom > span:nth-child(3n + 2) {
+  background: var(--accent2);
+}
+
+.logo-bloom > span:nth-child(3n) {
+  background: var(--accent-soft);
+  opacity: 0.9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-spin,
+  .logo-bloom {
+    animation: none;
+  }
+  .logo-bloom {
+    display: none;
+  }
+}
