@@ -28,6 +28,14 @@ function firstNameOf(kuerzel: string, team: readonly Person[]): string {
   return p?.name.split(/\s+/)[0] || kuerzel;
 }
 
+/** Team-Personen hinter den Kürzeln im Feld Owner (für Avatare). Unbekannte Kürzel fehlen. */
+export function ownerPeople(t: Todo, team: readonly Person[]): Person[] {
+  return tokensOf(t.owner).flatMap((k) => {
+    const p = team.find((x) => x.kuerzel.toLowerCase() === k.toLowerCase());
+    return p ? [p] : [];
+  });
+}
+
 /** Kürzel für Maus und Screenreader, z. B. „Kürzel: AB“. Leer, wenn nichts im Feld Owner steht. */
 export function ownerTitle(t: Todo): string | undefined {
   const tokens = tokensOf(t.owner);

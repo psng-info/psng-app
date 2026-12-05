@@ -1,4 +1,6 @@
 import { LogOut } from 'lucide-react';
+import { teamPhoto } from '@/domain/photos';
+import { Avatar } from '@/ui/blocks';
 import { useAuth } from '@/auth/useAuth';
 import { useCurrentUser } from './CurrentUser';
 
@@ -8,6 +10,7 @@ export function UserMenu() {
   const { isDemo, signOut } = useAuth();
   return (
     <div className="flex items-center gap-1">
+      {!isDemo && name && <Avatar name={name} member size={28} src={teamPhoto(name)} />}
       <span className="text-muted hidden max-w-32 truncate text-sm sm:inline" title={name}>
         {isDemo ? 'Demo-Modus' : name}
       </span>
@@ -33,8 +36,9 @@ export function AccountRow() {
   const { isDemo, signOut } = useAuth();
   return (
     <div className="flex min-h-12 items-center justify-between gap-3 px-3">
-      <span className="text-muted min-w-0 truncate" title={name}>
-        {isDemo ? 'Demo-Modus' : name}
+      <span className="text-muted flex min-w-0 items-center gap-2" title={name}>
+        {!isDemo && name && <Avatar name={name} member size={28} src={teamPhoto(name)} />}
+        <span className="truncate">{isDemo ? 'Demo-Modus' : name}</span>
       </span>
       {!isDemo && (
         <button
