@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makePerson } from '@/domain/people';
-import { buildList, tileCounts, type ListInput } from './list';
+import { buildList, scopeCounts, tileCounts, type ListInput } from './list';
 import { parseTodos } from './parse';
 import { TODAY, TODO_HEADER } from './test-helpers';
 import { TILES } from './tiles';
@@ -81,9 +81,29 @@ describe('buildList: Alle', () => {
     expect(ids(r)).toEqual([
       ['Überfällig', [['T1']]],
       ['Diese Woche', [['T2']]],
-      ['Ohne Deadline', [['T3']]],
+      ['Ohne Deadline', [['T3', 'B1']]],
     ]);
-    expect(r.base).toHaveLength(3);
+    // 3 PSNG-Zeilen plus das verknüpfte BPSA-To-do als Kind.
+    expect(r.base).toHaveLength(4);
+    expect(r.shown).toBe(4);
+  });
+  it('Zahl am Umschalter = sichtbare Zeilen, auch mit unverknüpftem BPSA-To-do', () => {
+    const extra = make(
+      [{ ID: 'B2', Status: 'läuft', Owner: 'XY', Deadline: '27.11.2026' }],
+      'bpsa',
+    );
+    const withExtra = { psng, bpsa: [...bpsa, ...extra] };
+    const r = buildList(input({ scope: 'alle', ...withExtra }), TODAY);
+    const counts = scopeCounts({ ...withExtra, person: anna, koordinationHolders: [] }, TODAY);
+    expect(r.shown).toBe(counts.alle);
+    expect(r.shown).toBe(5);
+    const week = r.groups.find((g) => g.group === 'Diese Woche');
+    expect(week?.items.map((i) => i.todo.id).sort()).toEqual(['B2', 'T2']);
+    // Ohne Rolle bpsa (keine BPSA-Zeilen) zeigt und zählt Alle nur PSNG.
+    const none = buildList(input({ scope: 'alle', bpsa: [] }), TODAY);
+    expect(none.shown).toBe(
+      scopeCounts({ psng, bpsa: [], person: anna, koordinationHolders: [] }, TODAY).alle,
+    );
   });
   it('Erledigte zeigen', () => {
     const r = buildList(
@@ -104,5 +124,36 @@ describe('buildList: Alle', () => {
       TODAY,
     );
     expect(ids(r)).toEqual([['Diese Woche', [['T2']]]]);
+  });
+});
+
+describe('scopeCounts: Meine ist nie größer als Alle', () => {
+  const base = { psng, bpsa, person: anna, koordinationHolders: [] };
+
+  it('zählt in beiden dieselben Status, ohne geparkt und erledigt', () => {
+    const c = scopeCounts(base, TODAY);
+    // PSNG: T1, T2, T3 aktiv (T4 erledigt, T5 geparkt), dazu B1 (BPSA, Rolle bpsa).
+    expect(c.alle).toBe(4);
+    expect(c.meine).toBe(3);
+    expect(c.meine).toBeLessThanOrEqual(c.alle);
+  });
+
+  it('Status wartet zählt in beiden', () => {
+    const rows = make([
+      { ID: 'T1', Status: 'wartet', Owner: 'AB' },
+      { ID: 'T2', Status: 'wartet', Owner: 'BM' },
+    ]);
+    expect(scopeCounts({ ...base, psng: rows, bpsa: [] }, TODAY)).toEqual({ meine: 1, alle: 2 });
+  });
+
+  it('BPSA-Zeilen zählen in Alle mit, wenn Meine sie zählt (sonst wäre Meine größer)', () => {
+    const many = make(
+      Array.from({ length: 5 }, (_, i) => ({ ID: `B${i + 1}`, Status: 'offen', Owner: 'AB' })),
+      'bpsa',
+    );
+    const c = scopeCounts({ ...base, psng: [], bpsa: many }, TODAY);
+    expect(c).toEqual({ meine: 5, alle: 5 });
+    // Ohne BPSA-Zeilen (keine Rolle) zählt keine Seite sie.
+    expect(scopeCounts({ ...base, psng, bpsa: [] }, TODAY)).toEqual({ meine: 2, alle: 3 });
   });
 });

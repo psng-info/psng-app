@@ -84,7 +84,8 @@ describe('TodosView', () => {
       'page',
     );
     expect(within(nav).getByRole('link', { name: 'Meine 14' })).toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: 'Alle 24' })).toBeInTheDocument();
+    // Alle zählt dieselben Status und Zeilen wie Meine (inkl. 4 BPSA-Zeilen), Meine ist nie größer.
+    expect(within(nav).getByRole('link', { name: 'Alle 28' })).toBeInTheDocument();
     expect(rows()).toHaveLength(14);
     // Verknüpftes BPSA-To-do steht unter der PSNG-Zeile und nicht noch einmal separat.
     expect(document.querySelectorAll('[data-todo-id="B02"]')).toHaveLength(1);
@@ -93,27 +94,34 @@ describe('TodosView', () => {
   it('Alle: Zahlenzeile, Gruppen nach Fälligkeit; Schnellfilter schaltet um', async () => {
     setup({ scope: 'alle' });
     const late = within(await loaded()).getByRole('button', { name: /^\d+ überfällig$/ });
-    expect(late).toHaveTextContent('2');
-    expect(rows()).toHaveLength(24);
+    expect(late).toHaveTextContent('3');
+    expect(rows()).toHaveLength(28);
     expect(screen.getByRole('heading', { name: /Überfällig/, level: 2 })).toBeInTheDocument();
 
     fireEvent.click(late);
     expect(late).toHaveAttribute('aria-pressed', 'true');
-    expect(rows()).toHaveLength(2);
+    expect(rows()).toHaveLength(3);
     fireEvent.click(late);
     expect(late).toHaveAttribute('aria-pressed', 'false');
-    expect(rows()).toHaveLength(24);
+    expect(rows()).toHaveLength(28);
   });
 
-  it('Ziele sind einklappbar', async () => {
+  it('Schlüsselziele sind standardmäßig offen, einklappbar und klappen ihre To-dos auf', async () => {
     setup({ scope: 'alle' });
-    const toggle = await screen.findByRole('button', { name: /Ziele bis/ });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(toggle);
+    const toggle = await screen.findByRole('button', { name: /Schlüsselziele Q4/ });
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('img', { name: 'Onboarding: 5 von 12 erledigt' })).toBeInTheDocument();
+    // Zielzeile klappt die zugehörigen To-dos auf, Klick darauf öffnet das Detail.
+    const goal = screen.getByRole('button', { name: /Onboarding.*Beispiel-To-do T02/ });
+    expect(goal).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(goal);
+    expect(goal).toHaveAttribute('aria-expanded', 'true');
+    const children = screen.getByRole('list', { name: 'To-dos zu Onboarding' });
+    expect(within(children).getAllByRole('button').length).toBeGreaterThan(0);
+    fireEvent.click(within(children).getAllByRole('button')[0] as HTMLElement);
+    expect(window.location.hash).toMatch(/^#\/todos\/alle\/T\d+/);
     fireEvent.click(toggle);
-    expect(window.localStorage.getItem('psng-goals-open')).toBe('0');
+    expect(window.localStorage.getItem('psng-goals-open-v2')).toBe('0');
   });
 
   it('Klick auf eine Zeile öffnet das Detail über die URL', async () => {

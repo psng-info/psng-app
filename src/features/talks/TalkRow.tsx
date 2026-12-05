@@ -4,21 +4,10 @@ import { formatShort, relDays } from '@/domain/dates';
 import { nextOpenStep } from '@/domain/talks/next';
 import { cell, isOff } from '@/domain/talks/steps';
 import type { Talk } from '@/domain/talks/types';
+import { ProgressSegments } from '@/ui/blocks';
 import { cn } from '@/ui/lib/utils';
 import { dueText, progressOf, speakerLine } from './format';
 import { cardId } from './links';
-
-/** Fortschritt als schlanke Leiste, 56 px breit. Die Zahl daneben trägt die Bedeutung. */
-function MiniBar({ done, total }: { done: number; total: number }) {
-  return (
-    <span aria-hidden="true" className="bg-surface-2 block h-1.5 w-14 shrink-0 rounded-full">
-      <span
-        className="bg-accent block h-full rounded-full"
-        style={{ width: `${total ? (done / total) * 100 : 0}%` }}
-      />
-    </span>
-  );
-}
 
 /**
  * Eine Zeile der Talk-Liste: Datum (Mono) | Titel und Speaker | Fortschritt und nächster fälliger Schritt.
@@ -91,11 +80,17 @@ export const TalkRow = memo(function TalkRow({
           {p.total > 0 && !off && (
             <span
               className={cn(
-                'mt-0.5 flex items-center gap-1 text-[13px] leading-[18px] sm:hidden',
+                'mt-0.5 flex items-center gap-1 text-[13px] leading-[18px] xl:hidden',
                 late ? 'text-crit font-medium' : 'text-muted',
               )}
             >
-              <span className="font-mono">
+              <ProgressSegments
+                segments={p.segments}
+                label={p.label}
+                compact
+                className="w-16 shrink-0"
+              />
+              <span className="font-mono whitespace-nowrap tabular-nums">
                 {p.done}/{p.total}
               </span>
               {nextLine && (
@@ -108,10 +103,10 @@ export const TalkRow = memo(function TalkRow({
           )}
         </span>
         {p.total > 0 && !off && (
-          <span className="hidden w-44 shrink-0 flex-col gap-0.5 sm:flex">
+          <span className="hidden w-44 shrink-0 flex-col gap-0.5 xl:flex">
             <span className="flex items-center gap-2">
-              <MiniBar done={p.done} total={p.total} />
-              <span className="font-mono text-[13px] leading-[18px]">
+              <ProgressSegments segments={p.segments} label={p.label} compact />
+              <span className="font-mono text-[13px] leading-[18px] whitespace-nowrap tabular-nums">
                 {p.done}/{p.total}
                 <span className="sr-only"> Schritte erledigt</span>
               </span>

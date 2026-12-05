@@ -244,23 +244,6 @@ export function HrView() {
 
       {query.data && (
         <>
-          <Section title="Pipeline">
-            <div className="flex flex-col gap-1">
-              <StatFilters
-                label="Pipeline nach Status"
-                entries={[...openStages, ...extra].map(entry)}
-                active={stage}
-                onToggle={toggleStage}
-              />
-              <StatFilters
-                label="Ergebnisse nach Status"
-                entries={closedStages.map(entry)}
-                active={stage}
-                onToggle={toggleStage}
-              />
-            </div>
-          </Section>
-
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]">
             <div className="flex min-w-0 flex-col gap-6">
               <Section title="Handlungsbedarf" count={String(groups.length)}>
@@ -268,6 +251,22 @@ export function HrView() {
               </Section>
 
               <section aria-label="Personen" className="space-y-4">
+                <Section title="Pipeline">
+                  <div className="flex flex-col gap-1">
+                    <StatFilters
+                      label="Pipeline nach Status"
+                      entries={[...openStages, ...extra].map(entry)}
+                      active={stage}
+                      onToggle={toggleStage}
+                    />
+                    <StatFilters
+                      label="Ergebnisse nach Status"
+                      entries={closedStages.map(entry)}
+                      active={stage}
+                      onToggle={toggleStage}
+                    />
+                  </div>
+                </Section>
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="flex min-w-0 basis-full items-center gap-2 sm:max-w-xs sm:flex-1 sm:basis-auto">
                     <SearchBox

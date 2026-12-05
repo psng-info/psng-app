@@ -3,7 +3,14 @@ import { useMemo, useState } from 'react';
 import { norm } from '@/domain/text';
 import { cell } from '@/domain/talks/steps';
 import type { Talk } from '@/domain/talks/types';
-import { EmptyState, SearchBox, Section, ToolbarSelect } from '@/ui/blocks';
+import {
+  EmptyState,
+  SearchBox,
+  Section,
+  StatFilters,
+  ToolbarSelect,
+  type StatEntry,
+} from '@/ui/blocks';
 import { useIsDesktop } from '@/ui/lib/useMediaQuery';
 import { Button } from '@/ui/shadcn/button';
 import {
@@ -21,12 +28,14 @@ import { TalkRow } from './TalkRow';
 
 /**
  * Talks als Zeilenliste, gruppiert in Anstehend, Vergangen und Ohne Termin. Suche und Auswahlfelder
- * stehen in einer Zeile (unter 1024 px hinter „Filter“). Die Zahlenzeile darüber setzt `filters.tile`.
+ * stehen in einer Zeile (unter 1024 px hinter „Filter“). Die Zahlenzeile oben in diesem Block setzt `filters.tile`.
  */
 export function TalkList({
   talks,
   filters,
   onFilters,
+  stats,
+  onToggleTile,
   selectedKey,
   today,
   onOpen,
@@ -34,6 +43,9 @@ export function TalkList({
   talks: Talk[];
   filters: TalkFilters;
   onFilters: (f: TalkFilters) => void;
+  /** Zahlenzeile: jede Zahl filtert diese Liste. */
+  stats: readonly StatEntry[];
+  onToggleTile: (key: string) => void;
   selectedKey: string | undefined;
   today: Date;
   onOpen: (key: string) => void;
@@ -76,6 +88,12 @@ export function TalkList({
 
   return (
     <section id="talks-liste" aria-label="Talkliste" className="scroll-mt-20 space-y-4">
+      <StatFilters
+        entries={stats}
+        active={filters.tile}
+        onToggle={onToggleTile}
+        label="Talks filtern"
+      />
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex min-w-0 basis-full items-center gap-2 sm:max-w-xs sm:flex-1 sm:basis-auto">
           <SearchBox

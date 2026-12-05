@@ -42,7 +42,7 @@ export function ActionList({
               {g.flags.map((f) => (
                 <li
                   key={f.tag}
-                  className="flex flex-col gap-0.5 py-1 text-[15px] leading-5 sm:grid sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-x-3"
+                  className="flex flex-col gap-0.5 py-1 text-[15px] leading-5 sm:grid sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-x-3 lg:flex lg:flex-col xl:grid"
                 >
                   <FlagText flag={f} />
                   <span className="min-w-0 break-words">{f.why}</span>

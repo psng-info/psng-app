@@ -9,7 +9,14 @@ import { col, type Row } from '@/domain/rows';
 import { cell, coord, hasYT, isHeld, isOff, onsite, tnOf } from '@/domain/talks/steps';
 import { PHASES, type StepState, type Talk, type TalkSpeaker } from '@/domain/talks/types';
 import { parseTodos, relatedTodos } from '@/domain/todos';
-import { LevelPill, OwnerChip, Pill, SegmentLegend, SubHeading } from '@/ui/blocks';
+import {
+  LevelPill,
+  OwnerChip,
+  Pill,
+  ProgressSegments,
+  SegmentLegend,
+  SubHeading,
+} from '@/ui/blocks';
 import { Button } from '@/ui/shadcn/button';
 import { Checkbox } from '@/ui/shadcn/checkbox';
 import { cn } from '@/ui/lib/utils';
@@ -249,6 +256,7 @@ function Ablauf({ talk, ctx }: { talk: Talk; ctx: Ctx }) {
       <SubHeading className="mb-1">
         Ablauf · {p.done} von {p.total}
       </SubHeading>
+      <ProgressSegments segments={p.segments} label={p.label} className="mb-2" />
       <SegmentLegend />
       <div className="mt-3 flex flex-col gap-4">
         {PHASES.map((name, i) => {

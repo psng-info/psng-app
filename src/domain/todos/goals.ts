@@ -84,3 +84,11 @@ export function goalPeriod(todos: Todo[], today: Date): GoalPeriod {
   const start = starts.length ? new Date(Math.min(...starts.map((d) => d.getTime()))) : null;
   return { start, end, daysLeft: end ? daysFrom(end, today) : null };
 }
+
+/** Überschrift der Ziele aus dem Quartal des Zeitraum-Endes: „Schlüsselziele Q4“, in einem anderen Jahr „Q1 2027“. */
+export function goalsTitle(end: Date | null, today: Date): string {
+  if (!end) return 'Schlüsselziele';
+  const q = Math.floor(end.getMonth() / 3) + 1;
+  const year = end.getFullYear() === today.getFullYear() ? '' : ` ${end.getFullYear()}`;
+  return `Schlüsselziele Q${q}${year}`;
+}

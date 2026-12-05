@@ -34,7 +34,7 @@ export interface MineOptions {
 const key = (id: string): string => id.trim().toUpperCase();
 
 /** Standard: offen (auch leer), läuft und wartet (eigene To-dos, die auf andere warten, gehören zu mir). Mit `includeParked` zusätzlich geparkt. */
-function statusShown(todo: Todo, includeParked: boolean): boolean {
+export function statusShown(todo: Todo, includeParked: boolean): boolean {
   const s = todo.status.trim().toLowerCase();
   return (
     s === '' ||
