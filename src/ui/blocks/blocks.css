@@ -19,6 +19,42 @@ summary.no-marker {
   list-style: none;
 }
 
+/* Leere Liste gefeiert: kleine Punkte steigen auf, ca. 2,5 s. Bei reduzierter Bewegung gar nicht. */
+@keyframes psng-confetti {
+  from {
+    opacity: 0.9;
+    transform: translate(0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--drift, 0), -180px);
+  }
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 40;
+}
+
+.confetti-dot {
+  position: absolute;
+  bottom: 18%;
+  border-radius: 9999px;
+  opacity: 0;
+  animation-name: psng-confetti;
+  animation-timing-function: ease-out;
+  animation-fill-mode: forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+}
+
 summary.no-marker::-webkit-details-marker {
   display: none;
 }

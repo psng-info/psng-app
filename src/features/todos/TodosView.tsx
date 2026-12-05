@@ -21,7 +21,9 @@ import {
   goalsOf,
   linkTargets,
   personOptions,
+  pickCelebrationLine,
   scopeCounts,
+  shouldCelebrate,
   tileCounts,
   tilesFor,
   type ConflictFn,
@@ -46,6 +48,7 @@ import { useIsDesktop } from '@/ui/lib/useMediaQuery';
 import { Button } from '@/ui/shadcn/button';
 import { Sheet, SheetContent } from '@/ui/shadcn/sheet';
 import { isClosedDone, ownerOptions } from './format';
+import { Confetti } from './Confetti';
 import { GoalsSection } from './GoalsSection';
 import { NewTodoSheet } from './NewTodoSheet';
 import { ShortcutsSheet } from './ShortcutsSheet';
@@ -168,6 +171,22 @@ export function TodosView({
     [todos, bpsa.todos, user, holders, today],
   );
 
+  // Feier, wenn „Meine“ in dieser Sitzung durch Abhaken von mindestens 1 auf 0 fällt.
+  const [celebrated, setCelebration] = useState<string | null>(null);
+  const prevMine = useRef<number | null>(null);
+  const checkedOff = useRef(false);
+  const mineNow = psng.data ? scopeNumbers.meine : null;
+  // Die Zeile gilt nur, solange „Meine“ leer ist (Rückgängig oder neues To-do beendet die Feier).
+  const celebration = mineNow === 0 ? celebrated : null;
+  useEffect(() => {
+    if (mineNow === null) return;
+    if (shouldCelebrate(prevMine.current, mineNow, checkedOff.current)) {
+      setCelebration(pickCelebrationLine(Math.random()));
+    }
+    checkedOff.current = false;
+    prevMine.current = mineNow;
+  }, [mineNow]);
+
   const goals = useMemo(() => goalsOf(todos, today), [todos, today]);
   const period = useMemo(() => goalPeriod(todos, today), [todos, today]);
   const persons = useMemo(() => personOptions(todos, team, holders), [todos, team, holders]);
@@ -245,6 +264,7 @@ export function TodosView({
     }
     const prev: PreviousState = { status: t.status, doneOn: t.doneOn };
     setRecent((r) => new Map(r).set(t.id, prev));
+    checkedOff.current = true;
     complete.mutate({ id: t.id });
     say(`${t.id} erledigt`, { label: 'Rückgängig', run: () => undoComplete(t.id, prev) });
   };
@@ -363,13 +383,14 @@ export function TodosView({
     : dirty
       ? 'Keine Treffer für diesen Filter.'
       : scope === 'meine'
-        ? 'Für dich ist nichts offen.'
+        ? (celebration ?? 'Für dich ist nichts offen.')
         : todos.length
           ? 'Nichts offen.'
           : 'Im Sheet steht noch kein To-do.';
 
   return (
     <section aria-labelledby="todos-title" className="space-y-4">
+      {celebration && scope === 'meine' && <Confetti key={celebration} />}
       <PageHeader
         id="todos-title"
         title="To-dos"
@@ -539,20 +560,27 @@ export function TodosView({
                   {scope === 'meine' && !dirty && ' Mit „auch geparkt“ siehst du geparkte To-dos.'}
                 </EmptyState>
               ) : (
-                <TodoList
-                  groups={list.groups}
-                  today={today}
-                  selectedId={param}
-                  pending={pending}
-                  recent={new Set(recent.keys())}
-                  online={online}
-                  offlineHint={OFFLINE_HINT}
-                  links={linkIds}
-                  conflict={conflict}
-                  team={team}
-                  onOpen={open}
-                  onToggle={toggle}
-                />
+                <>
+                  {celebration && scope === 'meine' && !dirty && (
+                    <p role="status" className="text-muted mb-3 text-[15px]">
+                      {celebration}
+                    </p>
+                  )}
+                  <TodoList
+                    groups={list.groups}
+                    today={today}
+                    selectedId={param}
+                    pending={pending}
+                    recent={new Set(recent.keys())}
+                    online={online}
+                    offlineHint={OFFLINE_HINT}
+                    links={linkIds}
+                    conflict={conflict}
+                    team={team}
+                    onOpen={open}
+                    onToggle={toggle}
+                  />
+                </>
               )}
             </div>
 
