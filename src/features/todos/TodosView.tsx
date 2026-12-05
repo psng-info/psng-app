@@ -7,7 +7,8 @@ import {
   useUpdateTodoNote,
 } from '@/data/repos/todos';
 import { SheetsError } from '@/data/sheets/SheetsAdapter';
-import { useTeam } from '@/features/access/CurrentUser';
+import { koordinationHolders } from '@/domain/people';
+import { useCurrentUser, useTeam } from '@/features/access/CurrentUser';
 import { memberMatcher } from '@/features/access/team';
 import {
   EMPTY_FILTERS,
@@ -16,13 +17,11 @@ import {
   filterTodos,
   goalPeriod,
   goalsOf,
-  groupTodos,
-  GROUP_KEYS,
+  groupByDue,
   linkTargets,
   personOptions,
   tilesFor,
   type ConflictFn,
-  type GroupKey,
   type LinkTarget,
   type NewTodoFields,
   type Todo,
@@ -48,18 +47,6 @@ import { NoteSheet } from './NoteSheet';
 import { TodoCard } from './TodoCard';
 import { useTodos } from './useTodos';
 
-const GROUP_STORAGE = 'todo-group';
-const GROUPS: GroupKey[] = ['Modus', 'Ebene', 'Ziel', 'Person'];
-
-function readGroup(): GroupKey {
-  try {
-    const v = localStorage.getItem(GROUP_STORAGE);
-    return GROUPS.find((g) => g === v) ?? 'Modus';
-  } catch {
-    return 'Modus';
-  }
-}
-
 /** Fehlertext ohne Zellinhalte. SheetsError-Texte sind für Menschen gedacht. */
 function errorText(err: unknown): string {
   return err instanceof SheetsError
@@ -76,11 +63,11 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
   const bpsa = useBpsaTodos();
   const online = useOnline();
   const team = useTeam();
+  const user = useCurrentUser();
   const isMember = useMemo(() => memberMatcher(team), [team]);
   const tiles = useMemo(() => tilesFor(conflict), [conflict]);
 
   const [filters, setFilters] = useState<TodoFilters>(EMPTY_FILTERS);
-  const [group, setGroup] = useState<GroupKey>(readGroup);
   const [noteFor, setNoteFor] = useState<Todo | null>(null);
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState('');
@@ -105,19 +92,8 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
   const pending = usePendingTodoIds();
 
   const patch = (p: Partial<TodoFilters>): void => setFilters((f) => ({ ...f, ...p }));
-  const changeGroup = (g: GroupKey): void => {
-    setGroup(g);
-    try {
-      localStorage.setItem(GROUP_STORAGE, g);
-    } catch {
-      /* ohne Speicher bleibt die Ansicht nur für diese Sitzung */
-    }
-  };
   const toggleTile = (key: string): void =>
-    setFilters((f) => {
-      const on = f.tile === key;
-      return { ...f, tile: on ? null : key, showDone: key === 'done' && !on ? true : f.showDone };
-    });
+    setFilters((f) => ({ ...f, tile: f.tile === key ? null : key }));
 
   const counts = useMemo(
     () => Object.fromEntries(tiles.map((t) => [t.key, todos.filter(t.test).length])),
@@ -125,7 +101,8 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
   );
   const goals = useMemo(() => goalsOf(todos, today), [todos, today]);
   const period = useMemo(() => goalPeriod(todos, today), [todos, today]);
-  const persons = useMemo(() => personOptions(todos), [todos]);
+  const holders = useMemo(() => koordinationHolders(team), [team]);
+  const persons = useMemo(() => personOptions(todos, team, holders), [todos, team, holders]);
   const areas = useMemo(() => areaOptions(todos), [todos]);
   // Verknüpfungen nur, wenn BPSA-Daten geladen sind (also nur für die Rolle bpsa).
   const links = useMemo(
@@ -133,10 +110,16 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
     [bpsa.data, bpsa.todos, todos],
   );
   const shown = useMemo(
-    () => filterTodos(todos, filters, today, { tiles, keepIds: pending }),
-    [todos, filters, today, tiles, pending],
+    () =>
+      filterTodos(todos, filters, today, {
+        tiles,
+        keepIds: pending,
+        people: team,
+        koordinationHolders: holders,
+      }),
+    [todos, filters, today, tiles, pending, team, holders],
   );
-  const buckets = useMemo(() => groupTodos(shown, group), [shown, group]);
+  const buckets = useMemo(() => groupByDue(shown, today), [shown, today]);
 
   const chips: FilterChip[] = [];
   const addChip = (id: string, label: string, onClear: () => void): void => {
@@ -257,7 +240,7 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
           )}
           <GoalsSection goals={goals} period={period} today={today} />
           <Section title="Lage">
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-7">
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
               {tiles.map((t) => (
                 <Tile
                   key={t.key}
@@ -282,13 +265,6 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
                   onChange: (q) => patch({ q }),
                 }}
                 selects={[
-                  {
-                    id: 'group',
-                    label: 'Ansicht',
-                    value: group,
-                    onChange: (v) => changeGroup(v as GroupKey),
-                    options: GROUP_KEYS.map((g) => ({ value: g, label: `nach ${g}` })),
-                  },
                   {
                     id: 'person',
                     label: 'Person',
@@ -354,7 +330,6 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
                           {b.label}{' '}
                           <span className="text-muted font-mono text-sm">({b.todos.length})</span>
                         </h4>
-                        {b.hint && <p className="text-muted text-sm">{b.hint}</p>}
                       </div>
                       {b.todos.length === 0 ? (
                         <p className="text-muted text-sm">Nichts offen.</p>
@@ -365,7 +340,6 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
                               <TodoCard
                                 todo={t}
                                 today={today}
-                                group={group}
                                 pending={pending.has(t.id)}
                                 highlight={focusId === t.id}
                                 isMember={isMember}
@@ -405,7 +379,8 @@ export function TodosView({ conflict, param }: { conflict?: ConflictFn; param?: 
         people={team.map((m) => m.name)}
         onCreate={(fields: NewTodoFields) => {
           setProblem('');
-          create.mutate(fields);
+          // Owner = Kürzel der angemeldeten Person; ohne Spalte Owner im Sheet ignoriert das Schreiben es.
+          create.mutate({ ...fields, Owner: user.kuerzel });
           setCreating(false);
         }}
       />

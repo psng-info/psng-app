@@ -1,6 +1,6 @@
 import { Check, CircleAlert, ExternalLink, LoaderCircle, NotebookPen } from 'lucide-react';
 import { formatShort } from '@/domain/dates';
-import type { ConflictInfo, GroupKey, LinkTarget, Todo } from '@/domain/todos';
+import type { ConflictInfo, LinkTarget, Todo } from '@/domain/todos';
 import { OwnerChip, Pill, type Tone } from '@/ui/blocks';
 import { OFFLINE_HINT, useOnline } from '@/data/online';
 import { Button } from '@/ui/shadcn/button';
@@ -24,7 +24,6 @@ function Row({ term, children }: { term: string; children: React.ReactNode }) {
 export function TodoCard({
   todo: t,
   today,
-  group,
   pending,
   highlight = false,
   isMember,
@@ -37,7 +36,6 @@ export function TodoCard({
 }: {
   todo: Todo;
   today: Date;
-  group: GroupKey;
   pending: boolean;
   /** Von `#/todos/<id>` angesprungen. */
   highlight?: boolean;
@@ -116,8 +114,7 @@ export function TodoCard({
         >
           {t.status}
         </Pill>
-        {group !== 'Ebene' && t.level && <Pill>{t.level}</Pill>}
-        {group !== 'Modus' && t.mode && <Pill>{t.mode}</Pill>}
+        {t.level && <Pill>{t.level}</Pill>}
         {t.area && <Pill>{t.area}</Pill>}
         {showSource && (
           <Pill tone="accent">

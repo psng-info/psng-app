@@ -61,7 +61,6 @@ export function MeineView() {
     <TodoCard
       todo={t}
       today={psng.today}
-      group="Person"
       pending={false}
       isMember={isMember}
       readOnly

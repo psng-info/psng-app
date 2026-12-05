@@ -1,4 +1,5 @@
 import { daysFrom, parseDate } from '@/domain/dates';
+import type { Person } from '@/domain/people';
 import { rowsOf, type Values } from '@/domain/rows';
 import type { Todo, TodoSource } from './types';
 
@@ -11,21 +12,35 @@ export function splitPeople(cell: string | null | undefined): string[] {
     .filter(Boolean);
 }
 
+/** Modi, in denen ein PSNG-To-do ohne Owner und ohne Delegierte bei der Koordination liegt (Übergangsregel). */
+export const KOORDINATION_MODES: ReadonlySet<string> = new Set([
+  'selbst',
+  'koordinieren',
+  'entscheiden',
+]);
+
 /**
- * Owner: „Delegiert an“; nur wenn leer „Wartet auf“; sonst die Koordination.
- * `koordination` sind die Namen der Personen mit Rolle koordination. Hat niemand die Rolle,
- * bleibt „Koordination“ als Platzhalter.
+ * Anzeige der Verantwortlichen: Owner-Kürzel (mit `people` zu Namen aufgelöst, sonst das Kürzel),
+ * sonst „Delegiert an“, sonst (Übergangsregel, nur PSNG, Modus selbst, koordinieren oder entscheiden)
+ * die Koordination. Sonst leer = „Ohne Owner“. „Wartet auf“ zählt nicht.
  */
 export function ownersOf(
-  delegatedTo: string,
-  waitingFor: string,
+  fields: { owner: string; delegatedTo: string; mode: string; source: TodoSource },
   koordination: readonly string[] = [],
+  people: readonly Person[] = [],
 ): string[] {
-  const d = splitPeople(delegatedTo);
+  const tokens = tokensOf(fields.owner);
+  if (tokens.length) {
+    const nameOf = (t: string): string =>
+      people.find((p) => p.kuerzel.toLowerCase() === t.toLowerCase())?.name ?? t;
+    return [...new Set(tokens.map(nameOf))];
+  }
+  const d = splitPeople(fields.delegatedTo);
   if (d.length) return [...new Set(d)];
-  const w = splitPeople(waitingFor);
-  if (w.length) return [...new Set(w)];
-  return koordination.length ? [...new Set(koordination)] : ['Koordination'];
+  if (fields.source === 'psng' && KOORDINATION_MODES.has(fields.mode.trim().toLowerCase())) {
+    return [...new Set(koordination)];
+  }
+  return [];
 }
 
 /** Tokens einer Zelle, getrennt an Komma, Semikolon, Leerraum und Schrägstrich. */
@@ -39,8 +54,10 @@ export function tokensOf(cell: string | null | undefined): string[] {
 export interface ParseOptions {
   /** Aus welchem Sheet die Werte stammen. Standard: psng. */
   source?: TodoSource;
-  /** Namen der Personen mit Rolle koordination (Owner, wenn niemand eingetragen ist). */
+  /** Namen der Personen mit Rolle koordination (Anzeige, wenn weder Owner noch Delegierte eingetragen sind). */
   koordination?: readonly string[];
+  /** Team aus dem Tab Zugang: löst Owner-Kürzel zu Namen auf. Ohne Team bleibt das Kürzel. */
+  people?: readonly Person[];
 }
 
 const CLOSED = new Set(['erledigt', 'verworfen', 'geparkt']);
@@ -53,6 +70,7 @@ export function parseTodos(
 ): Todo[] {
   const source: TodoSource = opts.source ?? 'psng';
   const koordination = opts.koordination ?? [];
+  const people = opts.people ?? [];
   return rowsOf(values)
     .filter((r) => r['ID'] || r['To-do'])
     .map((r): Todo => {
@@ -65,9 +83,10 @@ export function parseTodos(
           .map((v) => parseDate(v))
           .filter((d): d is Date => d !== null)
           .sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
-      // Optionale Spalten (nur BPSA-Sheet): fehlen sie oder ist die Zeile gekürzt, sind sie leer.
+      // Optionale Spalten Owner, Kontext, Verknüpft: fehlen sie oder ist die Zeile gekürzt, sind sie leer.
       const owner = r['Owner'] ?? '';
-      const ownerTokens = source === 'bpsa' ? tokensOf(owner) : [];
+      const delegatedTo = r['Delegiert an'] ?? '';
+      const mode = r['Modus'] ?? '';
       return {
         id: r['ID'] ?? '',
         source,
@@ -77,14 +96,14 @@ export function parseTodos(
         title: r['To-do'] ?? '',
         status,
         level: r['Ebene'] ?? '',
-        mode: r['Modus'] ?? '',
+        mode,
         goal: r['Ziel'] ?? '',
         area: r['Bereich'] ?? '',
         prio: r['Prio'] ?? '',
         deadline,
         dd,
         waitingFor: r['Wartet auf'] ?? '',
-        delegatedTo: r['Delegiert an'] ?? '',
+        delegatedTo,
         nextStep: r['Nächster Schritt'] ?? '',
         quelle: r['Quelle'] ?? '',
         link: r['Link'] ?? '',
@@ -97,9 +116,7 @@ export function parseTodos(
         week: !isDone && dd !== null && dd >= 0 && dd <= 7,
         waiting: !isDone && (status === 'wartet' || !!r['Wartet auf']),
         touched,
-        owners: ownerTokens.length
-          ? [...new Set(ownerTokens)]
-          : ownersOf(r['Delegiert an'] ?? '', r['Wartet auf'] ?? '', koordination),
+        owners: ownersOf({ owner, delegatedTo, mode, source }, koordination, people),
         row: r._row,
         raw: r,
       };

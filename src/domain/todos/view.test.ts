@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { makePerson } from '@/domain/people';
 import { tilesFor, TILES } from './tiles';
 import { TODAY, todos } from './test-helpers';
 import {
   EMPTY_FILTERS,
   filterTodos,
-  groupTodos,
+  groupByDue,
   personOptions,
   sinceOk,
   sortTodos,
@@ -36,27 +37,36 @@ describe('sortTodos', () => {
 
 describe('Kacheln', () => {
   const t = todos([
-    { Deadline: '20.11.2026', Prio: 'A' }, // überfällig, A
-    { Deadline: '30.11.2026', Modus: 'selbst' }, // Woche, selbst
-    { Status: 'wartet' },
-    { 'Wartet auf': 'Eric', Status: 'erledigt' },
-    { Status: 'geparkt', Prio: 'A', Modus: 'selbst' },
+    { Deadline: '20.11.2026', Prio: 'A', 'Delegiert an': 'Meta' }, // T01 überfällig, A
+    { Deadline: '30.11.2026', Modus: 'selbst', 'Delegiert an': 'Meta' }, // T02 Woche
+    { Status: 'wartet', 'Delegiert an': 'Meta' }, // T03 wartet
+    { 'Wartet auf': 'Eric', Status: 'erledigt' }, // T04 erledigt, ohne Owner
+    { Status: 'geparkt', Prio: 'A', Modus: 'selbst' }, // T05 geparkt zählt nicht
+    { Modus: 'delegieren' }, // T06 ohne Owner
+    { Modus: 'delegieren', 'Wartet auf': 'Eric' }, // T07 wartet, ohne Owner
   ]);
-  const count = (key: string) => t.filter((x) => TILES.find((k) => k.key === key)?.test(x)).length;
+  const ids = (key: string) =>
+    t.filter((x) => TILES.find((k) => k.key === key)?.test(x)).map((x) => x.id);
 
-  it('zählen offene bzw. abgeschlossene', () => {
-    expect(TILES.map((x) => x.key)).toEqual(['late', 'week', 'a', 'self', 'wait', 'done']);
-    expect(count('late')).toBe(1);
-    expect(count('week')).toBe(1);
-    expect(count('a')).toBe(1);
-    expect(count('self')).toBe(1);
-    expect(count('wait')).toBe(1);
-    expect(count('done')).toBe(2);
+  it('Reihenfolge und Zählung (nur offene, Erledigte haben keine Kachel)', () => {
+    expect(TILES.map((x) => x.key)).toEqual(['late', 'week', 'wait', 'noowner', 'a']);
+    expect(TILES.map((x) => x.label)).toEqual([
+      'Überfällig',
+      'Diese Woche',
+      'Wartet',
+      'Ohne Owner',
+      'Prio A',
+    ]);
+    expect(ids('late')).toEqual(['T01']);
+    expect(ids('week')).toEqual(['T02']);
+    expect(ids('wait')).toEqual(['T03', 'T07']);
+    expect(ids('noowner')).toEqual(['T06', 'T07']);
+    expect(ids('a')).toEqual(['T01']);
   });
 
-  it('Hook: mit conflict kommt „Widerspruch HR“ vor „Abgeschlossen“', () => {
+  it('Hook: mit conflict kommt „Widerspruch HR“ am Ende dazu', () => {
     const tiles = tilesFor((x) => (x.id === 'T01' ? { label: 'HR: Anna abgesagt' } : null));
-    expect(tiles.map((x) => x.key)).toEqual(['late', 'week', 'a', 'self', 'wait', 'hr', 'done']);
+    expect(tiles.map((x) => x.key)).toEqual(['late', 'week', 'wait', 'noowner', 'a', 'hr']);
     expect(t.filter(tiles[5]!.test).map((x) => x.id)).toEqual(['T01']);
   });
 });
@@ -83,9 +93,16 @@ describe('filterTodos', () => {
     expect(ids(filterTodos(t, f({ q: 'uben', showDone: true }), TODAY))).toEqual(['T02']);
     expect(ids(filterTodos(t, f({ q: 'polina' }), TODAY))).toEqual(['T01']);
   });
-  it('Person und Bereich', () => {
-    expect(ids(filterTodos(t, f({ person: 'Polina' }), TODAY))).toEqual(['T01']);
-    expect(ids(filterTodos(t, f({ person: 'Koordination' }), TODAY))).toEqual(['T03', 'T04']);
+  it('Person (über belongsTo) und Bereich', () => {
+    const polina = makePerson({ name: 'Polina Test', kuerzel: 'PT' });
+    const ben = makePerson({ name: 'Ben Muster', kuerzel: 'BM', roles: ['koordination'] });
+    const people = [polina, ben];
+    const o = { people, koordinationHolders: ['Ben'] };
+    expect(ids(filterTodos(t, f({ person: 'Polina Test' }), TODAY, o))).toEqual(['T01']);
+    // Ben ist Koordination, aber in den Beispielzeilen ist kein Modus gesetzt
+    expect(ids(filterTodos(t, f({ person: 'Ben Muster' }), TODAY, o))).toEqual([]);
+    // unbekannte Person: nichts
+    expect(ids(filterTodos(t, f({ person: 'Nobody' }), TODAY, o))).toEqual([]);
     expect(ids(filterTodos(t, f({ area: 'Lectures' }), TODAY))).toEqual(['T01']);
   });
   it('Bearbeitet: heute, 7 Tage, alt; zeigt auch Erledigte', () => {
@@ -93,8 +110,12 @@ describe('filterTodos', () => {
     expect(ids(filterTodos(t, f({ since: '7' }), TODAY))).toEqual(['T02', 'T04']);
     expect(ids(filterTodos(t, f({ since: 'old' }), TODAY))).toEqual(['T01', 'T03']);
   });
-  it('Kachel Abgeschlossen zeigt Erledigte ohne Schalter', () => {
-    expect(ids(filterTodos(t, f({ tile: 'done' }), TODAY))).toEqual(['T02']);
+  it('Kachel zeigt nur offene, auch mit „Erledigte anzeigen“', () => {
+    expect(ids(filterTodos(t, f({ tile: 'noowner' }), TODAY))).toEqual(['T03', 'T04']);
+    expect(ids(filterTodos(t, f({ tile: 'noowner', showDone: true }), TODAY))).toEqual([
+      'T03',
+      'T04',
+    ]);
   });
   it('keepIds bleiben trotz Erledigt-Filter und Kachel sichtbar', () => {
     const kept = filterTodos(t, f({ tile: 'late' }), TODAY, { keepIds: new Set(['T02']) });
@@ -109,52 +130,45 @@ describe('filterTodos', () => {
 });
 
 describe('Optionen und Gruppen', () => {
+  const polina = makePerson({ name: 'Polina Test', kuerzel: 'PT' });
+  const meta = makePerson({ name: 'Meta Test', kuerzel: 'MT' });
+  const ben = makePerson({ name: 'Ben Muster', kuerzel: 'BM', roles: ['koordination'] });
   const t = todos([
-    { Modus: 'selbst', Ebene: 'Schritt', Ziel: 'Onboarding', 'Delegiert an': 'Polina, Meta' },
-    { Modus: 'selbst', Ebene: 'Projekt', Ziel: 'Neu', Prio: 'A' },
-    { Modus: 'koordinieren', Ebene: 'Ziel', Ziel: 'Onboarding', 'Delegiert an': 'Meta' },
-    { Modus: '', Status: 'erledigt' },
+    { 'Delegiert an': 'Polina, Meta' },
+    { Modus: 'selbst', Prio: 'A' }, // Koordination (Übergangsregel)
+    { Owner: 'MT' },
+    { Owner: 'MT, PT', Status: 'erledigt' },
   ]);
 
-  it('personOptions: nur offene, meiste zuerst', () => {
-    expect(personOptions(t).map((o) => [o.value, o.count])).toEqual([
-      ['Meta', 2],
-      ['Koordination', 1],
-      ['Polina', 1],
+  it('personOptions: Team-Mitglieder mit Zahl offener To-dos über belongsTo, meiste zuerst, ohne Nullen', () => {
+    const rows = [{ ...t[0]!, owner: '' }, t[1]!, { ...t[2]!, owner: 'MT' }, t[3]!];
+    expect(
+      personOptions(rows, [polina, meta, ben], ['Ben']).map((o) => [o.value, o.count]),
+    ).toEqual([
+      ['Meta Test', 2],
+      ['Ben Muster', 1],
+      ['Polina Test', 1],
     ]);
+    expect(personOptions([], [polina])).toEqual([]);
   });
 
-  it('Modus zeigt immer vier Spalten, Reste unter „Ohne Angabe“', () => {
-    const b = groupTodos(t, 'Modus');
-    expect(b.map((x) => x.key)).toEqual([
-      'selbst',
-      'koordinieren',
-      'entscheiden',
-      'delegieren',
-      'Ohne Angabe',
+  it('groupByDue: Überfällig, Diese Woche, Später, Ohne Deadline; leere fehlen; Sortierung sortTodos', () => {
+    const d = todos([
+      { Deadline: '01.12.2026', Prio: 'B' }, // T01 später
+      { Deadline: '29.11.2026' }, // T02 Sonntag: diese Woche
+      { Deadline: '25.11.2026' }, // T03 überfällig
+      { Deadline: '26.11.2026', Prio: 'A' }, // T04 heute: diese Woche
+      { Prio: 'C' }, // T05 ohne Deadline
+      { Deadline: '30.11.2026', Prio: 'A' }, // T06 später (Montag)
     ]);
-    expect(b[0]?.label).toBe('Selbst tun');
-    expect(b[0]?.todos.map((x) => x.id)).toEqual(['T02', 'T01']); // Prio A zuerst
-    expect(b[3]?.todos).toEqual([]);
-  });
-  it('Ebene und Ziel zeigen nur gefüllte Spalten, bekannte zuerst', () => {
-    expect(groupTodos(t, 'Ebene').map((x) => x.key)).toEqual([
-      'Schritt',
-      'Projekt',
-      'Ziel',
-      'Ohne Angabe',
+    const b = groupByDue(d, TODAY);
+    expect(b.map((x) => [x.label, x.todos.map((y) => y.id)])).toEqual([
+      ['Überfällig', ['T03']],
+      ['Diese Woche', ['T04', 'T02']],
+      ['Später', ['T06', 'T01']],
+      ['Ohne Deadline', ['T05']],
     ]);
-    expect(groupTodos(t, 'Ziel').map((x) => x.key)).toEqual(['Onboarding', 'Neu', 'Ohne Angabe']);
-  });
-  it('Person: ein To-do erscheint bei jedem Owner, größte Gruppe zuerst', () => {
-    const b = groupTodos(
-      t.filter((x) => !x.isDone),
-      'Person',
-    );
-    expect(b.map((x) => [x.key, x.todos.length])).toEqual([
-      ['Meta', 2],
-      ['Koordination', 1],
-      ['Polina', 1],
-    ]);
+    expect(groupByDue([d[2]!], TODAY).map((x) => x.key)).toEqual(['Überfällig']);
+    expect(groupByDue([], TODAY)).toEqual([]);
   });
 });

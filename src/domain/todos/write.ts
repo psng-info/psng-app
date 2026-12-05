@@ -15,6 +15,9 @@ export interface NewTodoFields {
   'Delegiert an': string;
 }
 
+/** Eingabe für ein neues To-do: die Formularfelder plus das Kürzel der angemeldeten Person als Owner. */
+export type NewTodoInput = Partial<NewTodoFields> & { Owner?: string };
+
 export type TodoErrors = Partial<Record<keyof NewTodoFields, string>>;
 
 /** Prüft ein neues To-do. Leeres Ergebnis = gültig. */
@@ -44,14 +47,20 @@ export function nextTodoId(values: Values): string {
   return `T${String(max + 1).padStart(2, '0')}`;
 }
 
+/** Gibt es im Sheet die Spalte `Owner`? Nur dann zeigt die UI das Feld und schreibt der Code den Owner. */
+export function hasOwnerColumn(values: Values | null | undefined): boolean {
+  return headerOf(values ?? []).includes('Owner');
+}
+
 /**
- * Neue Zeile in der Reihenfolge der Kopfzeile. ID kommt aus `fields.ID`.
+ * Neue Zeile in der Reihenfolge der Kopfzeile. ID kommt aus `fields.ID`, `fields.Owner` (Kürzel) landet in der
+ * Spalte Owner, wenn es sie gibt.
  * Erfasst und Geändert = heute, Quelle = „App TT.MM.JJJJ“, Deadline wird als TT.MM.JJJJ geschrieben,
  * unbekannte Spalten bleiben leer.
  */
 export function newTodoRow(
   header: string[],
-  fields: Partial<NewTodoFields> & { ID: string },
+  fields: NewTodoInput & { ID: string },
   today: Date,
 ): string[] {
   const stamp = formatDate(today);

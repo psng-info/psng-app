@@ -16,8 +16,8 @@ export function useBpsaTodos() {
   const team = useTeam();
   const koordination = useMemo(() => koordinationHolders(team), [team]);
   const todos = useMemo(
-    () => parseTodos(query.data, today, { source: 'bpsa', koordination }),
-    [query.data, today, koordination],
+    () => parseTodos(query.data, today, { source: 'bpsa', koordination, people: team }),
+    [query.data, today, koordination, team],
   );
   return { ...query, todos, enabled };
 }

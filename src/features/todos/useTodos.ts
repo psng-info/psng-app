@@ -19,8 +19,8 @@ export function useTodos() {
   const team = useTeam();
   const koordination = useMemo(() => koordinationHolders(team), [team]);
   const todos = useMemo(
-    () => parseTodos(query.data, today, { koordination }),
-    [query.data, today, koordination],
+    () => parseTodos(query.data, today, { koordination, people: team }),
+    [query.data, today, koordination, team],
   );
   return { ...query, todos, today };
 }

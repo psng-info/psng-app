@@ -5,6 +5,7 @@ import {
   appendNote,
   completePatch,
   findTodoRow,
+  hasOwnerColumn,
   newTodoRow,
   nextTodoId,
   validateNewTodo,
@@ -119,5 +120,33 @@ describe('Schreib-Helfer', () => {
     expect(findTodoRow(v, 'T03')).toBe(-1);
     expect(withAppendedRow(v, ['T03'])).toHaveLength(4);
     expect(v).toHaveLength(3);
+  });
+});
+
+describe('Spalte Owner', () => {
+  it('hasOwnerColumn erkennt die Spalte über die Kopfzeile', () => {
+    expect(hasOwnerColumn(todoValues([]))).toBe(false);
+    expect(hasOwnerColumn([[...TODO_HEADER, 'Owner']])).toBe(true);
+    expect(hasOwnerColumn([['Owner', 'ID']])).toBe(true);
+    expect(hasOwnerColumn(undefined)).toBe(false);
+    expect(hasOwnerColumn([])).toBe(false);
+  });
+
+  it('newTodoRow schreibt Owner nur, wenn es die Spalte gibt', () => {
+    const fields = { ID: 'T118', 'To-do': 'Foto', Owner: 'DM' };
+    const without = newTodoRow(TODO_HEADER, fields, TODAY);
+    expect(without).toHaveLength(TODO_HEADER.length);
+    expect(without).not.toContain('DM');
+    const header = [...TODO_HEADER, 'Owner', 'Kontext', 'Verknüpft'];
+    const row = newTodoRow(header, fields, TODAY);
+    expect(row.slice(-3)).toEqual(['DM', '', '']);
+    expect(newTodoRow(header, { ID: 'T119' }, TODAY).slice(-3)).toEqual(['', '', '']);
+  });
+
+  it('withCells setzt Owner, ohne Spalte bleibt alles gleich', () => {
+    const plain = todoValues([{ ID: 'T01' }]);
+    expect(withCells(plain, 'T01', { Owner: 'DM' })).toEqual(plain);
+    const withCol: string[][] = [[...TODO_HEADER, 'Owner'], ['T01']];
+    expect(withCells(withCol, 'T01', { Owner: 'DM' })[1]?.[TODO_HEADER.length]).toBe('DM');
   });
 });
