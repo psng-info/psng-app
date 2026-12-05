@@ -80,7 +80,7 @@ export const TalkRow = memo(function TalkRow({
           {p.total > 0 && !off && (
             <span
               className={cn(
-                'mt-0.5 flex items-center gap-1 text-[13px] leading-[18px] sm:hidden',
+                'mt-0.5 flex items-center gap-1 text-[13px] leading-[18px] xl:hidden',
                 late ? 'text-crit font-medium' : 'text-muted',
               )}
             >
@@ -103,7 +103,7 @@ export const TalkRow = memo(function TalkRow({
           )}
         </span>
         {p.total > 0 && !off && (
-          <span className="hidden w-44 shrink-0 flex-col gap-0.5 sm:flex">
+          <span className="hidden w-44 shrink-0 flex-col gap-0.5 xl:flex">
             <span className="flex items-center gap-2">
               <ProgressSegments segments={p.segments} label={p.label} compact />
               <span className="font-mono text-[13px] leading-[18px] whitespace-nowrap tabular-nums">

@@ -94,16 +94,16 @@ describe('TodosView', () => {
   it('Alle: Zahlenzeile, Gruppen nach Fälligkeit; Schnellfilter schaltet um', async () => {
     setup({ scope: 'alle' });
     const late = within(await loaded()).getByRole('button', { name: /^\d+ überfällig$/ });
-    expect(late).toHaveTextContent('2');
-    expect(rows()).toHaveLength(24);
+    expect(late).toHaveTextContent('3');
+    expect(rows()).toHaveLength(28);
     expect(screen.getByRole('heading', { name: /Überfällig/, level: 2 })).toBeInTheDocument();
 
     fireEvent.click(late);
     expect(late).toHaveAttribute('aria-pressed', 'true');
-    expect(rows()).toHaveLength(2);
+    expect(rows()).toHaveLength(3);
     fireEvent.click(late);
     expect(late).toHaveAttribute('aria-pressed', 'false');
-    expect(rows()).toHaveLength(24);
+    expect(rows()).toHaveLength(28);
   });
 
   it('Schlüsselziele sind standardmäßig offen, einklappbar und klappen ihre To-dos auf', async () => {

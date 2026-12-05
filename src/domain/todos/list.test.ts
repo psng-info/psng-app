@@ -81,9 +81,29 @@ describe('buildList: Alle', () => {
     expect(ids(r)).toEqual([
       ['Überfällig', [['T1']]],
       ['Diese Woche', [['T2']]],
-      ['Ohne Deadline', [['T3']]],
+      ['Ohne Deadline', [['T3', 'B1']]],
     ]);
-    expect(r.base).toHaveLength(3);
+    // 3 PSNG-Zeilen plus das verknüpfte BPSA-To-do als Kind.
+    expect(r.base).toHaveLength(4);
+    expect(r.shown).toBe(4);
+  });
+  it('Zahl am Umschalter = sichtbare Zeilen, auch mit unverknüpftem BPSA-To-do', () => {
+    const extra = make(
+      [{ ID: 'B2', Status: 'läuft', Owner: 'XY', Deadline: '27.11.2026' }],
+      'bpsa',
+    );
+    const withExtra = { psng, bpsa: [...bpsa, ...extra] };
+    const r = buildList(input({ scope: 'alle', ...withExtra }), TODAY);
+    const counts = scopeCounts({ ...withExtra, person: anna, koordinationHolders: [] }, TODAY);
+    expect(r.shown).toBe(counts.alle);
+    expect(r.shown).toBe(5);
+    const week = r.groups.find((g) => g.group === 'Diese Woche');
+    expect(week?.items.map((i) => i.todo.id).sort()).toEqual(['B2', 'T2']);
+    // Ohne Rolle bpsa (keine BPSA-Zeilen) zeigt und zählt Alle nur PSNG.
+    const none = buildList(input({ scope: 'alle', bpsa: [] }), TODAY);
+    expect(none.shown).toBe(
+      scopeCounts({ psng, bpsa: [], person: anna, koordinationHolders: [] }, TODAY).alle,
+    );
   });
   it('Erledigte zeigen', () => {
     const r = buildList(

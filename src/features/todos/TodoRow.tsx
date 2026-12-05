@@ -91,7 +91,7 @@ export function TodoRow({
           'flex min-w-0 flex-1 items-center gap-3 py-[9px] pr-3 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2',
         )}
       >
-        <span className="text-muted hidden w-12 shrink-0 font-mono text-[13px] sm:block">
+        <span className="text-muted hidden w-12 shrink-0 font-mono text-[13px] sm:block lg:max-xl:hidden">
           {t.id}
         </span>
         <span className="block min-w-0 flex-1">
@@ -104,9 +104,9 @@ export function TodoRow({
             {t.title}
           </span>
           <span className="text-muted mt-0.5 flex min-w-0 items-center gap-x-2 text-[13px] leading-[18px]">
-            <span className="min-w-0 sm:truncate">
+            <span className="min-w-0 sm:truncate lg:max-xl:whitespace-normal">
               {/* Unter 640 px fehlen die Spalten rechts: ID, Fälligkeit und Prio stehen vorn in der Meta-Zeile. */}
-              <span className="sm:hidden">
+              <span className="sm:hidden lg:max-xl:inline">
                 <span className="font-mono">{t.id}</span>
                 {due.text && (
                   <span className={cn('font-mono', due.late && 'text-crit font-medium')}>
@@ -152,7 +152,7 @@ export function TodoRow({
           )}
         </span>
         {/* Feste Spalte, damit die Kennzeichen untereinander stehen. */}
-        <span className="hidden size-5 shrink-0 sm:block">
+        <span className="hidden size-5 shrink-0 sm:block lg:max-xl:hidden">
           {prioA && (
             <span
               title="Prio A"
@@ -166,7 +166,7 @@ export function TodoRow({
         <span
           title={t.deadline ? `Deadline ${t.deadline.toLocaleDateString('de-DE')}` : undefined}
           className={cn(
-            'hidden w-28 shrink-0 items-center justify-end gap-1 text-right font-mono text-[13px] sm:flex',
+            'hidden w-28 shrink-0 items-center justify-end gap-1 text-right font-mono text-[13px] sm:flex lg:max-xl:hidden',
             due.late ? 'text-crit font-medium' : 'text-muted',
           )}
         >

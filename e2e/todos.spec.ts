@@ -24,7 +24,7 @@ test('Klickpfad: Meine, Alle, Schnellfilter, Detail, Abhaken mit Rückgängig, O
   await switcher.getByRole('link', { name: /^Alle/ }).click();
   await expect(page).toHaveURL(/#\/todos\/alle$/);
   await expect(page.locator('[data-todo-id="T104"]')).toBeVisible();
-  await expect(page.locator('[data-todo-id]')).toHaveCount(24);
+  await expect(page.locator('[data-todo-id]')).toHaveCount(28);
 
   // Schnellfilter „überfällig“.
   const late = page.getByRole('group', { name: 'Schnellfilter' }).getByRole('button', {
@@ -32,9 +32,9 @@ test('Klickpfad: Meine, Alle, Schnellfilter, Detail, Abhaken mit Rückgängig, O
   });
   await late.click();
   await expect(late).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[data-todo-id]')).toHaveCount(2);
+  await expect(page.locator('[data-todo-id]')).toHaveCount(3);
   await late.click();
-  await expect(page.locator('[data-todo-id]')).toHaveCount(24);
+  await expect(page.locator('[data-todo-id]')).toHaveCount(28);
 
   // Zeile öffnen zeigt das Detail rechts.
   await page.locator('[data-todo-id="T116"] [data-todo-open]').click();

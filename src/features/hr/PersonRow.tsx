@@ -47,7 +47,7 @@ export const PersonRow = memo(function PersonRow({
             {top && <FlagPill flag={top} />}
           </span>
         </span>
-        <span className="hidden w-44 shrink-0 flex-col items-start gap-0.5 sm:flex">
+        <span className="hidden w-44 shrink-0 flex-col items-start gap-0.5 sm:flex lg:max-xl:w-36">
           <StageBadge stage={p.stage} />
           {top ? (
             <FlagPill flag={top} />
@@ -60,8 +60,11 @@ export const PersonRow = memo(function PersonRow({
           )}
         </span>
         {p.editable && (
-          <span className="hidden w-20 shrink-0 items-center gap-2 sm:flex">
-            <span aria-hidden="true" className="bg-surface-2 block h-1.5 w-10 rounded-full">
+          <span className="hidden w-20 shrink-0 items-center gap-2 sm:flex lg:max-xl:hidden">
+            <span
+              aria-hidden="true"
+              className="bg-surface-2 block h-1.5 w-10 rounded-full lg:max-xl:hidden"
+            >
               <span
                 className="bg-accent block h-full rounded-full"
                 style={{ width: `${(done / STEPS.length) * 100}%` }}

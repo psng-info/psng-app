@@ -1,6 +1,7 @@
 import type { Person } from '@/domain/people';
-import { mineCount, mineTodos, statusShown, type MineGroupResult } from './mine';
-import { groupByDue, filterTodos, type TodoFilters } from './view';
+import { mineCount, mineTodos, type MineGroupResult } from './mine';
+import { linkMap } from './links';
+import { groupByDue, filterTodos, sortTodos, type TodoFilters } from './view';
 import type { Tile } from './tiles';
 import type { Todo } from './types';
 
@@ -11,7 +12,7 @@ export interface ListInput {
   scope: ListScope;
   /** To-dos aus dem PSNG-Sheet. */
   psng: readonly Todo[];
-  /** To-dos aus dem BPSA-Sheet. Leer ohne Rolle bpsa. Nur „Meine“ zeigt sie. */
+  /** To-dos aus dem BPSA-Sheet. Leer ohne Rolle bpsa. Nur „Meine“ und „Alle“ zeigen sie. */
   bpsa: readonly Todo[];
   /** Angemeldete Person (für „Meine“). */
   person: Person;
@@ -46,20 +47,39 @@ const flatten = (groups: MineGroupResult[]): Todo[] =>
 export function buildList(input: ListInput, today: Date): ListResult {
   const { filters: f, keepIds } = input;
   if (input.scope === 'alle') {
-    const shown = filterTodos([...input.psng], f, today, {
+    // Wie in „Meine“: BPSA-Zeilen nur mit Rolle bpsa (dann ist `input.bpsa` gefüllt), nur lesen.
+    const pool = [...input.psng, ...input.bpsa];
+    const shown = filterTodos(pool, f, today, {
       tiles: input.tiles,
       people: input.people,
       koordinationHolders: input.koordinationHolders,
       keepIds,
     });
-    const groups = groupByDue(shown, today).map((b) => ({
+    const links = linkMap(pool);
+    const parents = shown.filter((t) => t.source === 'psng');
+    const childrenOf = new Map<Todo, Todo[]>();
+    const nested = new Set<Todo>();
+    for (const t of shown) {
+      if (t.source !== 'bpsa') continue;
+      const linked = links.get(t.id.trim().toUpperCase()) ?? [];
+      const parent = [...parents]
+        .sort(sortTodos)
+        .find((p) => linked.includes(p.id.trim().toUpperCase()));
+      if (!parent) continue;
+      nested.add(t);
+      childrenOf.set(parent, [...(childrenOf.get(parent) ?? []), t]);
+    }
+    const groups = groupByDue(
+      shown.filter((t) => !nested.has(t)),
+      today,
+    ).map((b) => ({
       group: b.key as MineGroupResult['group'],
-      items: b.todos.map((todo) => ({ todo, children: [] })),
+      items: b.todos.map((todo) => ({ todo, children: childrenOf.get(todo) ?? [] })),
     }));
     return {
       groups,
       shown: shown.length,
-      base: input.psng.filter((t) => !t.isDone),
+      base: pool.filter((t) => !t.isDone),
     };
   }
 
@@ -109,8 +129,9 @@ export function scopeCounts(
       includeBpsa,
     }),
   ).length;
-  const alle = all.filter(
-    (t) => (t.source === 'psng' || includeBpsa) && statusShown(t, false),
-  ).length;
+  // Wie die Alle-Liste ohne Filter: alles, was nicht erledigt, verworfen oder geparkt ist.
+  const alle = all
+    .filter((t) => t.source === 'psng' || includeBpsa)
+    .filter((t) => !t.isDone).length;
   return { meine, alle };
 }

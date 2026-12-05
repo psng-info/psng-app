@@ -31,7 +31,7 @@ export function StatFilters({
 }) {
   return (
     <div role="group" aria-label={label} className="flex flex-wrap items-center gap-y-1">
-      {entries.map((e, i) => {
+      {entries.map((e) => {
         const pressed = active === e.key;
         const marked = !!e.level && e.count > 0;
         const Icon = e.level === 'warn' ? TriangleAlert : CircleAlert;
@@ -54,11 +54,6 @@ export function StatFilters({
           'inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-[15px] transition-colors md:min-h-9';
         return (
           <Fragment key={e.key}>
-            {i > 0 && (
-              <span aria-hidden="true" className="text-line-strong hidden px-0.5 sm:inline">
-                ·
-              </span>
-            )}
             {onToggle ? (
               <button
                 type="button"

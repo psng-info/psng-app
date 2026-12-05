@@ -174,7 +174,7 @@ export function TodosView({
   const goals = useMemo(() => goalsOf(todos, today), [todos, today]);
   const period = useMemo(() => goalPeriod(todos, today), [todos, today]);
   const persons = useMemo(() => personOptions(todos, team, holders), [todos, team, holders]);
-  const areas = useMemo(() => areaOptions(scope === 'meine' ? all : todos), [scope, all, todos]);
+  const areas = useMemo(() => areaOptions(all), [all]);
   const links = useMemo(
     () => (psng.data ? linkTargets(all) : new Map<string, LinkTarget[]>()),
     [psng.data, all],
