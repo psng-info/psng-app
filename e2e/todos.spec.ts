@@ -6,9 +6,7 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 10, 26, 10, 0));
 });
 
-test('Klickpfad: Meine, Alle, Schnellfilter, Detail, Abhaken mit Rückgängig, Owner', async ({
-  page,
-}) => {
+test('Klickpfad: Meine, Alle, Status, Detail, Abhaken mit Rückgängig, Owner', async ({ page }) => {
   // Startseite ist „Meine“, auch bei unbekannter Route.
   await page.goto('/#/gibtsnicht');
   const switcher = page.getByRole('navigation', { name: 'Ansicht der To-dos' });
@@ -26,14 +24,13 @@ test('Klickpfad: Meine, Alle, Schnellfilter, Detail, Abhaken mit Rückgängig, O
   await expect(page.locator('[data-todo-id="T104"]')).toBeVisible();
   await expect(page.locator('[data-todo-id]')).toHaveCount(28);
 
-  // Schnellfilter „überfällig“.
-  const late = page.getByRole('group', { name: 'Schnellfilter' }).getByRole('button', {
-    name: /überfällig/,
-  });
-  await late.click();
-  await expect(late).toHaveAttribute('aria-pressed', 'true');
+  // Status „Überfällig“.
+  const status = page
+    .getByRole('group', { name: 'Filter' })
+    .getByRole('combobox', { name: 'Status' });
+  await status.selectOption('late');
   await expect(page.locator('[data-todo-id]')).toHaveCount(3);
-  await late.click();
+  await status.selectOption('');
   await expect(page.locator('[data-todo-id]')).toHaveCount(28);
 
   // Zeile öffnen zeigt das Detail rechts.

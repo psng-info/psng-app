@@ -29,17 +29,28 @@ export function ProgressSegments({
       aria-label={label}
       className={cn('flex w-full gap-0.5', !compact && 'min-w-24', className)}
     >
-      {segments.map((s, i) => (
-        <i
-          key={i}
-          title={s.title}
-          className={cn(
-            'block flex-1',
-            compact ? 'h-[3px] min-w-[2px] rounded-[1px]' : 'h-2 rounded-[3px]',
-            SEGMENT_STYLE[s.kind],
-          )}
-        />
-      ))}
+      {segments.map((s, i) =>
+        compact ? (
+          <i
+            key={i}
+            title={s.title}
+            className={cn('block h-[3px] min-w-[2px] flex-1 rounded-[1px]', SEGMENT_STYLE[s.kind])}
+          />
+        ) : (
+          // Größere Fläche zum Hovern, Schrittname als Tooltip (nur Maus, Screenreader liest `label`).
+          <span key={i} className="group relative flex-1 py-1.5">
+            <i className={cn('block h-2 rounded-[3px]', SEGMENT_STYLE[s.kind])} />
+            {s.title && (
+              <span
+                aria-hidden="true"
+                className="bg-fg text-bg pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 hidden -translate-x-1/2 rounded-md px-2 py-1 text-xs whitespace-nowrap shadow-sm group-hover:block"
+              >
+                {s.title}
+              </span>
+            )}
+          </span>
+        ),
+      )}
     </span>
   );
 }

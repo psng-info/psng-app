@@ -49,7 +49,7 @@ function setup(opts: { scope?: TodoScope; param?: string } = {}) {
 }
 
 const rows = (): NodeListOf<Element> => document.querySelectorAll('[data-todo-id]');
-const loaded = () => screen.findByRole('group', { name: 'Schnellfilter' });
+const loaded = () => screen.findByRole('button', { name: /Schlüsselziele/ });
 
 /** Desktop: die Detailspalte steht neben der Liste, nicht im Bottom-Sheet. */
 function desktop(): void {
@@ -92,17 +92,19 @@ describe('TodosView', () => {
   });
 
   it('Alle: Zahlenzeile, Gruppen nach Fälligkeit; Schnellfilter schaltet um', async () => {
+    desktop();
     setup({ scope: 'alle' });
-    const late = within(await loaded()).getByRole('button', { name: /^\d+ überfällig$/ });
-    expect(late).toHaveTextContent('3');
+    const status = within(await screen.findByRole('group', { name: 'Filter' })).getByRole(
+      'combobox',
+      { name: 'Status' },
+    );
+    expect(within(status).getByRole('option', { name: 'Überfällig (3)' })).toBeInTheDocument();
     expect(rows()).toHaveLength(28);
     expect(screen.getByRole('heading', { name: /Überfällig/, level: 2 })).toBeInTheDocument();
 
-    fireEvent.click(late);
-    expect(late).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.change(status, { target: { value: 'late' } });
     expect(rows()).toHaveLength(3);
-    fireEvent.click(late);
-    expect(late).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.change(status, { target: { value: '' } });
     expect(rows()).toHaveLength(28);
   });
 

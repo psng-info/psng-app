@@ -176,16 +176,16 @@ function Overview({ isHr }: { isHr: boolean }) {
           Jedes To-do hat genau eine verantwortliche Person, den Owner (Spalte Owner im Sheet). Wer
           Owner ist, kümmert sich darum, dass es voran geht, muss aber nicht alles allein erledigen.
           „Wartet auf“ ist kein Owner, sondern nur ein Hinweis, worauf es hängt. To-dos ohne Owner
-          liegen bei der Koordination und tauchen im Schnellfilter „Ohne Owner“ auf.
+          liegen bei der Koordination und tauchen unter Status „Ohne Owner“ auf.
         </p>
       </Part>
       <Part title="Meine und Alle">
         <p>
           Die Startseite zeigt unter „Meine“ nur deine To-dos, nach Fälligkeit gruppiert:
           überfällig, diese Woche, später, ohne Deadline. „Alle“ zeigt das ganze Team, mit
-          Fortschritt der Ziele und Filtern. Die Zahlenzeile oben sind Schnellfilter. Abhaken geht
-          mit dem Kreis vor der Zeile, „Rückgängig“ holt es zurück. Notiz und Owner stehen im
-          Detail.
+          Fortschritt der Ziele und Filtern. Der Filter Status zeigt mit Zahl, was überfällig ist,
+          diese Woche fällig ist oder wartet. Abhaken geht mit dem Kreis vor der Zeile, „Rückgängig“
+          holt es zurück. Notiz und Owner stehen im Detail.
         </p>
       </Part>
       <Part title="Talks">

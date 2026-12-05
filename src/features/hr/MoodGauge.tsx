@@ -34,7 +34,7 @@ export function MoodGauge({ mood, className }: { mood: Mood; className?: string 
   const [l1x, l1y] = point(100, R + 14);
   return (
     <svg
-      viewBox="0 0 200 124"
+      viewBox="-16 0 232 124"
       role="img"
       aria-label={`Stimmung: ${mood.level.label}, ${score} von 100`}
       className={className}

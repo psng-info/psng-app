@@ -48,7 +48,6 @@ import { Sheet, SheetContent } from '@/ui/shadcn/sheet';
 import { isClosedDone, ownerOptions } from './format';
 import { GoalsSection } from './GoalsSection';
 import { NewTodoSheet } from './NewTodoSheet';
-import { QuickFilters } from './QuickFilters';
 import { ShortcutsSheet } from './ShortcutsSheet';
 import { TodoDetail } from './TodoDetail';
 import { TodoList } from './TodoList';
@@ -137,8 +136,6 @@ export function TodosView({
   const pending = usePendingTodoIds();
 
   const patch = (p: Partial<TodoFilters>): void => setFilters((f) => ({ ...f, ...p }));
-  const toggleTile = (key: string): void =>
-    setFilters((f) => ({ ...f, tile: f.tile === key ? null : key }));
 
   const all = useMemo(() => [...todos, ...bpsa.todos], [todos, bpsa.todos]);
   const keepIds = useMemo(() => new Set([...pending, ...recent.keys()]), [pending, recent]);
@@ -493,7 +490,16 @@ export function TodosView({
             </p>
           )}
 
-          <QuickFilters tiles={tiles} counts={counts} active={filters.tile} onToggle={toggleTile} />
+          <div data-tour="goals">
+            <GoalsSection
+              goals={goals}
+              todos={todos}
+              period={period}
+              today={today}
+              onOpenTodo={open}
+            />
+          </div>
+
           {(isDesktop || filtersOpen) && (
             <div id="todo-filter">
               <FilterRow
@@ -506,19 +512,13 @@ export function TodosView({
                 onParked={setParked}
                 dirty={dirty}
                 onReset={() => setFilters(EMPTY_FILTERS)}
+                tiles={tiles}
+                tileCounts={counts}
+                tile={filters.tile}
+                onTile={(tile) => patch({ tile })}
               />
             </div>
           )}
-          <div data-tour="goals">
-            <GoalsSection
-              goals={goals}
-              todos={todos}
-              period={period}
-              today={today}
-              onOpenTodo={open}
-            />
-          </div>
-
           <div className="grid items-start gap-6 pt-2 lg:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]">
             <div className="min-w-0">
               {list.shown === 0 ? (
