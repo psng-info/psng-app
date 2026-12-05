@@ -92,6 +92,8 @@ describe('filterTodos', () => {
   it('Suche über alle Spalten, ohne Akzente und Groß/klein', () => {
     expect(ids(filterTodos(t, f({ q: 'uben', showDone: true }), TODAY))).toEqual(['T02']);
     expect(ids(filterTodos(t, f({ q: 'polina' }), TODAY))).toEqual(['T01']);
+    // Mehrere Wörter: alle müssen vorkommen, Reihenfolge egal.
+    expect(ids(filterTodos(t, f({ q: 'polina xyzunbekannt' }), TODAY))).toEqual([]);
   });
   it('Person (über belongsTo) und Bereich', () => {
     const polina = makePerson({ name: 'Polina Test', kuerzel: 'PT' });

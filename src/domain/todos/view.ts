@@ -83,7 +83,7 @@ export function filterTodos(
   opts: FilterOptions = {},
 ): Todo[] {
   const tile = f.tile ? (opts.tiles ?? TILES).find((x) => x.key === f.tile) : undefined;
-  const q = norm(f.q);
+  const words = norm(f.q).split(' ').filter(Boolean);
   const holders = opts.koordinationHolders ?? [];
   const person = f.person ? opts.people?.find((p) => p.name === f.person) : undefined;
   // Unbekannte Person (nicht im Team): nichts passt.
@@ -92,9 +92,13 @@ export function filterTodos(
     if (person && !belongsTo(t, person, holders)) return false;
     if (f.area && t.area !== f.area) return false;
     if (!sinceOk(t, f.since, today)) return false;
-    if (q && !haystack(t).includes(q)) return false;
+    if (words.length > 0) {
+      // Jedes Wort muss irgendwo in der Zeile stehen, Reihenfolge egal. Suche findet auch Erledigtes.
+      const hay = haystack(t);
+      if (!words.every((w) => hay.includes(w))) return false;
+    }
     if (opts.keepIds?.has(t.id)) return true;
-    if (!(f.showDone || !t.isDone || f.since)) return false;
+    if (!(f.showDone || !t.isDone || f.since || words.length > 0)) return false;
     return !tile || tile.test(t);
   });
 }

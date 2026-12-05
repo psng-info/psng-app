@@ -47,7 +47,7 @@ const haystack = (t: Todo): string =>
 
 /** Filtert und sortiert BPSA-To-dos (nach `sortTodos`). */
 export function filterBpsa(todos: Todo[], f: BpsaFilters): Todo[] {
-  const q = norm(f.q);
+  const words = norm(f.q).split(' ').filter(Boolean);
   return todos
     .filter((t) => {
       if (f.status === 'aktiv' ? t.status !== 'offen' && t.status !== 'läuft' : false) return false;
@@ -55,7 +55,7 @@ export function filterBpsa(todos: Todo[], f: BpsaFilters): Todo[] {
       if (f.prio && t.prio !== f.prio) return false;
       if (f.context && t.context !== f.context) return false;
       if (f.area && t.area !== f.area) return false;
-      return !q || haystack(t).includes(q);
+      return words.every((w) => haystack(t).includes(w));
     })
     .sort(sortTodos);
 }

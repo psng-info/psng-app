@@ -94,10 +94,12 @@ export function buildList(input: ListInput, today: Date): ListResult {
     tiles: input.tiles,
     keepIds,
   });
+  // Mit Suchbegriff zeigt „Meine“ auch eigene geparkte und erledigte Treffer.
+  const searching = f.q.trim() !== '';
   const groups = mineTodos(filtered, today, {
     ...mine,
-    includeParked: input.includeParked,
-    keepIds,
+    includeParked: input.includeParked || searching,
+    keepIds: searching ? new Set([...keepIds, ...filtered.map((t) => t.id)]) : keepIds,
   });
   return {
     groups,

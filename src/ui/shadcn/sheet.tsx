@@ -50,7 +50,7 @@ function SheetContent({
           side === 'left' && 'inset-y-0 left-0 h-full w-3/4 max-w-sm border-r border-border',
           side === 'top' && 'inset-x-0 top-0 max-h-[85dvh] border-b border-border',
           side === 'bottom' &&
-            'inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-lg border-t border-border pb-[max(1rem,env(safe-area-inset-bottom))]',
+            'inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-lg lg:left-[232px] border-t border-border pb-[max(1rem,env(safe-area-inset-bottom))]',
           className,
         )}
         {...props}
