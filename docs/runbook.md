@@ -101,7 +101,7 @@ Wenn nach dem Deploy die Anmeldeseite „Anmeldung gerade nicht möglich.“ zei
 
 ## Alte Version bleibt hängen
 
-Nach einem Deploy lädt die App im Hintergrund die neue Version und wechselt beim nächsten Neuladen. Bleibt eine alte Version hängen: Tab schließen und neu öffnen, notfalls Websitedaten der Domain löschen (siehe „Cache löschen“).
+Nach einem Deploy prüft die App beim Start und jedes Mal, wenn sie wieder in den Vordergrund kommt, ob es eine neue Version gibt, und lädt dann einmal neu (`src/main.tsx`). Im Vordergrund wird nie neu geladen. Bleibt eine alte Version hängen: Tab schließen und neu öffnen, notfalls Websitedaten der Domain löschen (siehe „Cache löschen“).
 
 ## Übergabe (Koordination wechselt)
 

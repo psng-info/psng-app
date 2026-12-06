@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { registerSW } from 'virtual:pwa-register';
 import { App } from '@/app/App';
 import { Providers } from '@/app/providers';
 import '@/ui/tokens.css';
@@ -14,3 +15,16 @@ createRoot(root).render(
     </Providers>
   </StrictMode>,
 );
+
+// Neue Version: beim Start und immer, wenn die App wieder sichtbar wird, nach einem Update fragen.
+// Ist eines da, übernimmt der neue Service Worker und die Seite lädt neu (registerType autoUpdate).
+// Kein Intervall im Vordergrund, damit nie mitten im Tippen neu geladen wird.
+registerSW({
+  immediate: true,
+  onRegisteredSW(_url, registration) {
+    if (!registration) return;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void registration.update();
+    });
+  },
+});
