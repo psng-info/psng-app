@@ -55,6 +55,26 @@ test.describe('Kandidat:innen (Demo)', () => {
     await expect(detail(page).getByText('Review', { exact: true }).first()).toBeVisible();
   });
 
+  test('Notiz hinzufügen: erscheint oben in der Liste, Feld wird geleert', async ({ page }) => {
+    await personRow(page, /Anselm Rieder/).click();
+    const card = detail(page);
+    const notes = card.getByRole('region', { name: 'Notizen' });
+    await expect(notes.getByText('Ergebnis: aufgenommen')).toBeVisible();
+    await expect(notes.getByRole('listitem')).toHaveCount(3);
+    await notes.getByRole('button', { name: /Alle \d+ Notizen zeigen/ }).click();
+    await expect(notes.getByRole('listitem')).toHaveCount(6);
+
+    const field = notes.getByLabel('Neue Notiz');
+    const save = notes.getByRole('button', { name: 'Notiz speichern' });
+    await expect(save).toBeDisabled();
+    await field.fill('Test aus dem Klickpfad');
+    await save.click();
+    await expect(notes.getByText('Notiz gespeichert')).toBeVisible();
+    await expect(field).toHaveValue('');
+    await expect(notes.getByRole('listitem').first()).toContainText('Test aus dem Klickpfad');
+    await expect(notes.getByRole('listitem').first()).toContainText('Demo');
+  });
+
   test('Esc schließt das Detail', async ({ page }) => {
     await personRow(page, /Marlene Oswald/).click();
     await expect(detail(page).getByRole('heading', { name: 'Marlene Oswald' })).toBeVisible();

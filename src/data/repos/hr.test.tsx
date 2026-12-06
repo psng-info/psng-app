@@ -7,9 +7,11 @@ import type { SheetsAdapter } from '../sheets/SheetsAdapter';
 import { SheetsError } from '../sheets/SheetsAdapter';
 import { parseCell, splitRange } from '../sheets/table';
 import {
+  addCandidateNote,
   applyEdit,
   findCandidateRow,
   HR_QUERY_KEY,
+  useAddCandidateNote,
   useHrData,
   useUpdateCandidate,
   writeCandidate,
@@ -22,8 +24,13 @@ const KAND = [
   ['Ben', 'Bunt', 'Review', 'b@x.org', 'Meta', '', 'FALSE'],
 ];
 
+const NOTES = [['Datum', 'Person', 'Quelle', 'Notiz', 'Von']];
+
 class Fake implements SheetsAdapter {
   writes: [string, string | boolean][] = [];
+  appends: [string, (string | boolean)[]][] = [];
+  appendFail = false;
+  notes: string[][] = NOTES.map((r) => [...r]);
   reads = 0;
   fail = false;
   kand: string[][];
@@ -33,7 +40,13 @@ class Fake implements SheetsAdapter {
   batchGet(_id: string, ranges: string[]) {
     this.reads++;
     return Promise.resolve(
-      ranges.map((r) => (r === RANGES.hr.kandidaten ? this.kand.map((x) => [...x]) : [['x']])),
+      ranges.map((r) =>
+        r === RANGES.hr.kandidaten
+          ? this.kand.map((x) => [...x])
+          : r === RANGES.hr.notizen
+            ? this.notes.map((x) => [...x])
+            : [['x']],
+      ),
     );
   }
   updateCell(_id: string, a1: string, v: string | boolean) {
@@ -45,8 +58,11 @@ class Fake implements SheetsAdapter {
         typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : v;
     return Promise.resolve();
   }
-  append() {
-    return Promise.resolve(null);
+  append(_id: string, range: string, row: (string | boolean)[]) {
+    if (this.appendFail) return Promise.reject(new SheetsError('forbidden', 'Keine Freigabe.'));
+    this.appends.push([range, row]);
+    this.notes.push(row.map(String));
+    return Promise.resolve(this.notes.length);
   }
 }
 
@@ -112,6 +128,59 @@ describe('writeCandidate', () => {
   });
 });
 
+describe('addCandidateNote', () => {
+  const NOTE = {
+    person: 'Ben Bunt',
+    text: ' Hat zugesagt. ',
+    von: 'Lennert',
+    today: new Date(2026, 11, 6),
+  };
+
+  it('liest frisch, hängt eine Zeile in Kopfzeilen-Reihenfolge an und gibt die Zeilennummer zurück', async () => {
+    const f = new Fake();
+    f.notes = [['Von', 'Notiz', 'Datum', 'Person', 'Quelle']];
+    const row = await addCandidateNote(f, NOTE);
+    expect(f.reads).toBe(1);
+    expect(row).toBe(2);
+    expect(f.appends).toEqual([
+      ['Notizen!A1', ['Lennert', 'Hat zugesagt.', '06.12.2026', 'Ben Bunt', 'Orga-App']],
+    ]);
+  });
+  it('Von und Quelle sind optional: ohne die Spalten werden sie nicht geschrieben', async () => {
+    const f = new Fake();
+    f.notes = [['Datum', 'Person', 'Notiz']];
+    await addCandidateNote(f, NOTE);
+    expect(f.appends[0]?.[1]).toEqual(['06.12.2026', 'Ben Bunt', 'Hat zugesagt.']);
+  });
+  it('fehlende Spalte Notiz: klarer Fehler, nichts angehängt', async () => {
+    const f = new Fake();
+    f.notes = [['Datum', 'Person']];
+    await expect(addCandidateNote(f, NOTE)).rejects.toMatchObject({
+      kind: 'missing_column',
+      message: 'Spalte „Notiz“ fehlt im Tab Notizen.',
+    });
+    expect(f.appends).toEqual([]);
+  });
+  it('sichert Formel-Anfänge in Text', async () => {
+    const f = new Fake();
+    await addCandidateNote(f, { ...NOTE, text: '=SUMME(A1)' });
+    expect(f.appends[0]?.[1][3]).toBe("'=SUMME(A1)");
+  });
+  it('leerer Text: nichts lesen, nichts schreiben', async () => {
+    const f = new Fake();
+    expect(await addCandidateNote(f, { ...NOTE, text: '  \n ' })).toBeNull();
+    expect(f.reads).toBe(0);
+    expect(f.appends).toEqual([]);
+  });
+  it('zu langer Text: Fehler vor dem Schreiben', async () => {
+    const f = new Fake();
+    await expect(addCandidateNote(f, { ...NOTE, text: 'x'.repeat(50_001) })).rejects.toMatchObject({
+      kind: 'invalid',
+    });
+    expect(f.appends).toEqual([]);
+  });
+});
+
 describe('applyEdit', () => {
   it('setzt Zellen in einer Kopie, Booleans als TRUE/FALSE, kurze Zeilen werden aufgefüllt', () => {
     const vals = [HEAD, ['Ben', 'Bunt']];
@@ -174,5 +243,68 @@ describe('Hooks', () => {
         client.getQueryData<{ kandidaten: string[][] }>(HR_QUERY_KEY)?.kandidaten[2]?.[6],
       ).toBe('FALSE'),
     );
+  });
+
+  it('useAddCandidateNote: Zeile erscheint sofort im Cache, Notizen werden danach neu gelesen', async () => {
+    current = new Fake();
+    const { client, W } = wrapper();
+    const data = renderHook(() => useHrData(), { wrapper: W });
+    await waitFor(() => expect(data.result.current.isSuccess).toBe(true));
+    const m = renderHook(() => useAddCandidateNote(), { wrapper: W });
+    act(() => {
+      m.result.current.mutate({
+        person: 'Ben Bunt',
+        text: 'Neu',
+        von: 'Lennert',
+        today: new Date(2026, 11, 6),
+      });
+    });
+    await waitFor(() =>
+      expect(client.getQueryData<{ notizen: string[][] }>(HR_QUERY_KEY)?.notizen[1]?.[3]).toBe(
+        'Neu',
+      ),
+    );
+    await waitFor(() => expect(m.result.current.isSuccess).toBe(true));
+    expect(current.appends).toHaveLength(1);
+  });
+
+  it('useAddCandidateNote: Fehler setzt auf den alten Stand zurück', async () => {
+    current = new Fake();
+    current.appendFail = true;
+    const { client, W } = wrapper();
+    const data = renderHook(() => useHrData(), { wrapper: W });
+    await waitFor(() => expect(data.result.current.isSuccess).toBe(true));
+    const m = renderHook(() => useAddCandidateNote(), { wrapper: W });
+    act(() => {
+      m.result.current.mutate({
+        person: 'Ben Bunt',
+        text: 'Neu',
+        von: 'Lennert',
+        today: new Date(2026, 11, 6),
+      });
+    });
+    await waitFor(() => expect(m.result.current.isError).toBe(true));
+    await waitFor(() =>
+      expect(client.getQueryData<{ notizen: string[][] }>(HR_QUERY_KEY)?.notizen).toHaveLength(1),
+    );
+  });
+
+  it('beide HR-Schreibaktionen zählen unter dem Präfix hr', async () => {
+    current = new Fake();
+    const { client, W } = wrapper();
+    const a = renderHook(() => useUpdateCandidate(), { wrapper: W });
+    const b = renderHook(() => useAddCandidateNote(), { wrapper: W });
+    const never = new Promise<void>(() => undefined);
+    current.updateCell = () => never;
+    current.append = () => never as never;
+    current.batchGet = (_id, ranges) =>
+      Promise.resolve(ranges.map((r) => (r === RANGES.hr.notizen ? NOTES : KAND)));
+    act(() => {
+      a.result.current.mutate({ key: 'k', name: 'Ben Bunt', set: { Integriert: true } });
+      b.result.current.mutate({ person: 'Ben Bunt', text: 'x', von: 'L', today: new Date() });
+    });
+    await waitFor(() => expect(client.isMutating({ mutationKey: ['hr'] })).toBe(2));
+    expect(client.isMutating({ mutationKey: ['hr', 'update'] })).toBe(1);
+    expect(client.isMutating({ mutationKey: ['hr', 'note'] })).toBe(1);
   });
 });

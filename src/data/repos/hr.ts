@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatDate } from '@/domain/dates';
 import { checkEdit, cellText, type HrRaw, type HrSet } from '@/domain/hr';
 import { headerOf, rowsOf, type Values } from '@/domain/rows';
 import { norm } from '@/domain/text';
 import { useSheets } from '../AdapterContext';
 import { RANGES, REFETCH, SHEET_IDS, STALE_MS, TABS } from '../config';
 import { SheetsError, type SheetsAdapter } from '../sheets/SheetsAdapter';
-import { a1, requireColumns } from '../sheets/table';
-import { invalidateWhenIdle, writeCells } from '../sheets/write';
+import { safeRow } from '../sheets/cellValue';
+import { a1, quoteTab, requireColumns } from '../sheets/table';
+import { checkCellLength, invalidateWhenIdle, writeCells } from '../sheets/write';
 
 export const HR_QUERY_KEY = ['hr'] as const;
 /** HR-Daten sind personenbezogen: nie offline speichern, auch nicht über Persister. */
@@ -107,6 +109,9 @@ export interface UpdateCandidate {
 }
 
 const MUTATION_KEY = ['hr', 'update'] as const;
+const NOTE_KEY = ['hr', 'note'] as const;
+/** Alle Schreibaktionen der HR-Daten (Präfix von `MUTATION_KEY` und `NOTE_KEY`): Neuladen erst, wenn keine mehr läuft. */
+const HR_WRITE_KEY = ['hr'] as const;
 
 /** Schreibt Änderungen an einer Kandidat:in. Optimistisch, bei Fehler Rücksetzen auf den alten Stand. */
 export function useUpdateCandidate() {
@@ -133,6 +138,74 @@ export function useUpdateCandidate() {
     onError: (_err, _vars, ctx) => {
       if (ctx?.previous) qc.setQueryData(HR_QUERY_KEY, ctx.previous);
     },
-    onSettled: () => invalidateWhenIdle(qc, MUTATION_KEY, HR_QUERY_KEY),
+    onSettled: () => invalidateWhenIdle(qc, HR_WRITE_KEY, HR_QUERY_KEY),
+  });
+}
+
+/** Quelle der Zeilen, die die App im Tab Notizen anlegt. */
+export const NOTE_SOURCE = 'Orga-App';
+
+export interface NewNote {
+  /** Voller Name wie im Modell (`Person.name`). */
+  person: string;
+  text: string;
+  /** Vorname der angemeldeten Person. */
+  von: string;
+  today: Date;
+}
+
+/** Eine Notizzeile in Kopfzeilen-Reihenfolge. Quelle und Von nur, wenn die Spalten existieren. */
+function noteRow(header: string[], n: NewNote): string[] {
+  const by: Record<string, string> = {
+    Datum: formatDate(n.today),
+    Person: n.person,
+    Quelle: NOTE_SOURCE,
+    Notiz: n.text,
+    Von: n.von,
+  };
+  return header.map((h) => by[h] ?? '');
+}
+
+/**
+ * Hängt eine Notiz als neue Zeile an den Tab Notizen. Liest die Kopfzeile frisch, Spalten über den Namen.
+ * Gibt die von Google gemeldete Zeilennummer zurück (für ein Rückgängig), `null` wenn Google sie nicht nennt.
+ * Leerer Text: nichts tun.
+ */
+export async function addCandidateNote(sheets: SheetsAdapter, n: NewNote): Promise<number | null> {
+  const text = n.text.trim();
+  if (!text) return null;
+  const [fresh] = await sheets.batchGet(SHEET_IDS.hr, [RANGES.hr.notizen]);
+  const header = requireColumns(fresh ?? [], ['Datum', 'Person', 'Notiz'], TABS.notizen);
+  const row = safeRow(noteRow(header, { ...n, text }));
+  checkCellLength(row);
+  return sheets.append(SHEET_IDS.hr, `${quoteTab(TABS.notizen)}!A1`, row);
+}
+
+/** Schreibt eine Notiz. Optimistisch: die Zeile erscheint sofort, bei Fehler Rücksetzen auf den alten Stand. */
+export function useAddCandidateNote() {
+  const sheets = useSheets();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationKey: NOTE_KEY,
+    mutationFn: (n: NewNote) => addCandidateNote(sheets, n),
+    onMutate: async (n) => {
+      await qc.cancelQueries({ queryKey: HR_QUERY_KEY });
+      const previous = qc.getQueryData<HrRaw>(HR_QUERY_KEY);
+      const text = n.text.trim();
+      if (previous && text) {
+        const header = headerOf(previous.notizen);
+        if (header.length > 0) {
+          qc.setQueryData<HrRaw>(HR_QUERY_KEY, {
+            ...previous,
+            notizen: [...previous.notizen, noteRow(header, { ...n, text })],
+          });
+        }
+      }
+      return { previous };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) qc.setQueryData(HR_QUERY_KEY, ctx.previous);
+    },
+    onSettled: () => invalidateWhenIdle(qc, HR_WRITE_KEY, HR_QUERY_KEY),
   });
 }

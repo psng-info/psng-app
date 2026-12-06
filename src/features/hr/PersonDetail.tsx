@@ -8,6 +8,7 @@ import { Button } from '@/ui/shadcn/button';
 import { Checkbox } from '@/ui/shadcn/checkbox';
 import { SheetTitle } from '@/ui/shadcn/sheet';
 import { ContactReveal } from './ContactReveal';
+import { Notes } from './Notes';
 import { DateText, FlagPill, ProgressBar, StageBadge } from './parts';
 
 interface Props {
@@ -16,6 +17,8 @@ interface Props {
   onEdit: (person: Person, set: HrSet) => void;
   onStatus: (person: Person) => void;
   onReview: (person: Person) => void;
+  /** Neue Notiz im Tab Notizen anhängen. Wirft bei Fehler. */
+  onAddNote: (person: Person, text: string) => Promise<unknown>;
   /** Im Bottom-Sheet: Name ist der Sheet-Titel, das Sheet bringt sein eigenes Schließen mit. */
   inSheet: boolean;
   onClose: () => void;
@@ -45,6 +48,7 @@ export function PersonDetail({
   onEdit,
   onStatus,
   onReview,
+  onAddNote,
   inSheet,
   onClose,
 }: Props) {
@@ -53,8 +57,6 @@ export function PersonDetail({
   const k = p.k;
   const where = [k['Stadt / Uni'], k['Status & Fach']].filter(Boolean).join(' · ');
   const answers = formAnswers(p);
-  const note = p.note;
-  const noteText = note?.['Notiz'] ?? '';
 
   return (
     <div className="flex flex-col gap-4">
@@ -140,18 +142,7 @@ export function PersonDetail({
         )}
       </dl>
 
-      {(noteText || k['Kommentar']) && (
-        <div className="bg-surface-2 rounded-lg p-3">
-          <p className="text-muted text-xs">
-            {noteText
-              ? `Letzte Notiz${note?.['Datum'] ? ` · ${note['Datum']}` : ''}${note?.['Von'] ? ` · ${note['Von']}` : ''}`
-              : 'Kommentar'}
-          </p>
-          <p className="mt-1 line-clamp-4 text-sm whitespace-pre-wrap">
-            {noteText || k['Kommentar']}
-          </p>
-        </div>
-      )}
+      <Notes person={p} onAdd={onAddNote} />
 
       {p.editable && (
         <details className="group" data-tour="hr-checkliste" open>

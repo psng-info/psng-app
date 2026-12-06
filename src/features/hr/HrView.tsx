@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { useMoodEnabled } from '@/app/settings';
-import { useHrData, useUpdateCandidate } from '@/data/repos/hr';
+import { useAddCandidateNote, useHrData, useUpdateCandidate } from '@/data/repos/hr';
 import { SheetsError } from '@/data/sheets/SheetsAdapter';
+import { useCurrentUser } from '@/features/access/CurrentUser';
 import {
   buildPeople,
   byProgress,
@@ -60,6 +61,8 @@ function haystack(p: Person): string {
 export function HrView() {
   const query = useHrData();
   const update = useUpdateCandidate();
+  const addNote = useAddCandidateNote();
+  const user = useCurrentUser();
   const isDesktop = useIsDesktop();
   const [moodEnabled] = useMoodEnabled();
   const [today] = useState(() => new Date());
@@ -123,6 +126,9 @@ export function HrView() {
   const selected = openKey ? (people.find((p) => p.key === openKey) ?? null) : null;
   const open = (p: Person): void => setOpenKey(p.key);
   const close = (): void => setOpenKey(null);
+  const von = user.name.trim().split(/\s+/)[0] ?? '';
+  const onAddNote = (p: Person, text: string) =>
+    addNote.mutateAsync({ person: p.name, text, von, today: new Date() });
 
   // Esc schließt die Detailspalte, solange kein Sheet offen ist und nicht getippt wird.
   useEffect(() => {
@@ -167,6 +173,7 @@ export function HrView() {
       onEdit={edit}
       onStatus={(x) => setSheet({ key: x.key, mode: 'status' })}
       onReview={(x) => setSheet({ key: x.key, mode: 'review' })}
+      onAddNote={onAddNote}
       inSheet={!isDesktop}
       onClose={close}
     />
