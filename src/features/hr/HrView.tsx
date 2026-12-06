@@ -169,7 +169,7 @@ export function HrView() {
 
   const list = (title: string, people: Person[]) => (
     <Section title={title} count={String(people.length)}>
-      <ul className="border-line bg-surface overflow-hidden rounded-[10px] border">
+      <ul className="border-line bg-surface overflow-hidden rounded-lg border">
         {people.map((p) => (
           <PersonRow key={p.key} person={p} selected={openKey === p.key} onOpen={open} />
         ))}
@@ -382,7 +382,7 @@ export function HrView() {
             {isDesktop && (
               <aside
                 aria-label="Detail"
-                className="border-line bg-surface sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-[10px] border p-5"
+                className="border-line bg-surface sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-lg border p-5"
               >
                 {detail ?? (
                   <div className="text-muted flex flex-col gap-2 py-6 text-[15px]">

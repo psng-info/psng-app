@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resetSettingsMemory, useMoodEnabled, useSetting } from './settings';
-import { useTheme } from './theme';
+import { initAppearance, useTheme } from './theme';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -9,6 +9,7 @@ afterEach(() => {
   sessionStorage.clear();
   resetSettingsMemory();
   document.documentElement.removeAttribute('data-theme');
+  document.documentElement.removeAttribute('data-palette');
 });
 
 const isAb = (v: string): v is 'a' | 'b' => v === 'a' || v === 'b';
@@ -80,5 +81,30 @@ describe('Einstellungen der App', () => {
     localStorage.setItem('psng-theme', 'light');
     const { result } = renderHook(() => useTheme());
     expect(result.current.theme).toBe('light');
+  });
+
+  it('Palette setzt data-palette und wird in psng-palette gespeichert', () => {
+    const { result } = renderHook(() => useTheme());
+    expect(result.current.palette).toBe('psng');
+    expect(document.documentElement.getAttribute('data-palette')).toBe('psng');
+    act(() => result.current.setPalette('arcane'));
+    expect(document.documentElement.getAttribute('data-palette')).toBe('arcane');
+    expect(localStorage.getItem('psng-palette')).toBe('arcane');
+    act(() => result.current.setPalette('psng'));
+    expect(localStorage.getItem('psng-palette')).toBeNull();
+  });
+
+  it('initAppearance lädt gespeicherte Palette und Design vor dem Rendern', () => {
+    localStorage.setItem('psng-palette', 'love');
+    localStorage.setItem('psng-theme', 'dark');
+    initAppearance();
+    expect(document.documentElement.getAttribute('data-palette')).toBe('love');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+  });
+
+  it('ungültige Palette fällt auf den Standard zurück', () => {
+    localStorage.setItem('psng-palette', 'neon');
+    initAppearance();
+    expect(document.documentElement.getAttribute('data-palette')).toBe('psng');
   });
 });

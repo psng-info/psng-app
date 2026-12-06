@@ -352,7 +352,7 @@ export function TalksView({
                 <aside
                   ref={detailRef}
                   aria-label="Detail"
-                  className="border-line bg-surface sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-[10px] border p-5"
+                  className="border-line bg-surface sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-lg border p-5"
                 >
                   {detailOpen ? (
                     detail

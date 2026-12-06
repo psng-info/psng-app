@@ -22,7 +22,7 @@ export function ActionList({
   const shown = all ? items : items.slice(0, FOLDED);
   return (
     <div>
-      <ul className="border-line bg-surface divide-line divide-y rounded-[10px] border">
+      <ul className="border-line bg-surface divide-line divide-y rounded-lg border">
         {shown.map((item, i) => (
           <li key={`${item.talk?.key ?? item.label}-${i}`} className="px-3 py-2 sm:px-4">
             <p className="text-[15px] leading-5 font-medium">

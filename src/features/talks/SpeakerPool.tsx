@@ -66,7 +66,7 @@ export function SpeakerPool({
       {entries.length === 0 ? (
         <EmptyState>Niemand in dieser Gruppe.</EmptyState>
       ) : (
-        <ul className="border-line bg-surface divide-line divide-y overflow-hidden rounded-[10px] border">
+        <ul className="border-line bg-surface divide-line divide-y overflow-hidden rounded-lg border">
           {entries.map(({ speaker, status: st, talk }) => {
             const raw = speaker.raw;
             const name = [cell(raw, 'Akad. Titel'), speaker.name].filter(Boolean).join(' ');

@@ -19,7 +19,7 @@ export function FeedbackBanner() {
   return (
     <section
       aria-label="Feedback erbeten"
-      className="bg-surface border-line mb-6 flex flex-col gap-1 rounded-[10px] border px-4 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:py-1 sm:pr-2"
+      className="bg-surface border-line mb-6 flex flex-col gap-1 rounded-lg border px-4 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:py-1 sm:pr-2"
     >
       <p className="py-1 sm:py-2">
         Du nutzt die App schon eine Weile. Was hilft dir, was fehlt? Zwei Minuten reichen.

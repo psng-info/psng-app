@@ -34,7 +34,7 @@ export function ScopeSwitch({
   return (
     <nav
       aria-label="Ansicht der To-dos"
-      className="border-line-strong bg-surface-2 inline-flex rounded-[10px] border p-0.5"
+      className="border-line-strong bg-surface-2 inline-flex rounded-lg border p-0.5"
     >
       {(['meine', 'alle'] as const).map((s) => {
         const current = scope === s;

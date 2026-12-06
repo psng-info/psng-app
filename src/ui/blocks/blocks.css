@@ -204,8 +204,7 @@ summary.no-marker::-webkit-details-marker {
   justify-content: center;
   overflow: hidden;
   cursor: pointer;
-  background:
-    radial-gradient(60% 50% at 50% 40%, var(--accent-soft), transparent 70%), var(--bg);
+  background: radial-gradient(60% 50% at 50% 40%, var(--accent-soft), transparent 70%), var(--bg);
 }
 
 .welcome-group {
@@ -218,7 +217,7 @@ summary.no-marker::-webkit-details-marker {
 }
 
 .welcome-photo {
-  box-shadow: 0 8px 32px rgb(0 0 0 / 0.12);
+  box-shadow: 0 8px 32px var(--shadow);
 }
 
 .welcome-overlay[data-phase='exit'] {
@@ -226,12 +225,12 @@ summary.no-marker::-webkit-details-marker {
   -webkit-mask-image: radial-gradient(
     circle at 50% 45%,
     transparent var(--welcome-hole),
-    #000 calc(var(--welcome-hole) + 14%)
+    black calc(var(--welcome-hole) + 14%)
   );
   mask-image: radial-gradient(
     circle at 50% 45%,
     transparent var(--welcome-hole),
-    #000 calc(var(--welcome-hole) + 14%)
+    black calc(var(--welcome-hole) + 14%)
   );
   animation:
     welcome-hole 900ms cubic-bezier(0.7, 0, 0.84, 0) forwards,

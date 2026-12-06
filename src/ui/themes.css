@@ -1,0 +1,176 @@
+/* Optionale persönliche Paletten. Der Standard („psng“) steht in tokens.css und bleibt ruhig und seriös.
+   Jede Palette überschreibt nur Tokens: Farben (Hell und Dunkel in light-dark), Schriften, Radius,
+   Glas und Hintergrundverlauf. Keine Komponente kennt eine Palette. Neue UI nutzt nur Tokens und
+   funktioniert damit in jeder Palette. Tests: src/ui/tokens.test.ts (rohe Farben, Kontrast AA).
+   Verläufe mischen die Tokens nur schwach (höchstens 20 %), damit Text auf dem Hintergrund lesbar bleibt. */
+
+/* ---------- Psychedelic: Violett, Magenta, Türkis ---------- */
+[data-palette='psychedelic'] {
+  --bg: light-dark(#f6f0fb, #150a24);
+  --surface: light-dark(#fff, #1e1033);
+  --surface-2: light-dark(#ede3f7, #281545);
+  --fg: light-dark(#1e1230, #f3eafd);
+  --muted: light-dark(#5b4a75, #c2aee0);
+  --line: light-dark(#dccdee, #3a2461);
+  --line-strong: light-dark(#c4aedd, #55398a);
+  --accent: light-dark(#8a1fb0, #e9a0ff);
+  --accent-brand: light-dark(#c026d3, #d946ef);
+  --accent2: light-dark(#0fb5a8, #2dd4bf);
+  --accent-soft: light-dark(#f1dcfb, #3a1a5c);
+  --on-accent: light-dark(#fff, #1a0a2e);
+  --warn: light-dark(#8a5800, #f2c36b);
+  --warn-soft: light-dark(#fbf0d9, #3b2a12);
+  --crit: light-dark(#b3123f, #ff9aae);
+  --crit-soft: light-dark(#fde3ea, #4a1428);
+  --ok: light-dark(#11755f, #6ee7c4);
+  --ok-soft: light-dark(#d9f3ec, #0f3a30);
+  --glass: light-dark(rgb(250 245 255 / 0.8), rgb(30 16 51 / 0.8));
+  --scrim: rgb(21 10 36 / 0.6);
+  --shadow: rgb(138 31 176 / 0.2);
+  --bg-gradient:
+    radial-gradient(
+      50% 45% at 12% 8%,
+      color-mix(in srgb, var(--accent-brand) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      45% 45% at 90% 92%,
+      color-mix(in srgb, var(--accent2) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      40% 40% at 85% 12%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 70%
+    );
+  --bg-size: 140% 140%;
+  --bg-anim: psng-drift 90s ease-in-out infinite alternate;
+  --font-display: 'Righteous', 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --radius: 1rem;
+}
+
+/* ---------- Medieval: Pergament und Tinte, Weinrot und Gold ---------- */
+[data-palette='medieval'] {
+  --bg: light-dark(#f1e6cc, #1c140e);
+  --surface: light-dark(#fbf5e6, #261b13);
+  --surface-2: light-dark(#e8dab8, #31241a);
+  --fg: light-dark(#2b1d12, #f0e3c8);
+  --muted: light-dark(#5e4a36, #c0ae90);
+  --line: light-dark(#d3c196, #43321f);
+  --line-strong: light-dark(#b9a26d, #5c452b);
+  --accent: light-dark(#7b1e2b, #e4b95e);
+  --accent-brand: light-dark(#8c2433, #c9a24a);
+  --accent2: light-dark(#b8892b, #b5424e);
+  --accent-soft: light-dark(#efd9c9, #3d2a14);
+  --on-accent: light-dark(#fbf5e6, #1c140e);
+  --warn: light-dark(#7a4e00, #e8b45a);
+  --warn-soft: light-dark(#f4e3b8, #3a2a12);
+  --crit: light-dark(#9a1f1f, #f09a8e);
+  --crit-soft: light-dark(#f3d5cf, #451d1a);
+  --ok: light-dark(#355e2b, #a3c987);
+  --ok-soft: light-dark(#dbe6c6, #24331a);
+  --glass: light-dark(rgb(251 245 230 / 0.88), rgb(38 27 19 / 0.88));
+  --scrim: rgb(28 20 14 / 0.6);
+  --shadow: rgb(43 29 18 / 0.25);
+  --bg-gradient:
+    radial-gradient(
+      90% 70% at 50% 0%,
+      color-mix(in srgb, var(--accent2) 14%, transparent),
+      transparent 75%
+    ),
+    radial-gradient(
+      80% 60% at 50% 110%,
+      color-mix(in srgb, var(--accent-brand) 12%, transparent),
+      transparent 75%
+    );
+  --font-display: 'Cinzel', 'Atkinson Hyperlegible', system-ui, serif;
+  --radius: 0.25rem;
+}
+
+/* ---------- Arcane: tiefes Navy, Cyan und Violett ---------- */
+[data-palette='arcane'] {
+  --bg: light-dark(#eaf1fa, #070b1a);
+  --surface: light-dark(#fff, #0d1430);
+  --surface-2: light-dark(#dde8f6, #141d42);
+  --fg: light-dark(#0b1730, #e6f1ff);
+  --muted: light-dark(#4a5a78, #9fb2d6);
+  --line: light-dark(#c7d6ea, #1f2d5c);
+  --line-strong: light-dark(#a5bad8, #2f4585);
+  --accent: light-dark(#00708f, #4fd8ff);
+  --accent-brand: light-dark(#00a6d6, #22c7f5);
+  --accent2: light-dark(#7c4dff, #9b7bff);
+  --accent-soft: light-dark(#d6eefa, #0f2a4a);
+  --on-accent: light-dark(#fff, #04101f);
+  --warn: light-dark(#7a5200, #f2c25a);
+  --warn-soft: light-dark(#fdf0d0, #33270e);
+  --crit: light-dark(#b0203a, #ff8fa3);
+  --crit-soft: light-dark(#fde1e6, #3d1220);
+  --ok: light-dark(#0f7a54, #6ee7b7);
+  --ok-soft: light-dark(#d6f2e6, #0c3326);
+  --glass: light-dark(rgb(255 255 255 / 0.8), rgb(13 20 48 / 0.8));
+  --scrim: rgb(4 8 20 / 0.65);
+  --shadow: rgb(0 166 214 / 0.2);
+  --bg-gradient:
+    radial-gradient(
+      55% 45% at 85% 5%,
+      color-mix(in srgb, var(--accent-brand) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      50% 50% at 8% 95%,
+      color-mix(in srgb, var(--accent2) 20%, transparent),
+      transparent 70%
+    );
+  --bg-size: 130% 130%;
+  --bg-anim: psng-drift 120s ease-in-out infinite alternate;
+  --font-display: 'Orbitron', 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --radius: 0.375rem;
+}
+
+/* ---------- Love: Rosa, Rot, Creme ---------- */
+[data-palette='love'] {
+  --bg: light-dark(#fff3ef, #1f0b13);
+  --surface: light-dark(#fffaf7, #2b121d);
+  --surface-2: light-dark(#fde4e4, #381827);
+  --fg: light-dark(#3a1620, #ffe9ee);
+  --muted: light-dark(#7a4a56, #e0aab8);
+  --line: light-dark(#f3cfd2, #4a2233);
+  --line-strong: light-dark(#e6aeb6, #66364b);
+  --accent: light-dark(#b3173f, #ff8fb0);
+  --accent-brand: light-dark(#d6336c, #ff5d8f);
+  --accent2: light-dark(#f08a9b, #ffb199);
+  --accent-soft: light-dark(#fde0e6, #4a1a2d);
+  --on-accent: light-dark(#fff, #1f0b13);
+  --warn: light-dark(#8a5200, #f5c26b);
+  --warn-soft: light-dark(#fdecc8, #3a2813);
+  --crit: light-dark(#a8142f, #ff9a9a);
+  --crit-soft: light-dark(#fbd9de, #4a1a1f);
+  --ok: light-dark(#2d6b4a, #8fd5ac);
+  --ok-soft: light-dark(#e1f1e6, #1c3426);
+  --glass: light-dark(rgb(255 250 247 / 0.82), rgb(43 18 29 / 0.82));
+  --scrim: rgb(31 11 19 / 0.55);
+  --shadow: rgb(179 23 63 / 0.15);
+  --bg-gradient:
+    radial-gradient(
+      60% 50% at 10% 0%,
+      color-mix(in srgb, var(--accent2) 18%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      55% 45% at 95% 100%,
+      color-mix(in srgb, var(--accent-brand) 14%, transparent),
+      transparent 70%
+    );
+  --font-display: 'Playfair Display', 'Atkinson Hyperlegible', system-ui, serif;
+  --radius: 1rem;
+}
+
+/* Langsames Driften des Verlaufs (nur Paletten mit --bg-anim). Aus bei reduzierter Bewegung (tokens.css). */
+@keyframes psng-drift {
+  from {
+    background-position: 0% 0%;
+  }
+  to {
+    background-position: 100% 100%;
+  }
+}

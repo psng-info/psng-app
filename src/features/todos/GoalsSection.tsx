@@ -57,14 +57,14 @@ export function GoalsSection({
     });
 
   return (
-    <section aria-label={title} className="border-line bg-surface rounded-[10px] border">
+    <section aria-label={title} className="border-line bg-surface rounded-lg border">
       <h3 className="font-display text-[17px] leading-6 font-semibold">
         <button
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen(!open)}
-          className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-4 text-left"
+          className="flex min-h-11 w-full items-center gap-3 rounded-lg px-4 text-left"
         >
           <ChevronDown
             className={cn('text-muted size-4 shrink-0 transition-transform', !open && '-rotate-90')}

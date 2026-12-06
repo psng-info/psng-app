@@ -292,7 +292,7 @@ export const TOUR_STEPS: TourStep[] = [
     id: 'einstellungen',
     block: 'ende',
     title: 'Einstellungen',
-    text: 'Hier stellst du Hell oder Dunkel ein, schaltest das Mood-Meter an oder aus und startest diese Tour erneut.',
+    text: 'Hier stellst du Hell oder Dunkel und ein optionales Theme ein, schaltest das Mood-Meter an oder aus und startest diese Tour erneut.',
     icon: Settings,
     hash: '#/einstellungen',
     target: '[data-tour="nav-einstellungen"]',

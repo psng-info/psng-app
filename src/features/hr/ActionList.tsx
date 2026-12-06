@@ -21,7 +21,7 @@ export function ActionList({
   const shown = all ? groups : groups.slice(0, SHOWN);
   return (
     <div>
-      <ul className="border-line bg-surface divide-line divide-y rounded-[10px] border">
+      <ul className="border-line bg-surface divide-line divide-y rounded-lg border">
         {shown.map((g) => (
           <li key={g.person.key} className="px-3 py-2 sm:px-4">
             <p className="text-[15px] leading-5 font-medium">
