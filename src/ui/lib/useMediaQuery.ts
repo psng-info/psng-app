@@ -16,3 +16,6 @@ export function useMediaQuery(query: string): boolean {
 
 /** Ab 1024 px: Seitenleiste und Detailspalte statt Tab-Leiste und Bottom-Sheet. */
 export const useIsDesktop = (): boolean => useMediaQuery('(min-width: 1024px)');
+
+/** Grobe Zeigereingabe (Finger): Hover gibt es dort nicht, Infos müssen per Tippen erreichbar sein. */
+export const useIsTouch = (): boolean => useMediaQuery('(pointer: coarse)');

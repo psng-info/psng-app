@@ -1,4 +1,12 @@
-import { ExternalLink, ListTodo, LoaderCircle, Lock, Pencil, Play } from 'lucide-react';
+import {
+  ChevronDown,
+  ExternalLink,
+  ListTodo,
+  LoaderCircle,
+  Lock,
+  Pencil,
+  Play,
+} from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { SHEET_IDS } from '@/data/config';
 import { OFFLINE_HINT } from '@/data/online';
@@ -19,6 +27,7 @@ import {
   SegmentLegend,
   SubHeading,
 } from '@/ui/blocks';
+import { useIsDesktop } from '@/ui/lib/useMediaQuery';
 import { Button } from '@/ui/shadcn/button';
 import { Checkbox } from '@/ui/shadcn/checkbox';
 import { cn } from '@/ui/lib/utils';
@@ -40,6 +49,44 @@ interface Ctx {
 }
 
 const DIVIDER = 'border-line border-t pt-5';
+
+/**
+ * Einklappbarer Abschnitt (`details`). Am Desktop (Detail als Spalte) immer offen, am Handy
+ * startet er mit `defaultOpen`. Wer ihn selbst auf- oder zuklappt, behält den Zustand.
+ */
+function Fold({
+  summary,
+  defaultOpen,
+  className,
+  children,
+}: {
+  summary: ReactNode;
+  /** Startzustand am Handy. */
+  defaultOpen: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  const isDesktop = useIsDesktop();
+  const [open, setOpen] = useState(isDesktop || defaultOpen);
+  return (
+    <details
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      className={cn('group/fold', className)}
+    >
+      <summary className="hover:text-fg text-muted flex min-h-11 cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden">
+        <ChevronDown
+          aria-hidden="true"
+          className="size-4 shrink-0 transition-transform group-not-open/fold:-rotate-90"
+        />
+        <h4 className="font-display flex items-center gap-1.5 text-[13px] leading-[18px] font-semibold">
+          {summary}
+        </h4>
+      </summary>
+      <div className="pt-1">{children}</div>
+    </details>
+  );
+}
 
 /** Beschriftung und Wert, leere Werte fallen weg. */
 function Facts({ items }: { items: [string, ReactNode][] }) {
@@ -115,9 +162,13 @@ function FlagList({ talk }: { talk: Talk }) {
   return (
     <ul className="flex flex-col gap-2" aria-label="Hinweise">
       {talk.flags.map((f, i) => (
-        <li key={i} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        <li
+          key={i}
+          className="flex flex-col items-start gap-1 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2"
+        >
+          {/* Mobil steht der Hinweis unter der Marke, damit der Text nicht je nach Markenbreite versetzt beginnt. */}
           <LevelPill level={f.level}>{f.tag}</LevelPill>
-          <span className="min-w-0 flex-1 basis-56">{f.why}</span>
+          <span className="min-w-0 sm:flex-1 sm:basis-56">{f.why}</span>
           {f.fix && actions && (
             <Button
               type="button"
@@ -271,14 +322,26 @@ function Ablauf({ talk, ctx }: { talk: Talk; ctx: Ctx }) {
           const steps = talk.steps.filter((s) => s.def.phase === i && s.status !== 'na');
           if (!steps.length) return null;
           return (
-            <div key={name}>
-              <p className="text-muted mb-0.5 text-[13px] leading-[18px] font-medium">{name}</p>
+            <Fold
+              key={name}
+              // Am Handy sind erledigte Phasen zu, offene Schritte bleiben sichtbar.
+              defaultOpen={steps.some((s) => s.status !== 'done' && s.status !== 'implied')}
+              summary={
+                <>
+                  {name}
+                  <span className="font-body font-normal">
+                    · {steps.filter((s) => s.status === 'done' || s.status === 'implied').length}{' '}
+                    von {steps.length}
+                  </span>
+                </>
+              }
+            >
               <ul>
                 {steps.map((s) => (
                   <StepRow key={s.def.key} talk={talk} step={s} ctx={ctx} />
                 ))}
               </ul>
-            </div>
+            </Fold>
           );
         })}
       </div>
@@ -549,13 +612,16 @@ function RelatedTodos({ talk, today }: { talk: Talk; today: Date }) {
     return [...related].sort((a, b) => Number(a.isDone) - Number(b.isDone));
   }, [query.data, talk, today]);
   return (
-    <div className={DIVIDER}>
-      <SubHeading>
+    <Fold
+      className={DIVIDER}
+      defaultOpen={false}
+      summary={
         <span className="inline-flex items-center gap-1.5">
           <ListTodo aria-hidden="true" className="size-4" />
           Verknüpfte To-dos ({query.data ? list.length : '…'})
         </span>
-      </SubHeading>
+      }
+    >
       {query.isError ? (
         <p className="text-muted text-sm">Die To-dos konnten nicht geladen werden.</p>
       ) : !query.data ? (
@@ -584,7 +650,7 @@ function RelatedTodos({ talk, today }: { talk: Talk; today: Date }) {
           ))}
         </ul>
       )}
-    </div>
+    </Fold>
   );
 }
 
@@ -613,18 +679,16 @@ export function TalkBody({ talk, ctx }: { talk: Talk; ctx: Ctx }) {
         ))}
       </div>
       {cell(r, 'Abstract') && (
-        <div className={DIVIDER}>
-          <SubHeading>Abstract</SubHeading>
+        <Fold summary="Abstract" defaultOpen={false} className={DIVIDER}>
           <Prose>{cell(r, 'Abstract')}</Prose>
-        </div>
+        </Fold>
       )}
       {isHeld(talk) && <AfterTalk talk={talk} />}
       <RelatedTodos talk={talk} today={ctx.today} />
       {cell(r, 'Notizen') && (
-        <div className={DIVIDER}>
-          <SubHeading>Notizen</SubHeading>
+        <Fold summary="Notizen" defaultOpen={false} className={DIVIDER}>
           <Prose>{cell(r, 'Notizen')}</Prose>
-        </div>
+        </Fold>
       )}
       <div className="border-line flex justify-end border-t pt-3">
         <ExtLink href={sheetUrl} className="min-h-11 py-2 text-sm">

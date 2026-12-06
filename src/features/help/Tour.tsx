@@ -3,7 +3,7 @@ import { useHasRole } from '@/features/access/CurrentUser';
 import { cn } from '@/ui/lib/utils';
 import { Button } from '@/ui/shadcn/button';
 import { useMoodEnabled } from '@/app/settings';
-import { useIsDesktop } from '@/ui/lib/useMediaQuery';
+import { useIsDesktop, useIsTouch } from '@/ui/lib/useMediaQuery';
 import { BLOCK_LABEL, SKIPPABLE_BLOCKS, TOUR_STEPS, type TourStep } from './tourSteps';
 
 interface Box {
@@ -96,6 +96,9 @@ export function Tour({ onClose, onFinished }: { onClose: () => void; onFinished:
   const isHr = useHasRole('hr');
   const [moodOn] = useMoodEnabled();
   const isDesktop = useIsDesktop();
+  // Handy oder Touch: Texte ohne Tastenkürzel, eigene Ziele (z. B. „Neues To-do“ statt Tastenkürzel-Knopf).
+  const touch = useIsTouch();
+  const mobile = !isDesktop || touch;
   // Schritte mit offenem Detail gibt es nur am Desktop (dort ist das Detail eine Seitenspalte).
   const steps = useMemo<TourStep[]>(
     () =>
@@ -105,7 +108,17 @@ export function Tour({ onClose, onFinished }: { onClose: () => void; onFinished:
     [isHr, moodOn, isDesktop],
   );
   const [index, setIndex] = useState(0);
-  const step = steps[index];
+  const base = steps[index];
+  const step = useMemo<TourStep | undefined>(() => {
+    if (!base) return undefined;
+    const m = mobile ? base.mobile : undefined;
+    if (!m) return base;
+    const { target: mt, ...rest } = m;
+    const merged: TourStep = { ...base, ...rest };
+    if (mt === null) delete merged.target;
+    else if (mt) merged.target = mt;
+    return merged;
+  }, [base, mobile]);
   const last = index === steps.length - 1;
   const inBlock = step ? steps.filter((s) => s.block === step.block) : [];
   const posInBlock = step ? inBlock.findIndex((s) => s.id === step.id) : 0;
@@ -282,15 +295,18 @@ export function Tour({ onClose, onFinished }: { onClose: () => void; onFinished:
         tabIndex={-1}
         key={step.id}
         className={cn(
-          'bg-surface text-fg border-line reveal absolute flex flex-col gap-3 rounded-lg border p-5 shadow-lg outline-none',
+          'bg-surface text-fg border-line reveal absolute flex flex-col rounded-lg border shadow-lg outline-none',
           narrow
             ? cn(
-                'inset-x-2',
-                sheetTop
-                  ? 'top-[calc(env(safe-area-inset-top)+56px)]'
-                  : 'bottom-[calc(env(safe-area-inset-bottom)+8px)]',
+                // Mobil kompakt: höchstens 45 % der Höhe, der Text scrollt bei Bedarf.
+                'inset-x-2 max-h-[45dvh] gap-2 p-3',
+                !spot
+                  ? 'top-1/2 -translate-y-1/2'
+                  : sheetTop
+                    ? 'top-[calc(env(safe-area-inset-top)+56px)]'
+                    : 'bottom-[calc(env(safe-area-inset-bottom)+8px)]',
               )
-            : 'w-[360px] max-w-[calc(100vw-24px)]',
+            : 'w-[360px] max-w-[calc(100vw-24px)] gap-3 p-5',
         )}
         style={
           !narrow && cardBox
@@ -303,20 +319,21 @@ export function Tour({ onClose, onFinished }: { onClose: () => void; onFinished:
         <p className="text-muted font-mono text-[13px]" aria-hidden="true">
           {BLOCK_LABEL[step.block]} · {posInBlock + 1} von {inBlock.length}
         </p>
-        <div className="flex items-start gap-3">
+        {/* Symbol und Titel in einer Zeile, der Text darunter (mobil über die ganze Breite). */}
+        <div className="grid min-h-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 max-md:overflow-y-auto">
           <Icon className="text-accent mt-0.5 size-5 shrink-0" aria-hidden="true" />
-          <div>
-            <h2 className="font-display text-[17px] leading-6 font-semibold">{step.title}</h2>
-            <p className="mt-1">{step.text}</p>
-          </div>
+          <h2 className="font-display text-[17px] leading-6 font-semibold">{step.title}</h2>
+          <p className="col-span-2 max-md:text-sm max-md:leading-5 md:col-span-1 md:col-start-2">
+            {step.text}
+          </p>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1 max-md:pt-0">
           <div className="flex flex-wrap gap-x-1">
-            <Button type="button" variant="ghost" onClick={abort}>
+            <Button type="button" variant="ghost" onClick={abort} className="max-md:px-2">
               Beenden
             </Button>
             {canSkipBlock && (
-              <Button type="button" variant="ghost" onClick={skipBlock}>
+              <Button type="button" variant="ghost" onClick={skipBlock} className="max-md:px-2">
                 Block überspringen
               </Button>
             )}

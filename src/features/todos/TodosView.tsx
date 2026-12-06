@@ -387,6 +387,26 @@ export function TodosView({
           ? 'Nichts offen.'
           : 'Im Sheet steht noch kein To-do.';
 
+  const filterPanel = (
+    <div id="todo-filter">
+      <FilterRow
+        scope={scope}
+        filters={filters}
+        patch={patch}
+        persons={persons}
+        areas={areas}
+        parked={parked}
+        onParked={setParked}
+        dirty={dirty}
+        onReset={() => setFilters(EMPTY_FILTERS)}
+        tiles={tiles}
+        tileCounts={counts}
+        tile={filters.tile}
+        onTile={(tile) => patch({ tile })}
+      />
+    </div>
+  );
+
   return (
     <section aria-labelledby="todos-title" className="space-y-4">
       {celebration && scope === 'meine' && <Confetti key={celebration} />}
@@ -402,6 +422,7 @@ export function TodosView({
         }}
         actions={
           <Button
+            data-tour="new-todo"
             onClick={() => setCreating(true)}
             disabled={!online}
             title={online ? 'Neues To-do (Taste n)' : OFFLINE_HINT}
@@ -510,6 +531,9 @@ export function TodosView({
             </p>
           )}
 
+          {/* Mobil direkt unter dem Filterknopf, nicht erst unter den Schlüsselzielen. */}
+          {!isDesktop && filtersOpen && filterPanel}
+
           <div data-tour="goals">
             <GoalsSection
               goals={goals}
@@ -520,25 +544,7 @@ export function TodosView({
             />
           </div>
 
-          {(isDesktop || filtersOpen) && (
-            <div id="todo-filter">
-              <FilterRow
-                scope={scope}
-                filters={filters}
-                patch={patch}
-                persons={persons}
-                areas={areas}
-                parked={parked}
-                onParked={setParked}
-                dirty={dirty}
-                onReset={() => setFilters(EMPTY_FILTERS)}
-                tiles={tiles}
-                tileCounts={counts}
-                tile={filters.tile}
-                onTile={(tile) => patch({ tile })}
-              />
-            </div>
-          )}
+          {isDesktop && filterPanel}
           <div className="grid items-start gap-6 pt-2 lg:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]">
             <div className="min-w-0">
               {list.shown === 0 ? (
