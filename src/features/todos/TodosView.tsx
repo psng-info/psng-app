@@ -139,7 +139,12 @@ export function TodosView({
   const create = useCreateTodo({
     onError,
     onSuccess: (id, v) => {
-      todoUndo.created(id, v['To-do'] ?? '');
+      // Ist nach dem Rückgängig noch das Detail dieses To-dos offen, zurück zur Liste (sonst „nicht gefunden“).
+      todoUndo.created(id, v['To-do'] ?? '', () => {
+        if (window.location.hash.toUpperCase().endsWith(`/${id.toUpperCase()}`)) {
+          navigateTodos(scope, undefined, true);
+        }
+      });
       navigateTodos(scope, id);
     },
   });
