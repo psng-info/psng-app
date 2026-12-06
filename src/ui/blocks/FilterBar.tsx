@@ -1,6 +1,7 @@
 import { Search, X } from 'lucide-react';
 import { useId } from 'react';
 import { cn } from '@/ui/lib/utils';
+import { NativeSelect } from './NativeSelect';
 import type { ReactNode } from 'react';
 
 export interface FilterOption {
@@ -115,7 +116,7 @@ function SelectField({ select }: { select: FilterSelect }): ReactNode {
       <label htmlFor={id} className="text-muted mb-1 block text-[13px] leading-[18px]">
         {select.label}
       </label>
-      <select
+      <NativeSelect
         id={id}
         value={select.value}
         onChange={(e) => select.onChange(e.target.value)}
@@ -127,7 +128,7 @@ function SelectField({ select }: { select: FilterSelect }): ReactNode {
             {o.count !== undefined ? ` (${o.count})` : ''}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </div>
   );
 }

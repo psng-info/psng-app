@@ -24,7 +24,7 @@
   --crit-soft: light-dark(#fde3ea, #4a1428);
   --ok: light-dark(#11755f, #6ee7c4);
   --ok-soft: light-dark(#d9f3ec, #0f3a30);
-  --glass: light-dark(rgb(250 245 255 / 0.8), rgb(30 16 51 / 0.8));
+  --glass: light-dark(rgb(250 245 255 / 0.94), rgb(30 16 51 / 0.94));
   --scrim: rgb(21 10 36 / 0.6);
   --shadow: rgb(138 31 176 / 0.2);
   --bg-gradient:
@@ -69,7 +69,7 @@
   --crit-soft: light-dark(#f3d5cf, #451d1a);
   --ok: light-dark(#355e2b, #a3c987);
   --ok-soft: light-dark(#dbe6c6, #24331a);
-  --glass: light-dark(rgb(251 245 230 / 0.88), rgb(38 27 19 / 0.88));
+  --glass: light-dark(rgb(251 245 230 / 0.94), rgb(38 27 19 / 0.94));
   --scrim: rgb(28 20 14 / 0.6);
   --shadow: rgb(43 29 18 / 0.25);
   --bg-gradient:
@@ -107,7 +107,7 @@
   --crit-soft: light-dark(#fde1e6, #3d1220);
   --ok: light-dark(#0f7a54, #6ee7b7);
   --ok-soft: light-dark(#d6f2e6, #0c3326);
-  --glass: light-dark(rgb(255 255 255 / 0.8), rgb(13 20 48 / 0.8));
+  --glass: light-dark(rgb(255 255 255 / 0.94), rgb(13 20 48 / 0.94));
   --scrim: rgb(4 8 20 / 0.65);
   --shadow: rgb(0 166 214 / 0.2);
   --bg-gradient:
@@ -147,7 +147,7 @@
   --crit-soft: light-dark(#fbd9de, #4a1a1f);
   --ok: light-dark(#2d6b4a, #8fd5ac);
   --ok-soft: light-dark(#e1f1e6, #1c3426);
-  --glass: light-dark(rgb(255 250 247 / 0.82), rgb(43 18 29 / 0.82));
+  --glass: light-dark(rgb(255 250 247 / 0.94), rgb(43 18 29 / 0.94));
   --scrim: rgb(31 11 19 / 0.55);
   --shadow: rgb(179 23 63 / 0.15);
   --bg-gradient:

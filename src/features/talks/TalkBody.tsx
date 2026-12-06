@@ -92,7 +92,7 @@ function ExtLink({
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        'text-accent inline-flex items-center gap-1 underline underline-offset-2',
+        'text-accent -my-2 inline-flex min-h-11 items-center gap-1 underline underline-offset-2',
         className,
       )}
     >
