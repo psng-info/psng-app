@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { cn } from '@/ui/lib/utils';
+import { NativeSelect } from './NativeSelect';
 
 const control =
   'border-input bg-card text-foreground min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-base disabled:opacity-50 aria-[invalid=true]:border-crit';
@@ -58,7 +59,7 @@ export function SelectField({
   return (
     <Field label={label} error={error} hint={hint} className={className}>
       {({ id, describedBy, invalid }) => (
-        <select
+        <NativeSelect
           id={id}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -71,7 +72,7 @@ export function SelectField({
               {o.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       )}
     </Field>
   );

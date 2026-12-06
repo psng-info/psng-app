@@ -68,7 +68,7 @@ export function NewTodoSheet({
 }) {
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" className="glass mx-auto w-full max-w-xl">
+      <SheetContent side="bottom" className="mx-auto w-full max-w-xl">
         {open && (
           <NewForm
             onCreate={onCreate}

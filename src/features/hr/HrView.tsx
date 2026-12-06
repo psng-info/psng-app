@@ -406,7 +406,7 @@ export function HrView() {
           <SheetContent
             side="bottom"
             aria-describedby={undefined}
-            className="glass mx-auto w-full max-w-xl"
+            className="mx-auto w-full max-w-xl"
           >
             {detail}
           </SheetContent>

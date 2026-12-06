@@ -19,6 +19,7 @@ import { formatShort } from '@/domain/dates';
 import type { Person } from '@/domain/people';
 import { tokensOf, type ConflictInfo, type LinkTarget, type Todo } from '@/domain/todos';
 import { controlClass } from '@/ui/blocks/fields';
+import { NativeSelect } from '@/ui/blocks/NativeSelect';
 import { cn } from '@/ui/lib/utils';
 import { Button } from '@/ui/shadcn/button';
 import { SheetTitle } from '@/ui/shadcn/sheet';
@@ -79,20 +80,20 @@ function OwnerSelect({
       <label htmlFor="detail-owner" className="sr-only">
         Owner ändern
       </label>
-      <select
+      <NativeSelect
         id="detail-owner"
         value={value}
         disabled={disabled}
         title={title}
         onChange={(e) => onChange(e.target.value)}
-        className={cn(controlClass, 'min-h-10 truncate py-1')}
+        className={cn(controlClass, 'truncate py-1')}
       >
         {all.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </>
   );
 }
@@ -280,7 +281,7 @@ export function TodoDetail({
               href={t.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-accent inline-flex items-center gap-1 underline underline-offset-2"
+              className="text-accent -my-2 inline-flex min-h-11 items-center gap-1 underline underline-offset-2"
             >
               öffnen
               <ExternalLink className="size-3.5" aria-hidden="true" />
@@ -298,7 +299,7 @@ export function TodoDetail({
                       type="button"
                       onClick={() => onOpenLinked(l.id)}
                       title={`${l.title} (${l.status})`}
-                      className="text-accent inline-flex min-h-8 items-center gap-1 underline underline-offset-2"
+                      className="text-accent inline-flex min-h-11 items-center gap-1 underline underline-offset-2"
                     >
                       <span className="font-mono text-[13px]">{l.id}</span>
                       <span className="max-w-[12rem] truncate">{l.title}</span>

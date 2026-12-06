@@ -17,7 +17,7 @@ export function ShortcutsSheet({ open, onClose }: { open: boolean; onClose: () =
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
       <SheetContent
         side="bottom"
-        className="glass mx-auto w-full max-w-md lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-[calc(50%+116px)] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-lg lg:border lg:pb-4"
+        className="mx-auto w-full max-w-md lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-[calc(50%+116px)] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-lg lg:border lg:pb-4"
       >
         <SheetHeader className="pr-10">
           <SheetTitle>Tastenkürzel</SheetTitle>
