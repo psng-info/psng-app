@@ -15,6 +15,7 @@ import type { Talk } from '@/domain/talks/types';
 import { SelectField, TextArea, TextField } from '@/ui/blocks';
 import { Button } from '@/ui/shadcn/button';
 import { useCurrentUser } from '../access/CurrentUser';
+import { useTalkUndo } from './useTalkUndo';
 
 const YES_NO_OPTIONS = [
   { value: '', label: 'Keine Angabe' },
@@ -57,8 +58,10 @@ export function ReportForm({ talk }: { talk: Talk }) {
   const [errors, setErrors] = useState<ReportErrors>({});
   const [formError, setFormError] = useState('');
   const [saved, setSaved] = useState(false);
+  const talkUndo = useTalkUndo();
   const save = useCreateReport({
-    onSuccess: () => {
+    onSuccess: (written, v) => {
+      talkUndo.reportSaved(v.talk, written);
       setInput(EMPTY_REPORT);
       setSaved(true);
     },

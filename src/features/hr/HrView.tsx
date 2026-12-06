@@ -33,6 +33,7 @@ import { Button } from '@/ui/shadcn/button';
 import { Sheet, SheetContent } from '@/ui/shadcn/sheet';
 import { AbortedList } from './AbortedList';
 import { MoodGauge } from './MoodGauge';
+import { useHrUndo } from './useHrUndo';
 import { ActionList } from './ActionList';
 import { PersonDetail } from './PersonDetail';
 import { PersonRow } from './PersonRow';
@@ -60,6 +61,7 @@ function haystack(p: Person): string {
  */
 export function HrView() {
   const query = useHrData();
+  const hrUndo = useHrUndo();
   const update = useUpdateCandidate();
   const addNote = useAddCandidateNote();
   const user = useCurrentUser();
@@ -121,14 +123,24 @@ export function HrView() {
   const entry = (s: string) => ({ key: s, label: s, count: counts.get(s) ?? 0 });
   const toggleStage = (s: string): void => setStage((cur) => (cur === s ? null : s));
 
-  const edit = (p: Person, set: HrSet) => update.mutate({ key: p.key, name: p.name, set });
+  // mutateAsync statt mutate mit Rückruf: schnelle Folgeklicks dürfen den Rückgängig-Eintrag nicht verlieren.
+  const edit = (p: Person, set: HrSet) => {
+    update.mutateAsync({ key: p.key, name: p.name, set }).then(
+      (change) => {
+        if (change) hrUndo.candidateChanged(p.name, change);
+      },
+      () => undefined, // Fehler zeigt `update.error`
+    );
+  };
   const sheetPerson = sheet ? (people.find((p) => p.key === sheet.key) ?? null) : null;
   const selected = openKey ? (people.find((p) => p.key === openKey) ?? null) : null;
   const open = (p: Person): void => setOpenKey(p.key);
   const close = (): void => setOpenKey(null);
   const von = user.name.trim().split(/\s+/)[0] ?? '';
-  const onAddNote = (p: Person, text: string) =>
-    addNote.mutateAsync({ person: p.name, text, von, today: new Date() });
+  const onAddNote = async (p: Person, text: string) => {
+    const written = await addNote.mutateAsync({ person: p.name, text, von, today: new Date() });
+    if (written) hrUndo.noteAdded(p.name, written);
+  };
 
   // Esc schließt die Detailspalte, solange kein Sheet offen ist und nicht getippt wird.
   useEffect(() => {

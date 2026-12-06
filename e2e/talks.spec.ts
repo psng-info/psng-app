@@ -81,7 +81,7 @@ test('Talks: Schritt-Owner ändern, Schritt abhaken, Eckdaten ändern (Demo)', a
   ).toBeVisible();
   await expect(card.getByText('Raum 3 reserviert')).toBeVisible();
   await expect(
-    page.getByRole('status').filter({ hasText: 'Gespeichert: Raum/Zoom.' }),
+    page.getByRole('status').filter({ hasText: 'Raum/Zoom Owner Lokale Orga' }),
   ).toBeVisible();
 
   // Schritt direkt abhaken: der Fortschritt steigt
@@ -133,4 +133,28 @@ test('Talks: Bericht direkt ausfüllen und speichern (Demo)', async ({ page }) =
 
   await expect(form.getByText('Bericht gespeichert.')).toBeVisible();
   await expect(card.getByText(/Bericht vorhanden: von Demo am \d{2}\.\d{2}\.\d{4}/)).toBeVisible();
+});
+
+test('Talks: Schritt ändern und über den Knopf im Rahmen zurücknehmen (Demo)', async ({ page }) => {
+  await fixToday(page);
+  await page.goto(`/#/talks/${KEY}`);
+  const card = page.getByRole('complementary', { name: 'Detail' });
+  await expect(card.getByRole('heading', { name: /^Ablauf/ })).toBeVisible();
+  const step = /^Raum bzw\. Zoom organisiert bearbeiten/;
+  const before = (await card.getByRole('button', { name: step }).getAttribute('aria-label')) ?? '';
+
+  await card.getByRole('button', { name: step }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByLabel('Owner').selectOption('Lokale Orga');
+  await sheet.getByRole('button', { name: 'Speichern' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(
+    card.getByRole('button', { name: 'Raum bzw. Zoom organisiert bearbeiten, Owner: Lokale Orga' }),
+  ).toBeVisible();
+
+  const frame = page.getByRole('complementary').getByRole('button', { name: /^Rückgängig/ });
+  await expect(frame).toHaveAccessibleName(/^Rückgängig: .*Raum\/Zoom Owner Lokale Orga$/);
+  await frame.click();
+  await expect(page.getByText(/^Rückgängig: .*Raum\/Zoom wie vorher$/)).toBeVisible();
+  await expect(card.getByRole('button', { name: before })).toBeVisible();
 });

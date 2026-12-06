@@ -27,7 +27,6 @@ export function Notes({ person: p, onAdd }: Props) {
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState(false);
   const comment = p.k['Kommentar'];
   const shown = all ? p.notes : p.notes.slice(0, NOTES_SHOWN);
 
@@ -36,11 +35,9 @@ export function Notes({ person: p, onAdd }: Props) {
     if (!text.trim() || saving || !online) return;
     setSaving(true);
     setError('');
-    setSaved(false);
     onAdd(p, text).then(
       () => {
         setText('');
-        setSaved(true);
         setSaving(false);
       },
       (err: unknown) => {
@@ -91,10 +88,7 @@ export function Notes({ person: p, onAdd }: Props) {
           label="Neue Notiz"
           value={text}
           rows={3}
-          onChange={(v) => {
-            setText(v);
-            setSaved(false);
-          }}
+          onChange={setText}
           error={error || undefined}
           hint={online ? undefined : OFFLINE_HINT}
         />
@@ -108,9 +102,6 @@ export function Notes({ person: p, onAdd }: Props) {
           >
             {saving ? 'Speichert …' : 'Notiz speichern'}
           </Button>
-          <p role="status" className="text-muted text-sm">
-            {saved ? 'Notiz gespeichert' : ''}
-          </p>
         </div>
       </form>
     </section>

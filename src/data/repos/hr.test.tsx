@@ -136,12 +136,12 @@ describe('addCandidateNote', () => {
     today: new Date(2026, 11, 6),
   };
 
-  it('liest frisch, hängt eine Zeile in Kopfzeilen-Reihenfolge an und gibt die Zeilennummer zurück', async () => {
+  it('liest frisch, hängt eine Zeile in Kopfzeilen-Reihenfolge an und gibt sie zurück', async () => {
     const f = new Fake();
     f.notes = [['Von', 'Notiz', 'Datum', 'Person', 'Quelle']];
     const row = await addCandidateNote(f, NOTE);
     expect(f.reads).toBe(1);
-    expect(row).toBe(2);
+    expect(row).toEqual(['Lennert', 'Hat zugesagt.', '06.12.2026', 'Ben Bunt', 'Orga-App']);
     expect(f.appends).toEqual([
       ['Notizen!A1', ['Lennert', 'Hat zugesagt.', '06.12.2026', 'Ben Bunt', 'Orga-App']],
     ]);

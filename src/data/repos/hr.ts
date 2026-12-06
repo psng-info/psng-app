@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDate } from '@/domain/dates';
-import { checkEdit, cellText, type HrRaw, type HrSet } from '@/domain/hr';
+import { checkEdit, cellText, HR_BOOL, type HrRaw, type HrSet } from '@/domain/hr';
 import { headerOf, rowsOf, type Values } from '@/domain/rows';
 import { norm } from '@/domain/text';
 import { useSheets } from '../AdapterContext';
 import { RANGES, REFETCH, SHEET_IDS, STALE_MS, TABS } from '../config';
+import { clearAppendedRow, sameValue } from '../sheets/appended';
 import { SheetsError, type SheetsAdapter } from '../sheets/SheetsAdapter';
 import { safeRow } from '../sheets/cellValue';
 import { a1, quoteTab, requireColumns } from '../sheets/table';
@@ -58,28 +59,79 @@ export function findCandidateRow(values: Values, name: string): number {
   return hits[0]?._row ?? 0;
 }
 
+/** Was `writeCandidate` geändert hat, zum Zurücknehmen: je Zelle Spalte, Wert davor (wie gelesen) und danach. */
+export interface CandidateChange {
+  /** Name wie beim Schreiben, daraus wird die Zeile wiedergefunden. */
+  name: string;
+  cells: { col: string; before: string; after: string | boolean }[];
+}
+
 /**
  * Schreibt einzelne Zellen in den Tab Kandidaten. Liest die Tabelle vorher frisch,
  * findet die Zeile über den Namen und die Spalten über die Kopfzeile. Nie für Abbrüche.
+ * Gibt die Änderung samt den Werten davor zurück (`null`, wenn nichts zu schreiben war).
  */
 export async function writeCandidate(
   sheets: SheetsAdapter,
   name: string,
   set: HrSet,
-): Promise<void> {
+): Promise<CandidateChange | null> {
   const edit = checkEdit(set);
   const cols = Object.keys(edit);
-  if (cols.length === 0) return;
+  if (cols.length === 0) return null;
   const [fresh] = await sheets.batchGet(SHEET_IDS.hr, [RANGES.hr.kandidaten]);
   const values = fresh ?? [];
   const header = requireColumns(values, ['Vorname', 'Nachname', ...cols], TABS.kandidaten);
   const row = findCandidateRow(values, name);
+  const current = values[row - 1] ?? [];
+  const change: CandidateChange = {
+    name,
+    cells: Object.entries(edit).map(([col, after]) => ({
+      col,
+      before: String(current[header.indexOf(col)] ?? ''),
+      after,
+    })),
+  };
   await writeCells(
     sheets,
     SHEET_IDS.hr,
     Object.entries(edit).map(([col, v]) => ({
       a1: a1(TABS.kandidaten, header.indexOf(col), row),
       value: v,
+    })),
+  );
+  return change;
+}
+
+/**
+ * Änderung an einer Kandidat:in zurücknehmen: frisch lesen, Zeile über den Namen finden, prüfen, dass jede Zelle noch
+ * den geschriebenen Wert hat (Haken und Datum wie gelesen verglichen), sonst `conflict`. Dann die alten Werte zurück.
+ */
+export async function revertCandidate(
+  sheets: SheetsAdapter,
+  change: CandidateChange,
+): Promise<void> {
+  const [fresh] = await sheets.batchGet(SHEET_IDS.hr, [RANGES.hr.kandidaten]);
+  const values = fresh ?? [];
+  const header = requireColumns(
+    values,
+    ['Vorname', 'Nachname', ...change.cells.map((c) => c.col)],
+    TABS.kandidaten,
+  );
+  const row = findCandidateRow(values, change.name);
+  const current = values[row - 1] ?? [];
+  for (const c of change.cells) {
+    if (!sameValue(String(current[header.indexOf(c.col)] ?? ''), c.after)) {
+      throw new SheetsError('conflict', 'Inzwischen im Sheet geändert. Nicht rückgängig gemacht.');
+    }
+  }
+  await writeCells(
+    sheets,
+    SHEET_IDS.hr,
+    change.cells.map((c) => ({
+      a1: a1(TABS.kandidaten, header.indexOf(c.col), row),
+      // Ein Haken, der vorher leer war, bleibt leer, sonst als Haken (TRUE/FALSE) zurück.
+      value: HR_BOOL.has(c.col) && c.before !== '' ? c.before.toUpperCase() === 'TRUE' : c.before,
     })),
   );
 }
@@ -168,18 +220,29 @@ function noteRow(header: string[], n: NewNote): string[] {
 
 /**
  * Hängt eine Notiz als neue Zeile an den Tab Notizen. Liest die Kopfzeile frisch, Spalten über den Namen.
- * Gibt die von Google gemeldete Zeilennummer zurück (für ein Rückgängig), `null` wenn Google sie nicht nennt.
- * Leerer Text: nichts tun.
+ * Gibt die angehängte Zeile zurück (für ein Rückgängig mit `clearCandidateNote`). Leerer Text: nichts tun, `null`.
  */
-export async function addCandidateNote(sheets: SheetsAdapter, n: NewNote): Promise<number | null> {
+export async function addCandidateNote(
+  sheets: SheetsAdapter,
+  n: NewNote,
+): Promise<string[] | null> {
   const text = n.text.trim();
   if (!text) return null;
   const [fresh] = await sheets.batchGet(SHEET_IDS.hr, [RANGES.hr.notizen]);
   const header = requireColumns(fresh ?? [], ['Datum', 'Person', 'Notiz'], TABS.notizen);
-  const row = safeRow(noteRow(header, { ...n, text }));
+  const written = noteRow(header, { ...n, text });
+  const row = safeRow(written);
   checkCellLength(row);
-  return sheets.append(SHEET_IDS.hr, `${quoteTab(TABS.notizen)}!A1`, row);
+  await sheets.append(SHEET_IDS.hr, `${quoteTab(TABS.notizen)}!A1`, row);
+  return written;
 }
+
+/** Notiz zurücknehmen: die angehängte Zeile (`written` aus `addCandidateNote`) wird geleert, nicht gelöscht. */
+export const clearCandidateNote = (
+  sheets: SheetsAdapter,
+  written: (string | boolean)[],
+): Promise<void> =>
+  clearAppendedRow(sheets, SHEET_IDS.hr, TABS.notizen, RANGES.hr.notizen, written);
 
 /** Schreibt eine Notiz. Optimistisch: die Zeile erscheint sofort, bei Fehler Rücksetzen auf den alten Stand. */
 export function useAddCandidateNote() {

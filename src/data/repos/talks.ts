@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { parseDate, startOfDay } from '@/domain/dates';
 import { headerOf, type Values } from '@/domain/rows';
+import { findLectureRow, isTalkId, talkKey } from '@/domain/talks/model';
 import {
   missingReportColumns,
   reportRow,
@@ -21,6 +22,7 @@ import {
 } from '@/domain/talks/write';
 import { useSheets } from '../AdapterContext';
 import { RANGES, REFETCH, SHEET_IDS, STALE_MS, TABS } from '../config';
+import { clearAppendedRow } from '../sheets/appended';
 import { safeRow } from '../sheets/cellValue';
 import { SheetsError, type SheetsAdapter } from '../sheets/SheetsAdapter';
 import { a1, quoteTab, requireColumns } from '../sheets/table';
@@ -76,13 +78,19 @@ export async function logStep(
   sheets: SheetsAdapter,
   entry: StepLogInput,
   today: Date,
-): Promise<void> {
+): Promise<string[]> {
   const values = await fresh(sheets, RANGES.talks.steps);
   const header = requireColumns(values, ['Zeitpunkt', 'Talk', 'Schritt'], TABS.steps);
-  const row = safeRow(stepLogRow(header, entry, today));
+  const written = stepLogRow(header, entry, today);
+  const row = safeRow(written);
   checkCellLength(row);
   await sheets.append(SHEET_IDS.lectures, `${quoteTab(TABS.steps)}!A1`, row);
+  return written;
 }
+
+/** Schritt-Änderung zurücknehmen: die angehängte Zeile (`written` aus `logStep`) wird geleert, nicht gelöscht. */
+export const clearStepLog = (sheets: SheetsAdapter, written: (string | boolean)[]): Promise<void> =>
+  clearAppendedRow(sheets, SHEET_IDS.lectures, TABS.steps, RANGES.talks.steps, written);
 
 export interface ReportEntry {
   /** Talk-Schlüssel `TT.MM.JJJJ · Speaker`, kommt in die Spalte Lecture. */
@@ -97,7 +105,7 @@ export async function createReport(
   sheets: SheetsAdapter,
   entry: ReportEntry,
   now: Date,
-): Promise<void> {
+): Promise<string[]> {
   const first = Object.values(validateReport(entry.input))[0];
   if (first) throw new SheetsError('invalid', first);
   const values = await fresh(sheets, RANGES.talks.reports);
@@ -105,10 +113,16 @@ export async function createReport(
   if (missing.length > 0) {
     throw new SheetsError('missing_column', `Spalte „${missing[0]}“ fehlt im Tab ${TABS.reports}.`);
   }
-  const row = safeRow(reportRow(headerOf(values), entry.input, entry.talk, entry.by, now));
+  const written = reportRow(headerOf(values), entry.input, entry.talk, entry.by, now);
+  const row = safeRow(written);
   checkCellLength(row);
   await sheets.append(SHEET_IDS.lectures, `${quoteTab(TABS.reports)}!A1`, row);
+  return written;
 }
+
+/** Bericht zurücknehmen: die angehängte Zeile (`written` aus `createReport`) wird geleert, nicht gelöscht. */
+export const clearReport = (sheets: SheetsAdapter, written: (string | boolean)[]): Promise<void> =>
+  clearAppendedRow(sheets, SHEET_IDS.lectures, TABS.reports, RANGES.talks.reports, written);
 
 /** Gleicher Zellinhalt? Datumswerte zählen als gleich, wenn sie denselben Tag meinen (12.1.26 = 12.01.2026). */
 function sameCell(col: string, a: string, b: string): boolean {
@@ -117,6 +131,15 @@ function sameCell(col: string, a: string, b: string): boolean {
   const da = parseDate(a);
   const db = parseDate(b);
   return !!da && !!db && +da === +db;
+}
+
+/** Was `updateLecture` geändert hat, zum Zurücknehmen: je Zelle Spalte, Wert davor und danach. */
+export interface LectureChange {
+  /** Schlüssel beim Ändern. */
+  key: string;
+  /** Schlüssel danach (ändert sich ohne ID, wenn das Datum geändert wird). */
+  newKey: string;
+  cells: { col: string; before: string; after: string }[];
 }
 
 /**
@@ -131,7 +154,7 @@ export async function updateLecture(
   key: string,
   set: Record<string, string>,
   expected?: Record<string, string>,
-): Promise<void> {
+): Promise<LectureChange> {
   let found: ReturnType<typeof lectureChanges>;
   const values = await fresh(sheets, RANGES.talks.lectures);
   requireColumns(values, ['Datum', 'Speaker'], TABS.lectures);
@@ -160,6 +183,48 @@ export async function updateLecture(
     SHEET_IDS.lectures,
     found.cells.map((c) => ({ a1: a1(TABS.lectures, c.index, found.row), value: c.value })),
   );
+  const dated = found.cells.find((c) => c.col === 'Datum');
+  const speaker = String(current[values[0]?.indexOf('Speaker') ?? -1] ?? '');
+  return {
+    key,
+    newKey: dated && !isTalkId(key) ? talkKey(parseDate(dated.value), speaker) : key,
+    cells: found.cells.map((c) => ({
+      col: c.col,
+      before: String(current[c.index] ?? ''),
+      after: c.value,
+    })),
+  };
+}
+
+/**
+ * Eckdaten zurücknehmen: frisch lesen, Zeile über den Schlüssel finden (zuerst den neuen, bei geändertem Datum ohne ID),
+ * prüfen, dass jede geänderte Zelle noch den geschriebenen Wert hat, sonst `conflict`. Dann die alten Werte zurück.
+ */
+export async function revertLecture(sheets: SheetsAdapter, change: LectureChange): Promise<void> {
+  const values = await fresh(sheets, RANGES.talks.lectures);
+  const header = requireColumns(
+    values,
+    ['Datum', 'Speaker', ...change.cells.map((c) => c.col)],
+    TABS.lectures,
+  );
+  const row = findLectureRow(values, change.newKey) ?? findLectureRow(values, change.key);
+  if (row === null) {
+    throw new SheetsError('conflict', 'Inzwischen im Sheet geändert. Nicht rückgängig gemacht.');
+  }
+  const current = values[row - 1] ?? [];
+  for (const c of change.cells) {
+    if (!sameCell(c.col, String(current[header.indexOf(c.col)] ?? ''), c.after)) {
+      throw new SheetsError('conflict', 'Inzwischen im Sheet geändert. Nicht rückgängig gemacht.');
+    }
+  }
+  await writeCells(
+    sheets,
+    SHEET_IDS.lectures,
+    change.cells.map((c) => ({
+      a1: a1(TABS.lectures, header.indexOf(c.col), row),
+      value: c.before,
+    })),
+  );
 }
 
 const today = (): Date => startOfDay(new Date());
@@ -178,7 +243,7 @@ export interface LectureUpdate {
   expected?: Record<string, string>;
 }
 
-export function useLogStep(callbacks: WriteCallbacks<StepLogInput, void> = {}) {
+export function useLogStep(callbacks: WriteCallbacks<StepLogInput, string[]> = {}) {
   const sheets = useSheets();
   const qc = useQueryClient();
   return useMutation({
@@ -200,7 +265,7 @@ export function useLogStep(callbacks: WriteCallbacks<StepLogInput, void> = {}) {
 }
 
 /** Bericht speichern. Keine optimistische Anzeige: der Bericht erscheint nach dem Neulesen. */
-export function useCreateReport(callbacks: WriteCallbacks<ReportEntry, void> = {}) {
+export function useCreateReport(callbacks: WriteCallbacks<ReportEntry, string[]> = {}) {
   const sheets = useSheets();
   const qc = useQueryClient();
   return useMutation({
@@ -212,7 +277,7 @@ export function useCreateReport(callbacks: WriteCallbacks<ReportEntry, void> = {
   });
 }
 
-export function useUpdateLecture(callbacks: WriteCallbacks<LectureUpdate, void> = {}) {
+export function useUpdateLecture(callbacks: WriteCallbacks<LectureUpdate, LectureChange> = {}) {
   const sheets = useSheets();
   const qc = useQueryClient();
   return useMutation({
