@@ -1,6 +1,6 @@
 # Migration: Talk-ID in der Spalte `ID`
 
-Stand: Der Code der App unterstützt die Spalte `ID` im Tab Lectures. Das Sheet ist noch nicht geändert. Ohne die Spalte läuft alles wie bisher mit dem Schlüssel `TT.MM.JJJJ · Speaker`.
+Stand: Spalte `ID` ist seit 06.12.2026 im Tab Lectures angelegt (siehe unten). Ohne ID in einer Zeile läuft diese Zeile wie bisher mit dem Schlüssel `TT.MM.JJJJ · Speaker`.
 
 ## Verhalten der App
 - Hat Lectures eine Spalte `ID` und die Zeile einen Wert wie `L007`, ist das der Talk-Schlüssel. Links lauten dann `#/talks/L007`.
@@ -22,3 +22,7 @@ Stand: Der Code der App unterstützt die Spalte `ID` im Tab Lectures. Das Sheet 
 - Apps Scripts, die nach Spaltenposition lesen, vorher prüfen: die neue Spalte steht am Ende und verschiebt nichts. Skripte, die ganze Zeilen kopieren oder eine feste Spaltenzahl annehmen, kurz testen.
 - Ändert sich Datum oder Speaker eines Talks, bleibt die ID gleich. Das ist der Zweck der Migration: Log und Berichte verlieren den Talk nicht.
 - Ein Formular-Dropdown, das Talks aus Lectures baut, kann bei `Datum · Speaker` bleiben.
+
+## Stand
+
+Am 06.12.2026 angelegt: Spalte `ID` (U) im Tab Lectures, L001 bis L008 nach Datum. Neue Talks im Sheet bitte mit der nächsten freien ID eintragen (L009 ff.).
