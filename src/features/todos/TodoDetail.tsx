@@ -291,7 +291,7 @@ export function TodoDetail({
         )}
         {linked.length > 0 && (
           <Row term="Verknüpft">
-            <ul className="flex flex-wrap gap-x-2 gap-y-1">
+            <ul className="flex flex-col">
               {linked.map((l) => (
                 <li key={l.id}>
                   {l.found ? (
@@ -299,10 +299,10 @@ export function TodoDetail({
                       type="button"
                       onClick={() => onOpenLinked(l.id)}
                       title={`${l.title} (${l.status})`}
-                      className="text-accent inline-flex min-h-11 items-center gap-1 underline underline-offset-2"
+                      className="text-accent inline-flex min-h-11 items-baseline gap-2 py-2.5 text-left underline underline-offset-2"
                     >
                       <span className="font-mono text-[13px]">{l.id}</span>
-                      <span className="max-w-[12rem] truncate">{l.title}</span>
+                      <span className="line-clamp-2 min-w-0">{l.title}</span>
                     </button>
                   ) : (
                     <span className="text-muted" title="ID nicht gefunden">
