@@ -32,12 +32,55 @@ export function talkKey(date: Date | null, speakerCell: string): string {
   return `${date ? formatDate(date) : 'ohne Datum'} · ${String(speakerCell ?? '').trim()}`;
 }
 
+/** Sieht der Schlüssel wie eine Talk-ID aus (`L007`)? */
+export const isTalkId = (key: string): boolean => /^L\d+$/i.test(key.trim());
+
+/** Nächste freie Talk-ID `L###` (höchste vorhandene plus 1, mindestens L001). Liest die Spalte `ID`. */
+export function nextTalkId(values: Values): string {
+  const iId = (values[0] ?? []).map((h) => String(h).trim()).indexOf('ID');
+  let max = 0;
+  if (iId >= 0) {
+    for (const row of values.slice(1)) {
+      const m = /^L(\d+)$/i.exec(String(row[iId] ?? '').trim());
+      if (m) max = Math.max(max, Number(m[1]));
+    }
+  }
+  return `L${String(max + 1).padStart(3, '0')}`;
+}
+
+/** Talk zu einem Routen-Parameter: Schlüssel, alter Schlüssel (`Datum · Speaker`) oder ID. */
+export function resolveTalk<T extends { key: string; legacyKey: string }>(
+  talks: T[],
+  param: string | undefined,
+): T | undefined {
+  if (!param) return undefined;
+  return (
+    talks.find((t) => t.key === param) ??
+    talks.find((t) => t.legacyKey === param) ??
+    (isTalkId(param)
+      ? talks.find((t) => t.key.toUpperCase() === param.trim().toUpperCase())
+      : undefined)
+  );
+}
+
 /**
  * Sheet-Zeilennummer (Kopfzeile = 1) der Lecture zu `key`, frisch aus `values` gesucht.
+ * Sieht der Schlüssel wie eine ID aus (`L007`), zählt nur die Spalte `ID`.
  * Erst gleiches Datum und exakte Speaker-Zelle, dann gleiches Datum und `nameMatch`. Sonst null.
  */
 export function findLectureRow(values: Values, key: string): number | null {
   const head = (values[0] ?? []).map((h) => String(h).trim());
+  if (isTalkId(key)) {
+    const iId = head.indexOf('ID');
+    if (iId < 0) return null;
+    const at = values.slice(1).findIndex(
+      (c) =>
+        String(c[iId] ?? '')
+          .trim()
+          .toUpperCase() === key.trim().toUpperCase(),
+    );
+    return at < 0 ? null : at + 2;
+  }
   const iDate = head.indexOf('Datum');
   const iSpeaker = head.indexOf('Speaker');
   if (iDate < 0 || iSpeaker < 0) return null;
@@ -193,9 +236,12 @@ function speakerFor(name: string, speakers: Speaker[], forms: Row[]): TalkSpeake
 }
 
 /** Berichte zu einem Talk: Lecture-Feld „Datum · Speaker“, sonst „Falls nicht in der Liste“-Felder. */
-function reportsFor(names: string[], date: Date | null, reports: Row[]): Row[] {
+function reportsFor(id: string, names: string[], date: Date | null, reports: Row[]): Row[] {
   return reports.filter((p) => {
-    const parts = cell(p, 'Lecture').split(' · ');
+    const lecture = cell(p, 'Lecture');
+    if (id && lecture.toUpperCase() === id.toUpperCase()) return true;
+    if (isTalkId(lecture)) return false;
+    const parts = lecture.split(' · ');
     if (parts.length >= 2) {
       const rDate = parts[0] === 'ohne Datum' ? null : parseDate(parts[0]);
       const sameDate = !rDate || !date || +rDate === +date;
@@ -239,8 +285,11 @@ export function buildTalksModel(input: TalksInput, today: Date): TalksModel {
     .map((raw) => {
       const date = parseDate(cell(raw, 'Datum'));
       const names = splitNames(cell(raw, 'Speaker'));
+      const legacyKey = talkKey(date, cell(raw, 'Speaker'));
+      const id = cell(raw, 'ID');
       return {
-        key: talkKey(date, cell(raw, 'Speaker')),
+        key: isTalkId(id) ? id.toUpperCase() : legacyKey,
+        legacyKey,
         row: raw._row,
         date,
         dd: date ? daysFrom(date, today) : null,
@@ -248,7 +297,7 @@ export function buildTalksModel(input: TalksInput, today: Date): TalksModel {
         title: cell(raw, 'Titel') || '(ohne Titel)',
         names,
         speakers: names.map((n) => speakerFor(n, speakers, forms)),
-        reports: reportsFor(names, date, reports),
+        reports: reportsFor(isTalkId(id) ? id : '', names, date, reports),
         log: [],
         raw,
       };
@@ -257,8 +306,11 @@ export function buildTalksModel(input: TalksInput, today: Date): TalksModel {
   // Log zuordnen: exakter Schlüssel, sonst Speaker-Teil per nameMatch, aber nur bei genau einem Treffer
   for (const entry of log) {
     const key = entry.talk.trim();
-    let target = bases.find((t) => t.key === key);
-    if (!target) {
+    let target =
+      bases.find((t) => t.key === key) ??
+      bases.find((t) => t.legacyKey === key) ??
+      (isTalkId(key) ? bases.find((t) => t.key === key.toUpperCase()) : undefined);
+    if (!target && !isTalkId(key)) {
       const speakerPart = key.split(' · ').slice(1).join(' · ');
       const candidates = bases.filter((t) => t.names.some((n) => nameMatch(n, speakerPart)));
       if (candidates.length === 1) target = candidates[0];
