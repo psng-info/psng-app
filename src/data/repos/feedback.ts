@@ -9,6 +9,7 @@ import { headerOf } from '@/domain/rows';
 import { useSheets } from '../AdapterContext';
 import { RANGES, SHEET_IDS, TABS } from '../config';
 import { safeRow } from '../sheets/cellValue';
+import { checkCellLength } from '../sheets/write';
 import { SheetsError, type SheetsAdapter } from '../sheets/SheetsAdapter';
 import { quoteTab } from '../sheets/table';
 import type { WriteCallbacks } from './todos';
@@ -28,7 +29,7 @@ export async function createFeedback(
   now: Date,
 ): Promise<void> {
   const first = Object.values(validateFeedback(entry.input))[0];
-  if (first) throw new SheetsError('unknown', first);
+  if (first) throw new SheetsError('invalid', first);
   const [values] = await sheets.batchGet(SHEET_IDS.feedback, [RANGES.feedback]);
   const header = headerOf(values ?? []);
   const missing = missingFeedbackColumns(header);
@@ -38,11 +39,9 @@ export async function createFeedback(
       `Spalte „${missing[0]}“ fehlt im Tab ${TABS.feedback}.`,
     );
   }
-  await sheets.append(
-    SHEET_IDS.feedback,
-    `${quoteTab(TABS.feedback)}!A1`,
-    safeRow(feedbackRow(header, entry.input, entry.email, entry.view, now)),
-  );
+  const row = safeRow(feedbackRow(header, entry.input, entry.email, entry.view, now));
+  checkCellLength(row);
+  await sheets.append(SHEET_IDS.feedback, `${quoteTab(TABS.feedback)}!A1`, row);
 }
 
 export function useCreateFeedback(callbacks: WriteCallbacks<FeedbackEntry, void> = {}) {
