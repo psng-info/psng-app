@@ -29,17 +29,20 @@ export function buddyName(buddy: string | undefined): string {
     .trim();
 }
 
-/** Neueste Notiz je Person (nach Datum, bei Gleichstand die spätere Zeile). */
-function latestNotes(notes: Row[]): Map<string, Row> {
-  const by = new Map<string, { t: number; i: number; n: Row }>();
+/** Alle Notizen je Person, neueste zuerst (nach Datum, bei Gleichstand die spätere Zeile). Zeilen ohne Text fehlen. */
+function notesByPerson(notes: Row[]): Map<string, Rec[]> {
+  const by = new Map<string, { t: number; i: number; n: Row }[]>();
   notes.forEach((n, i) => {
     const key = norm(n['Person']);
-    if (!key) return;
+    if (!key || !String(n['Notiz'] ?? '').trim()) return;
     const t = parseDate(n['Datum'])?.getTime() ?? 0;
-    const prev = by.get(key);
-    if (!prev || t > prev.t || (t === prev.t && i > prev.i)) by.set(key, { t, i, n });
+    const list = by.get(key) ?? [];
+    list.push({ t, i, n });
+    by.set(key, list);
   });
-  return new Map([...by].map(([k, v]) => [k, v.n]));
+  return new Map(
+    [...by].map(([k, list]) => [k, list.sort((a, b) => b.t - a.t || b.i - a.i).map((x) => x.n)]),
+  );
 }
 
 /** Baut alle Personen: Kandidaten, Abbrüche und Leute, die nur das Formular ausgefüllt haben. */
@@ -47,7 +50,7 @@ export function buildPeople(raw: HrRaw, today: Date): Person[] {
   const kand = rowsOf(raw.kandidaten).filter((k) => k['Vorname'] || k['Nachname'] || k['E-Mail']);
   const abbr = rowsOf(raw.abbrueche).filter((k) => k['Vorname'] || k['Nachname']);
   const form = rowsOf(raw.formular);
-  const notes = latestNotes(rowsOf(raw.notizen));
+  const notes = notesByPerson(rowsOf(raw.notizen));
 
   const formByMail = new Map<string, Row>();
   const formByName = new Map<string, Row>();
@@ -83,7 +86,8 @@ export function buildPeople(raw: HrRaw, today: Date): Person[] {
       last,
       dl,
       wv,
-      note: notes.get(norm(name)) ?? null,
+      note: notes.get(norm(name))?.[0] ?? null,
+      notes: notes.get(norm(name)) ?? [],
       flags: flagsOf({ k, status, isAbbruch, active, last, dl, wv }, today),
       active,
       closed: CLOSED.has(stage),
@@ -134,7 +138,8 @@ export function buildPeople(raw: HrRaw, today: Date): Person[] {
       last: null,
       dl: null,
       wv: null,
-      note: notes.get(norm(name)) ?? null,
+      note: notes.get(norm(name))?.[0] ?? null,
+      notes: notes.get(norm(name)) ?? [],
       flags: [{ lvl: 'new', tag: 'Neu', why: 'Formular da, noch keine Zeile im Tab Kandidaten' }],
       active: true,
       closed: false,

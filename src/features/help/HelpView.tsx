@@ -203,8 +203,9 @@ function Overview({ isHr }: { isHr: boolean }) {
         <Part title="Kandidat:innen">
           <p>
             Die Pipeline zeigt, wer in welcher Stufe steht, und der Handlungsbedarf, wo etwas
-            wartet. Jede Person hat eine Checkliste. Kontaktdaten erscheinen nur auf Klick und
-            stehen nie in Listen. Dieser Bereich ist nur für die Rolle HR sichtbar.
+            wartet. Jede Person hat eine Checkliste und ihre Notizen, neue Notizen schreibst du
+            direkt im Detail. Kontaktdaten erscheinen nur auf Klick und stehen nie in Listen. Dieser
+            Bereich ist nur für die Rolle HR sichtbar.
           </p>
         </Part>
       )}

@@ -38,7 +38,10 @@ export interface Person {
   last: Date | null;
   dl: Date | null;
   wv: Date | null;
+  /** Neueste Notiz aus dem Tab Notizen, sonst null. */
   note: Rec | null;
+  /** Alle Notizen der Person aus dem Tab Notizen, neueste zuerst. */
+  notes: Rec[];
   flags: Flag[];
   active: boolean;
   closed: boolean;

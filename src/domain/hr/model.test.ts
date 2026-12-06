@@ -89,6 +89,28 @@ describe('buildPeople', () => {
     expect(buildPeople(r, TODAY)[0]?.note?.['Notiz']).toBe('B');
   });
 
+  it('alle Notizen je Person, neueste zuerst; leere Zeilen und andere Personen fehlen', () => {
+    const r = raw([{ Vorname: 'Ben', Nachname: 'Bunt' }], {
+      notizen: [
+        ['Datum', 'Person', 'Quelle', 'Notiz', 'Von'],
+        ['05.11.2026', 'Ben Bunt', '', 'alt', ''],
+        ['10.11.2026', 'Ben Bunt', '', 'A', ''],
+        ['10.11.2026', 'ben  bunt', '', 'B', ''],
+        ['12.11.2026', 'Ben Bunt', '', '  ', ''],
+        ['11.11.2026', 'Cem Cord', '', 'fremd', ''],
+      ],
+    });
+    const p = buildPeople(r, TODAY)[0];
+    expect(p?.notes.map((n) => n['Notiz'])).toEqual(['B', 'A', 'alt']);
+    expect(p?.note?.['Notiz']).toBe('B');
+  });
+
+  it('ohne Notizen: notes leer, note null', () => {
+    const p = buildPeople(raw([{ Vorname: 'Ben', Nachname: 'Bunt' }]), TODAY)[0];
+    expect(p?.notes).toEqual([]);
+    expect(p?.note).toBeNull();
+  });
+
   it('Vorname und Nachname fehlen: „(ohne Namen)“ nur mit Mail', () => {
     const r = raw([{ 'E-Mail': 'x@y.org' }]);
     expect(buildPeople(r, TODAY)[0]?.name).toBe('(ohne Namen)');
