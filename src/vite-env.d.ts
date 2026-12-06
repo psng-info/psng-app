@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+/// <reference types="vite-plugin-pwa/client" />
 
 interface ImportMetaEnv {
   /** `sheets` (echte Google Sheets mit Login) oder `demo` (Fixtures ohne Login). */
