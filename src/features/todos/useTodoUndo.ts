@@ -74,8 +74,12 @@ export function useTodoUndo(team: readonly Person[]) {
         entry(`Notiz zu ${id} gespeichert`, `Notiz zu ${id} entfernt`, () =>
           revertNote(sheets, id, change),
         ),
-      created: (id: string, title: string): void =>
-        entry(`${id} angelegt`, `${id} wieder entfernt`, () => clearCreatedTodo(sheets, id, title)),
+      /** Nach dem Anlegen. `onUndone` läuft, wenn die Zeile wieder geleert ist (z. B. offenes Detail schließen). */
+      created: (id: string, title: string, onUndone?: () => void): void =>
+        entry(`${id} angelegt`, `${id} wieder entfernt`, async () => {
+          await clearCreatedTodo(sheets, id, title);
+          onUndone?.();
+        }),
     };
   }, [push, sheets, qc, team]);
 }
