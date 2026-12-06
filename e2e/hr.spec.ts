@@ -69,10 +69,30 @@ test.describe('Kandidat:innen (Demo)', () => {
     await expect(save).toBeDisabled();
     await field.fill('Test aus dem Klickpfad');
     await save.click();
-    await expect(notes.getByText('Notiz gespeichert')).toBeVisible();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Notiz zu Anselm gespeichert' }),
+    ).toBeVisible();
     await expect(field).toHaveValue('');
     await expect(notes.getByRole('listitem').first()).toContainText('Test aus dem Klickpfad');
     await expect(notes.getByRole('listitem').first()).toContainText('Demo');
+
+    // Strg+Z nimmt die Notiz zurück
+    await page.getByRole('main').click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('Control+z');
+    await expect(page.getByText('Rückgängig: Notiz zu Anselm entfernt')).toBeVisible();
+    await expect(notes.getByText('Test aus dem Klickpfad')).toHaveCount(0);
+  });
+
+  test('Haken setzen und über den Knopf im Rahmen zurücknehmen', async ({ page }) => {
+    await personRow(page, /Marlene Oswald/).click();
+    const box = detail(page).getByRole('checkbox', { name: /Aufgabe \/ Projekt vereinbart/ });
+    await box.click();
+    await expect(box).toBeChecked();
+    const frame = page.getByRole('complementary').getByRole('button', { name: /^Rückgängig/ });
+    await expect(frame).toHaveAccessibleName('Rückgängig: Marlene: Aufgabe vereinbart abgehakt');
+    await frame.click();
+    await expect(page.getByText('Rückgängig: Marlene: wie vorher')).toBeVisible();
+    await expect(box).not.toBeChecked();
   });
 
   test('Esc schließt das Detail', async ({ page }) => {

@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useUndo } from '@/app/undo';
 import { useCurrentUser, useTeam } from '@/features/access/CurrentUser';
 import { memberMatcher } from '@/features/access/team';
 import {
@@ -10,7 +11,7 @@ import {
 } from '@/data/repos/talks';
 import { useOnline } from '@/data/online';
 import { SheetsError } from '@/data/sheets/SheetsAdapter';
-import { navigate } from '@/app/router';
+import { navigate, parseHash } from '@/app/router';
 import { parseDate, startOfDay } from '@/domain/dates';
 import {
   TALK_TILES,
@@ -29,9 +30,7 @@ import {
   PageHeader,
   Section,
   Skeleton,
-  ToastRegion,
   type StatEntry,
-  type ToastData,
 } from '@/ui/blocks';
 import { flashElement } from '@/ui/lib/flash';
 import { useIsDesktop } from '@/ui/lib/useMediaQuery';
@@ -48,6 +47,7 @@ import { Numbers } from './Numbers';
 import { SpeakerPool } from './SpeakerPool';
 import { TalkDetail } from './TalkDetail';
 import { TalkList } from './TalkList';
+import { useTalkUndo } from './useTalkUndo';
 
 /** Kurze Beschriftung je Schnellfilter, so wie sie in der Zahlenzeile steht. Der volle Text steht als Tooltip. */
 const STAT_LABEL: Record<string, string> = {
@@ -119,18 +119,25 @@ export function TalksView({
   const [stepTarget, setStepTarget] = useState<{ talk: string; step: string } | null>(null);
   const [factsTarget, setFactsTarget] = useState<string | null>(null);
   const [problem, setProblem] = useState('');
-  const [toast, setToast] = useState<ToastData | null>(null);
-  const say = useCallback((message: string): void => {
-    setToast((t) => ({ id: (t?.id ?? 0) + 1, message }));
-  }, []);
-  const dismissToast = useCallback(() => setToast(null), []);
+  const { notify } = useUndo();
+  const talkUndo = useTalkUndo();
   const log = useLogStep({
     onError: (e) => setProblem(writeError(e)),
-    onSuccess: (_r, v) => say(`Gespeichert: ${v.step}.`),
+    onSuccess: (written, v) => talkUndo.stepLogged(v.talk, v.step, v, written),
   });
   const lecture = useUpdateLecture({
     onError: (e) => setProblem(writeError(e)),
-    onSuccess: () => say('Eckdaten gespeichert.'),
+    onSuccess: (change, v) => {
+      if (change.cells.length === 0) {
+        notify('Keine Änderung an den Eckdaten.');
+        return;
+      }
+      talkUndo.lectureChanged(v.key, change, () => {
+        // Datum zurück = alter Schlüssel: ist gerade der neue offen, das Detail mitnehmen
+        if (change.newKey !== change.key && parseHash(window.location.hash).param === change.newKey)
+          navigate('talks', change.key);
+      });
+    },
   });
   const pending = usePendingTalkWrites();
 
@@ -391,7 +398,6 @@ export function TalksView({
           onSave={saveStep}
         />
         <FactsSheet talk={factsTalk} onClose={() => setFactsTarget(null)} onSave={saveFacts} />
-        <ToastRegion toast={toast} onDismiss={dismissToast} />
       </section>
     </TalkActionsContext.Provider>
   );

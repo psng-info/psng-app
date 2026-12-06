@@ -186,8 +186,9 @@ function Overview({ isHr }: { isHr: boolean }) {
           Fortschritt der Ziele und Filtern. Der Filter Status zeigt mit Zahl, was überfällig ist,
           diese Woche fällig ist oder wartet. Abhaken geht mit dem Kreis vor der Zeile. Notiz und
           Owner stehen im Detail. Mit „Rückgängig“ (Knopf links unten oder am Handy oben,
-          Strg/Cmd+Z) nimmst du die letzten Änderungen an To-dos zurück, auch ein neu angelegtes
-          To-do. Das gilt nur in dieser Sitzung. Hat inzwischen jemand dieselbe Zelle im Sheet
+          Strg/Cmd+Z) nimmst du die letzten Änderungen zurück: bei To-dos auch ein neu angelegtes
+          To-do, bei Talks Schritte, Eckdaten und Berichte, bei Kandidat:innen Status, Haken und
+          Notizen. Das gilt nur in dieser Sitzung. Hat inzwischen jemand dieselbe Zelle im Sheet
           geändert, bleibt alles wie es ist. Geleerte Zeilen bleiben im Sheet stehen.
         </p>
       </Part>

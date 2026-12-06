@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { UndoProvider } from '@/app/undo';
 import { AuthProvider } from '@/auth/AuthProvider';
 import { AdapterProvider } from '@/data/AdapterContext';
 import { DemoAdapter } from '@/data/sheets/DemoAdapter';
@@ -16,7 +17,9 @@ function setup(param?: string) {
       <AuthProvider>
         <AdapterProvider>
           <AccessGate>
-            <TalksView today={TODAY} {...(param ? { param } : {})} />
+            <UndoProvider>
+              <TalksView today={TODAY} {...(param ? { param } : {})} />
+            </UndoProvider>
           </AccessGate>
         </AdapterProvider>
       </AuthProvider>

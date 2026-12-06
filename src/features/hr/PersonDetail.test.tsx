@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildPeople } from '@/domain/hr';
 import { TODAY, raw } from '@/domain/hr/test-helpers';
@@ -91,7 +91,7 @@ describe('PersonDetail', () => {
     expect(screen.getAllByText(/^Text \d$/)).toHaveLength(5);
   });
 
-  it('Notiz speichern: leert das Feld und meldet es', async () => {
+  it('Notiz speichern: leert das Feld', async () => {
     const onAdd = renderNotes(0);
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
     const save = screen.getByRole('button', { name: 'Notiz speichern' });
@@ -99,8 +99,7 @@ describe('PersonDetail', () => {
     fireEvent.change(screen.getByLabelText('Neue Notiz'), { target: { value: 'Hallo' } });
     fireEvent.click(save);
     expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ name: 'Mia Beispiel' }), 'Hallo');
-    expect(await screen.findByText('Notiz gespeichert')).toBeInTheDocument();
-    expect(screen.getByLabelText('Neue Notiz')).toHaveValue('');
+    await waitFor(() => expect(screen.getByLabelText('Neue Notiz')).toHaveValue(''));
   });
 
   it('Notiz speichern scheitert: Fehler lokal, Text bleibt', async () => {
