@@ -14,6 +14,7 @@ import { TalksView } from '@/features/talks';
 import { TodosView } from '@/features/todos';
 import { MobileHeader, TabBar } from './MobileNav';
 import { isLegacyMeine, useHashRoute, type Route, type TodoScope } from './router';
+import { FxLayer } from './FxLayer';
 import { Sidebar } from './Sidebar';
 import { UndoProvider } from './undo';
 import { useTheme } from './theme';
@@ -22,15 +23,18 @@ export function App() {
   // Das Design gilt schon auf der Anmeldeseite.
   useTheme();
   return (
-    <AccessGate>
-      <UndoProvider>
-        <IntroProvider>
-          <FeedbackProvider>
-            <Shell />
-          </FeedbackProvider>
-        </IntroProvider>
-      </UndoProvider>
-    </AccessGate>
+    <>
+      <FxLayer />
+      <AccessGate>
+        <UndoProvider>
+          <IntroProvider>
+            <FeedbackProvider>
+              <Shell />
+            </FeedbackProvider>
+          </IntroProvider>
+        </UndoProvider>
+      </AccessGate>
+    </>
   );
 }
 

@@ -21,7 +21,7 @@ export function Sidebar({
   isBpsa: boolean;
 }) {
   return (
-    <aside className="bg-surface-2 border-line fixed inset-y-0 left-0 z-30 hidden w-58 flex-col border-r lg:flex">
+    <aside className="fx-edge-r bg-surface-2 border-line fixed inset-y-0 left-0 z-30 hidden w-58 flex-col border-r lg:flex">
       <div className="px-3 pt-5 pb-4">
         <HomeLink />
       </div>
@@ -134,7 +134,7 @@ function SideLink({ item, current }: { item: NavItem; current: boolean }) {
           className="bg-accent-brand absolute top-2 bottom-2 -left-3 w-[3px] rounded-r"
         />
       )}
-      <item.icon className="size-5 shrink-0" aria-hidden="true" />
+      <item.icon className={cn('size-5 shrink-0', current && 'fx-icon-glow')} aria-hidden="true" />
       {item.label}
     </a>
   );

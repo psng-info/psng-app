@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useSetting } from './settings';
 
 export type Theme = 'light' | 'dark' | 'system';
-export type Palette = 'psng' | 'psychedelic' | 'medieval' | 'arcane' | 'love';
+export type Palette = 'psng' | 'psychedelic' | 'medieval' | 'arcane' | 'love' | 'kosmos';
 
 const KEY = 'psng-theme';
 const PALETTE_KEY = 'psng-palette';
@@ -14,6 +14,7 @@ export const PALETTES: { value: Palette; label: string }[] = [
   { value: 'medieval', label: 'Medieval' },
   { value: 'arcane', label: 'Arcane' },
   { value: 'love', label: 'Love' },
+  { value: 'kosmos', label: 'Kosmos' },
 ];
 
 const isTheme = (v: string): v is Theme => v === 'light' || v === 'dark' || v === 'system';

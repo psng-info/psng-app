@@ -113,6 +113,7 @@ test('Einstellungen: Theme wählen setzt data-palette und bleibt nach dem Neulad
     ['Psychedelic', 'psychedelic'],
     ['Medieval', 'medieval'],
     ['Arcane', 'arcane'],
+    ['Kosmos', 'kosmos'],
     ['Love', 'love'],
   ] as const) {
     await group.getByRole('radio', { name: label }).check();
@@ -129,6 +130,30 @@ test('Einstellungen: Theme wählen setzt data-palette und bleibt nach dem Neulad
   expect(meta).toBe(bg);
   await group.getByRole('radio', { name: 'PSNG (Standard)' }).check();
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'psng');
+});
+
+test('Effekt-Ebenen: aus beim Standard, an in einem Theme, still bei reduzierter Bewegung', async ({
+  page,
+}) => {
+  const style = (sel: string, prop: string) =>
+    page.evaluate<string>(
+      `getComputedStyle(document.querySelector(${JSON.stringify(sel)})).${prop}`,
+    );
+  await page.goto('/#/todos');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'psng');
+  await expect(page.locator('.fx')).toBeHidden();
+
+  await page.evaluate(`localStorage.setItem('psng-palette', 'kosmos')`);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'kosmos');
+  expect(await style('.fx', 'display')).toBe('block');
+  expect(await style('.fx-a', 'animationName')).not.toBe('none');
+  // Die Ebenen fangen keine Klicks ab.
+  expect(await style('.fx', 'pointerEvents')).toBe('none');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await style('.fx-a', 'animationName')).toBe('none');
+  await page.evaluate(`localStorage.removeItem('psng-palette')`);
 });
 
 test('Einstellungen: Mood-Meter aus blendet die Stimmung aus', async ({ page }) => {

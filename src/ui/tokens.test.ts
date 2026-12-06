@@ -71,7 +71,7 @@ const palettes = {
   ...parsePalettes(tokensCss),
   ...parsePalettes(themesCss),
 };
-const NAMES = ['psng', 'psychedelic', 'medieval', 'arcane', 'love'];
+const NAMES = ['psng', 'psychedelic', 'medieval', 'arcane', 'love', 'kosmos'];
 const MODES: Mode[] = ['light', 'dark'];
 
 const SOFT_PAIRS: [string, string][] = [
@@ -115,6 +115,21 @@ describe('Paletten', () => {
           for (const [fg, soft] of SOFT_PAIRS) {
             check(fg, soft);
             check(fg, 'surface');
+          }
+        });
+
+        it('Text bleibt auf den Effekt-Farben lesbar (30 % --fx-1 … --fx-6 auf bg)', () => {
+          const bg = rgbOf(t, 'bg');
+          const fx = Object.keys(t).filter((k) => /^fx-\d$/.test(k));
+          for (const tint of fx) {
+            const worst = mix(bg, rgbOf(t, tint), 0.3);
+            for (const fg of ['fg', 'muted']) {
+              const ratio = contrast(rgbOf(t, fg), worst);
+              expect(
+                ratio,
+                `${fg} auf bg+30 % ${tint}: ${ratio.toFixed(2)}:1`,
+              ).toBeGreaterThanOrEqual(4.5);
+            }
           }
         });
 

@@ -22,3 +22,12 @@ Der Koordinator wünscht sich optionale, persönliche Farbwelten (Psychedelic, M
 - Vier zusätzliche Schriftpakete (sieben woff2-Dateien, je 6 bis 23 kB, zusammen etwa 100 kB). Sie werden nur geladen, wenn ein Theme sie braucht, liegen aber im Offline-Cache der App-Hülle.
 - Ein neues Theme: Block in `themes.css`, Eintrag in `PALETTES`, Test läuft automatisch.
 - Neue UI nutzt nur Tokens (`bg-surface`, `text-accent`, `var(--…)`). Wer einen rohen Farbwert schreibt, bricht den Test.
+
+## Nachtrag 06.12.2026: Effekte und Kosmos
+
+- **Effekt-Ebenen.** `src/app/FxLayer.tsx` legt drei leere Flächen (`.fx-a`, `.fx-b`, `.fx-c`) und einen SVG-Filter (`#fx-warp`, Wellen-Verzerrung) fest hinter den Inhalt. Was darauf liegt, steht nur in `themes.css` (Abschnitt „Effekte“): kreisender Regenbogen und verzerrte Ringe (Psychedelic), Pergament-Körnung und Kerzenlicht (Medieval), Gitter, Scanlines und Abtaststrahl (Arcane), Herzen und Funkeln (Love), Nebel, Sterne und Sternschnuppe (Kosmos). Muster sind Masken, ihre Farbe kommt aus Tokens.
+- **Leuchten und Kanten** über Tokens: `--glow` (Hauptknöpfe), `--icon-glow` (aktives Symbol), `--heading-glow` (h1, h2), `--edge`/`--edge-v` (Kante an Kopfzeile, Tab-Leiste, Seitenleiste). Beim Standard alle aus.
+- **Lesbarkeit.** Effekt-Farben heißen `--fx-1` ff. Der Test prüft Text und `muted` auf `--bg` plus 30 % jeder Effekt-Farbe. Dafür wurde `muted` in vier Themes leicht kräftiger. Listen und Karten liegen weiter auf deckenden Flächen.
+- **Leistung.** Bewegt wird nur `transform` und `opacity`. Der kreisende Regenbogen ändert einen Winkel (`@property --fx-angle`) in Stufen, fünfmal pro Sekunde.
+- **Aus** bei `prefers-reduced-motion` (stehen still), `prefers-reduced-transparency` und `prefers-contrast: more` (ganz weg), ebenso in Browsern ohne `light-dark()`.
+- **Kosmos** nutzt Space Grotesk (schon im Paket), keine neue Abhängigkeit.
