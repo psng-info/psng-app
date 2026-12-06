@@ -70,10 +70,13 @@ function SheetContent({
         }}
       >
         {children}
-        <SheetPrimitive.Close className="absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-md hover:bg-secondary">
-          <XIcon className="size-4" />
-          <span className="sr-only">Schließen</span>
-        </SheetPrimitive.Close>
+        {/* Klebt oben im scrollenden Sheet (visuell zuerst, im DOM zuletzt), damit „Schließen“ immer erreichbar bleibt. */}
+        <div className="sticky top-0 z-20 order-first -mt-4 -mb-4 flex h-0 justify-end">
+          <SheetPrimitive.Close className="bg-card/90 hover:bg-secondary -mt-2 -mr-2 inline-flex size-11 items-center justify-center rounded-md">
+            <XIcon className="size-4" />
+            <span className="sr-only">Schließen</span>
+          </SheetPrimitive.Close>
+        </div>
       </SheetPrimitive.Content>
     </SheetPrimitive.Portal>
   );

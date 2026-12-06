@@ -74,7 +74,7 @@ export function HomeLink({ className }: { className?: string }) {
           navigate('todos');
         }}
         className={cn(
-          'hover:bg-line/60 flex items-center gap-3 rounded-lg px-2 py-1 transition-colors',
+          'hover:bg-line/60 flex min-h-11 items-center gap-3 rounded-lg px-2 py-1 transition-colors',
           className,
         )}
       >

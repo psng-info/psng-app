@@ -21,7 +21,7 @@ export function MobileHeader() {
 
 const tabClass = (current: boolean) =>
   cn(
-    'flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[12px] leading-4',
+    'flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] leading-4',
     current ? 'text-accent font-bold' : 'text-muted',
   );
 

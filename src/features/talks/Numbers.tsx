@@ -98,7 +98,7 @@ export function Numbers({
                       e.preventDefault();
                       onOpen(talk.key);
                     }}
-                    className="hover:text-accent block min-h-6 text-sm break-words sm:truncate underline-offset-2 hover:underline"
+                    className="hover:text-accent block min-h-11 py-2.5 text-sm break-words md:min-h-6 md:py-0 sm:truncate underline-offset-2 hover:underline"
                     title={talk.title}
                   >
                     <span className="font-mono text-[0.8125rem]">
