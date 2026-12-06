@@ -73,6 +73,83 @@
   --radius: 0.625rem;
 }
 
+/* Fallback für Browser ohne light-dark() (z. B. iOS vor 17.5): der Standard „psng“ mit festen Werten,
+   hell und dunkel getrennt. Die optionalen Themes greifen dort nicht (die Auswahl hat nur Wirkung auf
+   neueren Geräten), der Standard bleibt aber vollständig. Werte müssen dem Block oben entsprechen,
+   das prüft src/ui/tokens.test.ts. */
+@supports not (color: light-dark(#000, #fff)) {
+  :root,
+  :root[data-palette] {
+    --bg: #f7f5f3;
+    --surface: #fff;
+    --surface-2: #efebe8;
+    --fg: #1f1a1c;
+    --muted: #635b5f;
+    --line: #e3ddd9;
+    --line-strong: #cfc7c3;
+    --accent: #b03a5e;
+    --accent-brand: #c94a6e;
+    --accent2: #dc776b;
+    --accent-soft: #f8e8ed;
+    --on-accent: #fff;
+    --warn: #8a5800;
+    --warn-soft: #fbf0d9;
+    --crit: #b32f33;
+    --crit-soft: #fbe5e3;
+    --ok: #2e6a44;
+    --ok-soft: #e3f0e7;
+    --glass: rgb(255 255 255 / 0.78);
+    --bg-gradient: none;
+    --bg-anim: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']),
+    :root[data-palette]:not([data-theme='light']) {
+      --bg: #141213;
+      --surface: #1c191b;
+      --surface-2: #242023;
+      --fg: #eee8ea;
+      --muted: #a79da2;
+      --line: #322d30;
+      --line-strong: #443d41;
+      --accent: #ee8aa6;
+      --accent-brand: #e06d8f;
+      --accent2: #eea092;
+      --accent-soft: #3a222b;
+      --on-accent: #141213;
+      --warn: #e2ad5e;
+      --warn-soft: #33281a;
+      --crit: #f08f89;
+      --crit-soft: #3b1f1f;
+      --ok: #86c8a0;
+      --ok-soft: #1d3125;
+      --glass: rgb(28 25 27 / 0.78);
+    }
+  }
+  :root[data-theme='dark'],
+  :root[data-palette][data-theme='dark'] {
+    --bg: #141213;
+    --surface: #1c191b;
+    --surface-2: #242023;
+    --fg: #eee8ea;
+    --muted: #a79da2;
+    --line: #322d30;
+    --line-strong: #443d41;
+    --accent: #ee8aa6;
+    --accent-brand: #e06d8f;
+    --accent2: #eea092;
+    --accent-soft: #3a222b;
+    --on-accent: #141213;
+    --warn: #e2ad5e;
+    --warn-soft: #33281a;
+    --crit: #f08f89;
+    --crit-soft: #3b1f1f;
+    --ok: #86c8a0;
+    --ok-soft: #1d3125;
+    --glass: rgb(28 25 27 / 0.78);
+  }
+}
+
 /* Tailwind-Farben und Schriften aus den Tokens. */
 @theme inline {
   --color-bg: var(--bg);

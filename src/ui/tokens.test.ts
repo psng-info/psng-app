@@ -143,3 +143,27 @@ describe('Standard', () => {
     expect(t['accent-brand']).toBe('#c94a6e');
   });
 });
+
+describe('Fallback ohne light-dark()', () => {
+  const fallback = tokensCss.slice(tokensCss.indexOf('@supports not (color: light-dark('));
+  const values = (sel: RegExp): Tokens => {
+    const body = fallback.match(sel)?.[1] ?? '';
+    return Object.fromEntries(
+      [...body.matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)].map((d) => [
+        d[1] ?? '',
+        (d[2] ?? '').trim(),
+      ]),
+    );
+  };
+  const light = values(/:root,\s*:root\[data-palette\]\s*\{([^}]*)\}/);
+  const dark = values(
+    /:root\[data-theme='dark'\],\s*:root\[data-palette\]\[data-theme='dark'\]\s*\{([^}]*)\}/,
+  );
+
+  it('enthält den Standard „psng“ mit denselben Werten wie light-dark()', () => {
+    const psng = palettes['psng'];
+    expect(psng).toBeDefined();
+    for (const [key, v] of Object.entries(psng?.light ?? {})) expect(light[key], key).toBe(v);
+    for (const [key, v] of Object.entries(psng?.dark ?? {})) expect(dark[key], key).toBe(v);
+  });
+});
