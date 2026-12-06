@@ -44,6 +44,11 @@ export interface TourStep {
   open?: 'talk' | 'person';
   /** Schritt nur, wenn das Mood-Meter an ist. */
   needsMood?: boolean;
+  /**
+   * Fassung für Handy und Touch (schmaler Bildschirm oder Finger statt Maus): ohne Tastenkürzel,
+   * mit Tipp-Anleitung. `target: null` lässt das Ziel weg, der Schritt erscheint dann mittig.
+   */
+  mobile?: { title?: string; text?: string; target?: string | null };
 }
 
 export type TourBlock = 'start' | 'todos' | 'talks' | 'kandidaten' | 'ende';
@@ -106,6 +111,10 @@ export const TOUR_STEPS: TourStep[] = [
     icon: Filter,
     hash: '#/todos/alle',
     target: '[role="group"][aria-label="Filter"]',
+    mobile: {
+      text: 'Tippe auf „Filter“: Status (überfällig, diese Woche, wartet, ohne Owner, Prio A, jeweils mit Zahl), Bereich, Person und zuletzt bearbeitet.',
+      target: 'button[aria-controls="todo-filter"]',
+    },
   },
   {
     id: 'abhaken',
@@ -115,6 +124,9 @@ export const TOUR_STEPS: TourStep[] = [
     icon: Check,
     hash: '#/todos/alle',
     target: '[aria-label^="Als erledigt markieren"]',
+    mobile: {
+      text: 'Tippe auf den Kreis vor der Zeile, um abzuhaken. Die App schreibt sofort ins Sheet. Unten erscheint ein Hinweis mit „Rückgängig“, falls es ein Versehen war. Den Pfeil-Knopf oben rechts gibt es auch danach noch.',
+    },
   },
   {
     id: 'detail',
@@ -124,6 +136,7 @@ export const TOUR_STEPS: TourStep[] = [
     icon: PanelRight,
     hash: '#/todos/alle',
     target: 'aside[aria-label="Detail"]',
+    mobile: { target: 'li[data-todo-id]' },
   },
   {
     id: 'neu',
@@ -133,6 +146,11 @@ export const TOUR_STEPS: TourStep[] = [
     icon: Plus,
     hash: '#/todos/alle',
     target: 'button[aria-label="Tastenkürzel anzeigen"]',
+    mobile: {
+      title: 'Neues To-do',
+      text: 'Mit „Neues To-do“ oben legst du ein To-do an. Danach findest du es in der Liste und kannst Owner und Notiz im Detail setzen.',
+      target: '[data-tour="new-todo"]',
+    },
   },
 
   // Talks

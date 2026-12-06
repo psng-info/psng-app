@@ -7,13 +7,25 @@ import { cn } from '@/ui/lib/utils';
 import { useStoredFlag } from '@/ui/lib/useStoredFlag';
 import { dueShort } from './format';
 
-/** Ein Segment je To-do des Ziels: erledigt, überfällig, offen. */
-function segmentsOf(g: Goal): { kind: SegmentKind }[] {
+/**
+ * Ein Segment je To-do des Ziels: erledigt, überfällig, offen. Die Titel der To-dos (soweit bekannt)
+ * kommen als Namen an die Segmente, auf Touch zeigt sie ein Tippen.
+ */
+function segmentsOf(g: Goal, children: readonly Todo[]): { kind: SegmentKind; title?: string }[] {
   const open = Math.max(0, g.total - g.done - g.late);
+  const titles = (done: boolean, late: boolean): string[] =>
+    children
+      .filter((t) => t.isDone === done && (done || !!t.late === late))
+      .map((t) => `${t.id} ${t.title}`);
+  const make = (kind: SegmentKind, n: number, names: string[]) =>
+    Array.from({ length: n }, (_, i) => {
+      const title = names[i];
+      return title ? { kind, title } : { kind };
+    });
   return [
-    ...Array.from({ length: g.done }, () => ({ kind: 'done' as const })),
-    ...Array.from({ length: g.late }, () => ({ kind: 'late' as const })),
-    ...Array.from({ length: open }, () => ({ kind: 'open' as const })),
+    ...make('done', g.done, titles(true, false)),
+    ...make('late', g.late, titles(false, true)),
+    ...make('open', open, titles(false, false)),
   ];
 }
 
@@ -119,9 +131,10 @@ export function GoalsSection({
                       </span>
                     </span>
                     <ProgressSegments
-                      segments={segmentsOf(g)}
+                      segments={segmentsOf(g, children)}
                       label={`${g.name}: ${g.done} von ${g.total} erledigt`}
                       compact
+                      tapReveal
                       className="min-w-0 pl-6 sm:pl-0"
                     />
                     <span className="flex items-baseline gap-x-3 pl-6 font-mono text-[13px] whitespace-nowrap tabular-nums sm:contents sm:pl-0">

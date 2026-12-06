@@ -105,7 +105,8 @@ export function TodoRow({
           >
             {t.title}
           </span>
-          <span className="text-muted mt-0.5 flex min-w-0 items-center gap-x-2 text-[13px] leading-[18px]">
+          {/* Unter 640 px steht die Verknüpfung in einer eigenen Zeile, damit die Meta-Zeile nicht gequetscht wird. */}
+          <span className="text-muted mt-0.5 flex min-w-0 flex-col text-[13px] leading-[18px] sm:flex-row sm:items-center sm:gap-x-2">
             <span className="min-w-0 sm:truncate lg:max-xl:whitespace-normal">
               {/* Unter 640 px fehlen die Spalten rechts: ID, Fälligkeit und Prio stehen vorn in der Meta-Zeile. */}
               <span className="sm:hidden lg:max-xl:inline">

@@ -81,3 +81,60 @@ test('Handy: Tastaturhinweise sind ausgeblendet', async ({ page }) => {
   await expect(page.getByText('Strg+Enter speichert')).toBeHidden();
   await expect(page.locator('kbd:visible')).toHaveCount(0);
 });
+
+test('Handy: Filter öffnet das Panel direkt unter dem Knopf', async ({ page }) => {
+  await page.goto('/#/todos');
+  const button = page.getByRole('button', { name: /^Filter/ });
+  await button.click();
+  const panel = page.locator('#todo-filter');
+  await expect(panel).toBeVisible();
+  const [b, p] = [await button.boundingBox(), await panel.boundingBox()];
+  expect(b && p && p.y - (b.y + b.height)).toBeLessThan(40);
+  expect(p && p.y).toBeLessThan(812);
+});
+
+test('Handy: Tour ohne Tastenkürzel, mit Tipp-Anleitung und kompakter Karte', async ({ page }) => {
+  await page.goto('/#/einstellungen');
+  await page.getByRole('button', { name: 'Tour starten' }).last().click();
+  const dialog = page.getByRole('dialog', { name: 'Kurz erklärt' });
+  await expect(dialog).toBeVisible();
+  const weiter = dialog.getByRole('button', { name: 'Weiter' });
+
+  const seen: string[] = [];
+  for (let i = 0; i < 12 && (await weiter.isVisible()); i++) {
+    seen.push((await dialog.textContent()) ?? '');
+    // Karte höchstens etwa 45 % der Höhe.
+    const box = await dialog.boundingBox();
+    expect(box && box.height).toBeLessThanOrEqual(812 * 0.46);
+    const title = (await dialog.getByRole('heading').textContent()) ?? '';
+    if (title === 'Neues To-do') {
+      // Mobil mit Ziel: dem Knopf „Neues To-do“, nicht dem (ausgeblendeten) Tastenkürzel-Knopf.
+      await expect(page.getByTestId('tour-spotlight')).toBeVisible();
+      await expect(dialog).not.toContainText('Taste');
+    }
+    await weiter.click();
+  }
+  expect(seen.some((t) => t.includes('Tippe auf den Kreis'))).toBe(true);
+  expect(seen.some((t) => t.includes('Neues To-do · '))).toBe(false);
+  expect(seen.every((t) => !/Strg|Taste n|j und k/.test(t))).toBe(true);
+});
+
+test.describe('Touch', () => {
+  test.use({ isMobile: true });
+
+  test('Handy: Tippen auf ein Segment zeigt den Titel des To-dos, ohne das Ziel aufzuklappen', async ({
+    page,
+  }) => {
+    await page.goto('/#/todos');
+    const goals = page.locator('[data-tour="goals"]');
+    const segment = goals.locator('[data-segment]').first();
+    await segment.scrollIntoViewIfNeeded();
+    await segment.tap();
+    const tip = goals.locator('span[aria-hidden="true"]', { hasText: /^T\d+ / });
+    await expect(tip.first()).toBeVisible();
+    await expect(goals.locator('li > button[aria-expanded="true"]')).toHaveCount(0);
+    // Tippen außerhalb schließt.
+    await page.getByRole('heading', { name: 'To-dos', level: 1 }).tap();
+    await expect(tip.first()).toBeHidden();
+  });
+});

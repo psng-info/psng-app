@@ -30,7 +30,11 @@ export function StatFilters({
   label?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-y-1">
+    <div
+      role="group"
+      aria-label={label}
+      className="flex flex-wrap items-center gap-y-1 max-md:gap-2"
+    >
       {entries.map((e) => {
         const pressed = active === e.key;
         const marked = !!e.level && e.count > 0;
@@ -62,6 +66,8 @@ export function StatFilters({
                 onClick={() => onToggle(e.key)}
                 className={cn(
                   base,
+                  // Mobil mit Rand, damit erkennbar ist, dass die Zahlen antippbar sind.
+                  'max-md:border-line max-md:border',
                   pressed
                     ? 'bg-accent-soft text-fg font-bold underline decoration-2 underline-offset-4'
                     : 'hover:bg-surface-2 text-muted',

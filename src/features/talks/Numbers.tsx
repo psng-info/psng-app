@@ -15,6 +15,7 @@ function Bar({
   fill,
   warn,
   title,
+  detail,
 }: {
   value: number;
   max: number;
@@ -22,25 +23,30 @@ function Bar({
   fill: string;
   warn?: boolean;
   title?: string;
+  /** Aufschlüsselung als sichtbarer Text unter dem Balken, nur am Handy (dort gibt es kein Hover). */
+  detail?: string;
 }) {
   return (
-    <div className="flex items-center gap-2" title={title}>
-      <div className="bg-bg h-3 min-w-0 flex-1 rounded-r">
-        {value > 0 && (
-          <div
-            className={cn('h-full min-w-0.5 rounded-r', fill)}
-            style={{ width: `${Math.max(2, (value / max) * 100)}%` }}
-          />
-        )}
+    <div title={title}>
+      <div className="flex items-center gap-2">
+        <div className="bg-bg h-3 min-w-0 flex-1 rounded-r">
+          {value > 0 && (
+            <div
+              className={cn('h-full min-w-0.5 rounded-r', fill)}
+              style={{ width: `${Math.max(2, (value / max) * 100)}%` }}
+            />
+          )}
+        </div>
+        <span
+          className={cn(
+            'w-11 shrink-0 text-right font-mono text-[13px] tabular-nums sm:w-12',
+            warn && 'text-warn font-medium',
+          )}
+        >
+          {shown}
+        </span>
       </div>
-      <span
-        className={cn(
-          'w-11 shrink-0 text-right font-mono text-[13px] tabular-nums sm:w-12',
-          warn && 'text-warn font-medium',
-        )}
-      >
-        {shown}
-      </span>
+      {detail && <p className="text-muted mt-0.5 text-xs leading-4 sm:hidden">{detail}</p>}
     </div>
   );
 }
@@ -114,6 +120,13 @@ export function Numbers({
                     shown={tn ? String(tn) : '–'}
                     fill="bg-accent"
                     title={`${tn} gesamt${vo ? `, vor Ort ${vo}` : ''}${on ? `, online ${on}` : ''}`}
+                    {...(vo || on
+                      ? {
+                          detail: [vo && `vor Ort ${vo}`, on && `online ${on}`]
+                            .filter(Boolean)
+                            .join(' · '),
+                        }
+                      : {})}
                   />
                 </td>
                 <td className="py-2">
