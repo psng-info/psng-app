@@ -39,21 +39,33 @@ function SheetContent({
   // Die Sheets werden per State geöffnet, nicht über einen Radix-Trigger. Damit der Fokus beim
   // Schließen zurückkehrt, merken wir uns das Element, das beim Öffnen den Fokus hatte.
   const opener = React.useRef<HTMLElement | null>(null);
-  const { onOpenAutoFocus, onCloseAutoFocus } = props;
+  const { onOpenAutoFocus, onCloseAutoFocus, onFocusCapture } = props;
   return (
     <SheetPrimitive.Portal>
       <SheetOverlay />
       <SheetPrimitive.Content
         className={cn(
-          'bg-card text-card-foreground fixed z-50 flex flex-col gap-4 p-4 shadow-lg',
+          'bg-card text-card-foreground fixed z-50 flex flex-col gap-4 p-4 pt-0 shadow-lg',
           side === 'right' && 'inset-y-0 right-0 h-full w-3/4 max-w-sm border-l border-border',
           side === 'left' && 'inset-y-0 left-0 h-full w-3/4 max-w-sm border-r border-border',
           side === 'top' && 'inset-x-0 top-0 max-h-[85dvh] border-b border-border',
           side === 'bottom' &&
             'inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-lg lg:left-[232px] border-t border-border pb-[max(1rem,env(safe-area-inset-bottom))]',
-          className,
+          // Sheets sind deckend (bg-card). Glas gehört nur an Kopfzeile und Tab-Leiste, darum
+          // wird ein versehentlich mitgegebenes `glass` hier entfernt.
+          className?.replace(/(^|\s)glass(?=\s|$)/g, ' '),
         )}
         {...props}
+        onFocusCapture={(e) => {
+          onFocusCapture?.(e);
+          // Mit Bildschirmtastatur das fokussierte Feld sichtbar halten (nach dem Einblenden der Tastatur).
+          const el = e.target;
+          if (el instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) {
+            window.setTimeout(() => {
+              if (el.isConnected) el.scrollIntoView({ block: 'center' });
+            }, 300);
+          }
+        }}
         onOpenAutoFocus={(e) => {
           opener.current =
             document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -70,9 +82,10 @@ function SheetContent({
         }}
       >
         {children}
-        {/* Klebt oben im scrollenden Sheet (visuell zuerst, im DOM zuletzt), damit „Schließen“ immer erreichbar bleibt. */}
-        <div className="sticky top-0 z-20 order-first -mt-4 -mb-4 flex h-0 justify-end">
-          <SheetPrimitive.Close className="bg-card/90 hover:bg-secondary -mt-2 -mr-2 inline-flex size-11 items-center justify-center rounded-md">
+        {/* Eigene Kopfleiste, klebt oben im scrollenden Sheet (visuell zuerst, im DOM zuletzt). Sie hat
+            eine deckende Fläche und eigene Höhe, damit „Schließen“ nie Inhalte überdeckt. */}
+        <div className="bg-card sticky top-0 z-20 order-first -mx-4 -mb-3 flex h-12 shrink-0 items-center justify-end px-2">
+          <SheetPrimitive.Close className="border-border bg-secondary hover:bg-surface-2 inline-flex size-11 items-center justify-center rounded-md border">
             <XIcon className="size-4" />
             <span className="sr-only">Schließen</span>
           </SheetPrimitive.Close>

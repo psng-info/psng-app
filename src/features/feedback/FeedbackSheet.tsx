@@ -47,9 +47,7 @@ export function FeedbackSheet({
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
       <SheetContent
         side={desktop ? 'right' : 'bottom'}
-        className={cn(
-          desktop ? 'w-full max-w-md overflow-y-auto' : 'glass mx-auto w-full max-w-xl',
-        )}
+        className={cn(desktop ? 'w-full max-w-md overflow-y-auto' : 'mx-auto w-full max-w-xl')}
       >
         {open && <FeedbackForm onClose={onClose} onSent={onSent} />}
       </SheetContent>

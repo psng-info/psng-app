@@ -64,7 +64,7 @@ export function GoalsSection({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen(!open)}
-          className="flex min-h-11 w-full items-center gap-3 rounded-lg px-4 text-left"
+          className="flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-0 rounded-lg px-4 py-1 text-left"
         >
           <ChevronDown
             className={cn('text-muted size-4 shrink-0 transition-transform', !open && '-rotate-90')}

@@ -3,6 +3,7 @@ import './blocks.css';
 export { Avatar, OwnerChip } from './Avatar';
 export { initialsOf } from './initials';
 export * from './fields';
+export { NativeSelect } from './NativeSelect';
 export { PageHeader } from './PageHeader';
 export { EmptyState } from './EmptyState';
 export { ErrorBanner } from './ErrorBanner';
