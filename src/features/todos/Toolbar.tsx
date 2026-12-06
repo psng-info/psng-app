@@ -48,7 +48,7 @@ export function ScopeSwitch({
               onSelect(s);
             }}
             className={cn(
-              'inline-flex min-h-10 items-center gap-2 rounded-lg px-4 text-[15px] transition-colors',
+              'inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-[15px] md:min-h-10 transition-colors',
               current ? 'bg-surface text-fg font-bold shadow-sm' : 'text-muted hover:text-fg',
             )}
           >

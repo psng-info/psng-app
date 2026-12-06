@@ -209,7 +209,7 @@ export function TodoDetail({
             >
               <Check aria-hidden="true" />
               Abhaken
-              <kbd className="font-mono text-[13px] opacity-80">x</kbd>
+              <kbd className="hidden font-mono text-[13px] opacity-80 lg:inline">x</kbd>
             </Button>
           )}
           {pending && (
@@ -344,8 +344,8 @@ export function TodoDetail({
               }}
               className={cn(controlClass, 'resize-y')}
             />
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-muted text-[13px]">Strg+Enter speichert</span>
+            <div className="flex items-center justify-end gap-3 lg:justify-between">
+              <span className="text-muted hidden text-[13px] lg:inline">Strg+Enter speichert</span>
               <Button
                 type="button"
                 variant="outline"
