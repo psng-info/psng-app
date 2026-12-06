@@ -16,7 +16,10 @@ export function LogoMark({
 }) {
   return (
     <span
-      className={cn('inline-block shrink-0 overflow-hidden rounded-full bg-white', className)}
+      className={cn(
+        'inline-block shrink-0 overflow-hidden rounded-full bg-[var(--logo-plate)]',
+        className,
+      )}
       style={{ width: size, height: size }}
     >
       <img

@@ -91,8 +91,8 @@ function FeedbackForm({ onClose, onSent }: { onClose: () => void; onSent: () => 
       <SheetHeader className="pr-10">
         <SheetTitle>Feedback geben</SheetTitle>
         <SheetDescription>
-          Was hilft dir, was stört oder fehlt? Es landet im eigenen Feedback-Sheet (Ordner IT), mit deinem
-          Namen und deiner E-Mail.
+          Was hilft dir, was stört oder fehlt? Es landet im eigenen Feedback-Sheet (Ordner IT), mit
+          deinem Namen und deiner E-Mail.
         </SheetDescription>
       </SheetHeader>
 

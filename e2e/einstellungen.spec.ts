@@ -103,6 +103,34 @@ test('Einstellungen: Dunkel setzt data-theme und bleibt nach dem Neuladen', asyn
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/);
 });
 
+test('Einstellungen: Theme wählen setzt data-palette und bleibt nach dem Neuladen', async ({
+  page,
+}) => {
+  await page.goto('/#/einstellungen');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'psng');
+  const group = page.getByRole('group', { name: 'Theme' });
+  for (const [label, value] of [
+    ['Psychedelic', 'psychedelic'],
+    ['Medieval', 'medieval'],
+    ['Arcane', 'arcane'],
+    ['Love', 'love'],
+  ] as const) {
+    await group.getByRole('radio', { name: label }).check();
+    await expect(page.locator('html')).toHaveAttribute('data-palette', value);
+  }
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'love');
+  await expect(group.getByRole('radio', { name: 'Love' })).toBeChecked();
+  // Die Browserleiste folgt dem Hintergrund der Palette.
+  const meta = await page.locator('meta[name="theme-color"]').getAttribute('content');
+  const bg = await page.evaluate<string>(
+    `getComputedStyle(document.documentElement).backgroundColor`,
+  );
+  expect(meta).toBe(bg);
+  await group.getByRole('radio', { name: 'PSNG (Standard)' }).check();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'psng');
+});
+
 test('Einstellungen: Mood-Meter aus blendet die Stimmung aus', async ({ page }) => {
   await page.goto('/#/kandidaten');
   await expect(page.getByText(/Stimmung:/)).toBeVisible();

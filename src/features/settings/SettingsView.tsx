@@ -1,7 +1,7 @@
-import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
+import { Check, Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { useId } from 'react';
 import { useMoodEnabled } from '@/app/settings';
-import { useTheme, type Theme } from '@/app/theme';
+import { PALETTES, useTheme, type Theme } from '@/app/theme';
 import { useFeedback } from '@/features/feedback';
 import { useIntro } from '@/features/help/useIntro';
 import { Section } from '@/ui/blocks';
@@ -45,7 +45,7 @@ function ThemeChoice() {
   return (
     <fieldset className="m-0 flex min-w-0 border-0 p-0">
       <legend className="sr-only">Design</legend>
-      <div className="bg-surface-2 flex gap-1 rounded-[10px] p-1">
+      <div className="bg-surface-2 flex gap-1 rounded-lg p-1">
         {THEMES.map(({ value, label, icon: Icon }) => (
           <label
             key={value}
@@ -65,6 +65,64 @@ function ThemeChoice() {
             />
             <Icon className="size-4" aria-hidden="true" />
             {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Kleine Vorschau einer Palette. `data-palette` am Element gibt ihm die Tokens dieser Palette. */
+function PaletteSwatch({ value }: { value: (typeof PALETTES)[number]['value'] }) {
+  return (
+    <span
+      data-palette={value}
+      aria-hidden="true"
+      className="bg-bg border-line-strong flex h-14 w-full items-stretch gap-1 overflow-hidden rounded-lg border p-1.5"
+    >
+      <span className="bg-surface border-line text-fg flex flex-1 items-center justify-center rounded-md border">
+        <span className="font-display text-lg leading-none font-semibold">Aa</span>
+      </span>
+      <span className="flex w-4 flex-col gap-1">
+        <span className="bg-accent flex-1 rounded-sm" />
+        <span className="bg-accent2 flex-1 rounded-sm" />
+        <span className="bg-accent-soft flex-1 rounded-sm" />
+      </span>
+    </span>
+  );
+}
+
+function PaletteChoice() {
+  const { palette, setPalette } = useTheme();
+  const name = useId();
+  return (
+    <fieldset className="m-0 w-full min-w-0 border-0 p-0">
+      <legend className="sr-only">Theme</legend>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {PALETTES.map(({ value, label }) => (
+          <label
+            key={value}
+            className={cn(
+              'relative flex min-h-11 cursor-pointer flex-col gap-2 rounded-lg border p-2 text-sm',
+              'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent-brand)]',
+              palette === value
+                ? 'border-accent bg-surface font-bold'
+                : 'border-line text-muted hover:text-fg',
+            )}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={value}
+              checked={palette === value}
+              onChange={() => setPalette(value)}
+              className="absolute inset-0 cursor-pointer opacity-0"
+            />
+            <PaletteSwatch value={value} />
+            <span className="flex items-center gap-1.5">
+              {palette === value && <Check className="size-4 shrink-0" aria-hidden="true" />}
+              {label}
+            </span>
           </label>
         ))}
       </div>
@@ -121,6 +179,12 @@ export function SettingsView() {
       <Section title="Darstellung">
         <Row title="Design" hint="System folgt der Einstellung deines Geräts.">
           <ThemeChoice />
+        </Row>
+        <Row
+          title="Theme"
+          hint="Persönliche Farbwelt, nur auf diesem Gerät. Der Standard bleibt ruhig und seriös."
+        >
+          <PaletteChoice />
         </Row>
         <Row
           title="Mood-Meter"

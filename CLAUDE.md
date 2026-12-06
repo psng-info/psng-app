@@ -63,7 +63,8 @@ Regeln:
   - `prefers-reduced-transparency: reduce` und `prefers-contrast: more`: deckend.
   - Kontrast mindestens WCAG AA (4,5:1) auf der ungünstigsten Hintergrundstelle.
   - Keine verschachtelten Glasflächen, nicht auf langen Listen-Elementen.
-- **Hell und dunkel**, jeweils eigene Tokens.
+- **Hell und dunkel**, jeweils eigene Tokens (`light-dark()` in `src/ui/tokens.css`).
+- **Themes:** Der Standard (`psng`) bleibt ruhig und seriös. Zusätzlich gibt es optionale persönliche Themes (pro Gerät, `data-palette` auf `<html>`): Psychedelic, Medieval, Arcane und Love. Sie leben nur als Tokens in `src/ui/themes.css` (Farben in Hell und Dunkel, `--font-display`, `--radius`, `--glass`, `--bg-gradient`). Neue UI darf keine rohen Farben enthalten (`#…`, `rgb(`, `hsl(`, `oklch(`), das prüft `src/ui/tokens.test.ts`. Jedes Theme muss den Kontrasttest bestehen (WCAG AA). Ein neues Theme ist ein neuer Block in `themes.css`, dazu ein Eintrag in `PALETTES` (`src/app/theme.ts`). ADR 0009.
 - **Mobile first:** Tippflächen mindestens 44 px, Eingaben 16 px, Safe Areas, Aktionen als Bottom-Sheet.
 - **Bewegung:** eine dezente Übergangsanimation, aus bei `prefers-reduced-motion`.
 - **Barrierefreiheit:** semantisches HTML, Tastaturbedienung, sichtbarer Fokus, Status nie nur über Farbe.

@@ -57,7 +57,7 @@ export function Numbers({
   if (!stats.rows.length) return <EmptyState>Noch keine Zahlen.</EmptyState>;
   const th = 'text-muted pb-2 text-left text-[13px] leading-[18px] font-normal';
   return (
-    <div className="border-line bg-surface rounded-[10px] border p-3 sm:p-4">
+    <div className="border-line bg-surface rounded-lg border p-3 sm:p-4">
       <p className="text-muted mb-4 text-[15px] leading-5">
         <span className="text-fg font-mono font-medium">{fmtNumber(stats.totalTn)}</span>{' '}
         Teilnehmende gesamt ·{' '}

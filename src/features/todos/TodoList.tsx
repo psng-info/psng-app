@@ -55,7 +55,7 @@ export function TodoList({
     <div className="space-y-6">
       {groups.map((g) => (
         <Section key={g.group} title={g.group} count={String(mineCount(g))}>
-          <ul className="border-line bg-surface overflow-hidden rounded-[10px] border">
+          <ul className="border-line bg-surface overflow-hidden rounded-lg border">
             {g.items.flatMap(({ todo, children }) => [
               row(todo, false),
               ...children.map((c) => row(c, true)),

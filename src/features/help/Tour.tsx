@@ -258,7 +258,7 @@ export function Tour({ onClose, onFinished }: { onClose: () => void; onFinished:
   return (
     <div className="fixed inset-0 z-[70]" data-testid="tour">
       {/* Fängt Klicks ab. Ohne Ziel dunkelt es die Seite ab, mit Ziel übernimmt das die Aussparung. */}
-      <div className={cn('absolute inset-0', !spot && 'bg-black/45')} aria-hidden="true" />
+      <div className={cn('absolute inset-0', !spot && 'bg-[var(--scrim)]')} aria-hidden="true" />
       {spot && (
         <div
           aria-hidden="true"
@@ -269,7 +269,7 @@ export function Tour({ onClose, onFinished }: { onClose: () => void; onFinished:
             left: spot.left,
             width: spot.width,
             height: spot.height,
-            boxShadow: '0 0 0 2px var(--accent-brand), 0 0 0 9999px rgb(0 0 0 / 0.5)',
+            boxShadow: '0 0 0 2px var(--accent-brand), 0 0 0 9999px var(--scrim)',
           }}
         />
       )}
@@ -282,7 +282,7 @@ export function Tour({ onClose, onFinished }: { onClose: () => void; onFinished:
         tabIndex={-1}
         key={step.id}
         className={cn(
-          'bg-surface text-fg border-line reveal absolute flex flex-col gap-3 rounded-[10px] border p-5 shadow-lg outline-none',
+          'bg-surface text-fg border-line reveal absolute flex flex-col gap-3 rounded-lg border p-5 shadow-lg outline-none',
           narrow
             ? cn(
                 'inset-x-2',

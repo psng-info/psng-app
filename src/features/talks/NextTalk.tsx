@@ -43,7 +43,7 @@ export function NextTalk({
   );
   return (
     <Section title="Nächster Talk" tour="talks-next">
-      <div className="border-line bg-surface flex flex-col gap-4 rounded-[10px] border p-4 sm:p-5 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
+      <div className="border-line bg-surface flex flex-col gap-4 rounded-lg border p-4 sm:p-5 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
         <div className="min-w-0 lg:max-w-[34rem] lg:flex-1">
           <p className="text-fg font-mono text-[15px] leading-5 font-medium">{when.join(' · ')}</p>
           <p className="mt-1 text-[17px] leading-6 font-semibold break-words">{talk.title}</p>

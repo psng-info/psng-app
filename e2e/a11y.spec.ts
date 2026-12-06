@@ -42,6 +42,38 @@ for (const scheme of SCHEMES) {
   }
 }
 
+const PALETTES = ['psychedelic', 'medieval', 'arcane', 'love'] as const;
+
+for (const palette of PALETTES) {
+  for (const scheme of SCHEMES) {
+    test(`axe: To-dos im Theme ${palette} (${scheme}) ohne schwere Verstöße`, async ({ page }) => {
+      await page.addInitScript(
+        ([p, s]) => {
+          localStorage.setItem('psng-palette', p as string);
+          localStorage.setItem('psng-theme', s as string);
+        },
+        [palette, scheme],
+      );
+      await page.goto('/#/todos');
+      await expect(page.locator('h1').first()).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('data-palette', palette);
+      await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+      const result = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+        .analyze();
+      const bad = result.violations.filter(
+        (v) => v.impact === 'serious' || v.impact === 'critical',
+      );
+      expect(
+        bad.map((v) => ({
+          id: v.id,
+          nodes: v.nodes.slice(0, 3).map((n) => n.target),
+        })),
+      ).toEqual([]);
+    });
+  }
+}
+
 test('Tastatur: Tab erreicht Navigation, Fokus ist sichtbar', async ({ page }) => {
   await page.goto('/#/todos');
   await expect(page.getByRole('heading', { name: 'To-dos', level: 1 })).toBeVisible();

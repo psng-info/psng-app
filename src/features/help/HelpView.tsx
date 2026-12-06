@@ -282,6 +282,13 @@ export function HelpView() {
               </Button>
             </div>
           </Group>
+          <Group title="Theme">
+            <p className="max-w-[65ch] pb-2">
+              In den Einstellungen gibt es neben Hell und Dunkel optionale Themes: Psychedelic,
+              Medieval, Arcane und Love. Sie ändern nur Farben, Schriften und Rundungen, nichts an
+              den Inhalten, und gelten nur auf diesem Gerät. Standard bleibt das ruhige PSNG-Design.
+            </p>
+          </Group>
           <Group title="Die App im Überblick">
             <Overview isHr={isHr} />
           </Group>

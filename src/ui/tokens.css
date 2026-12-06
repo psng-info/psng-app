@@ -7,85 +7,70 @@
 @import '@fontsource/atkinson-hyperlegible/latin-700.css';
 @import '@fontsource/ibm-plex-mono/latin-400.css';
 @import '@fontsource/ibm-plex-mono/latin-500.css';
+@import '@fontsource/righteous/latin-400.css';
+@import '@fontsource/cinzel/latin-600.css';
+@import '@fontsource/cinzel/latin-700.css';
+@import '@fontsource/orbitron/latin-600.css';
+@import '@fontsource/orbitron/latin-700.css';
+@import '@fontsource/playfair-display/latin-600.css';
+@import '@fontsource/playfair-display/latin-700.css';
+@import './themes.css';
 
-/* Welt „Laborjournal“: Papier und Tinte (hell, Standard), Graphit (dunkel).
-   Dunkel per Systemeinstellung oder data-theme="dark". */
+/* Alle Werte stehen als Tokens an einer Stelle: hier der Standard „psng“ (Papier und Tinte hell,
+   Graphit dunkel), in themes.css die optionalen Paletten. Jedes Token schreibt Hell und Dunkel
+   als light-dark(hell, dunkel). Welche Seite gilt, bestimmt color-scheme: System folgt dem Gerät,
+   data-theme="light" oder "dark" erzwingt eine Seite. data-palette wählt die Palette und lässt sich
+   auch an ein einzelnes Element setzen (Vorschau in den Einstellungen).
+   Rohe Farbwerte gehören nur in diese beiden Dateien, das prüft src/ui/tokens.test.ts. */
 :root {
+  color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f7f5f3;
-  --surface: #fff;
-  --surface-2: #efebe8;
-  --fg: #1f1a1c;
-  --muted: #635b5f;
-  --line: #e3ddd9;
-  --line-strong: #cfc7c3;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+:where(:root),
+[data-palette='psng'] {
+  /* :where(:root) hat Spezifität 0, damit jede Palette in themes.css den Standard überschreibt. */
+  --bg: light-dark(#f7f5f3, #141213);
+  --surface: light-dark(#fff, #1c191b);
+  --surface-2: light-dark(#efebe8, #242023);
+  --fg: light-dark(#1f1a1c, #eee8ea);
+  --muted: light-dark(#635b5f, #a79da2);
+  --line: light-dark(#e3ddd9, #322d30);
+  --line-strong: light-dark(#cfc7c3, #443d41);
   /* --accent für Text und Knöpfe (mind. 4,5:1), --accent-brand für Logo, Fokusring, Deko. */
-  --accent: #b03a5e;
-  --accent-brand: #c94a6e;
-  --accent2: #dc776b;
-  --accent-soft: #f8e8ed;
-  --on-accent: #fff;
-  --warn: #8a5800;
-  --warn-soft: #fbf0d9;
-  --crit: #b32f33;
-  --crit-soft: #fbe5e3;
-  --ok: #2e6a44;
-  --ok-soft: #e3f0e7;
-  --glass: rgb(255 255 255 / 0.78);
+  --accent: light-dark(#b03a5e, #ee8aa6);
+  --accent-brand: light-dark(#c94a6e, #e06d8f);
+  --accent2: light-dark(#dc776b, #eea092);
+  --accent-soft: light-dark(#f8e8ed, #3a222b);
+  --on-accent: light-dark(#fff, #141213);
+  --warn: light-dark(#8a5800, #e2ad5e);
+  --warn-soft: light-dark(#fbf0d9, #33281a);
+  --crit: light-dark(#b32f33, #f08f89);
+  --crit-soft: light-dark(#fbe5e3, #3b1f1f);
+  --ok: light-dark(#2e6a44, #86c8a0);
+  --ok-soft: light-dark(#e3f0e7, #1d3125);
+  --glass: light-dark(rgb(255 255 255 / 0.78), rgb(28 25 27 / 0.78));
+  /* Abdunklung hinter Sheets und Tour, Schatten, Logo-Fläche. */
+  --scrim: rgb(0 0 0 / 0.5);
+  --shadow: rgb(0 0 0 / 0.12);
+  --logo-plate: #fff;
+  /* Hintergrundverlauf (none beim Standard) und optionale Bewegung (Name einer Animation). */
+  --bg-gradient: none;
+  --bg-size: 100% 100%;
+  --bg-anim: none;
 
   --font-display: 'Space Grotesk', system-ui, sans-serif;
   --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
   --radius: 0.625rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --bg: #141213;
-    --surface: #1c191b;
-    --surface-2: #242023;
-    --fg: #eee8ea;
-    --muted: #a79da2;
-    --line: #322d30;
-    --line-strong: #443d41;
-    --accent: #ee8aa6;
-    --accent-brand: #e06d8f;
-    --accent2: #eea092;
-    --accent-soft: #3a222b;
-    --on-accent: #141213;
-    --warn: #e2ad5e;
-    --warn-soft: #33281a;
-    --crit: #f08f89;
-    --crit-soft: #3b1f1f;
-    --ok: #86c8a0;
-    --ok-soft: #1d3125;
-    --glass: rgb(28 25 27 / 0.78);
-  }
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: #141213;
-  --surface: #1c191b;
-  --surface-2: #242023;
-  --fg: #eee8ea;
-  --muted: #a79da2;
-  --line: #322d30;
-  --line-strong: #443d41;
-  --accent: #ee8aa6;
-  --accent-brand: #e06d8f;
-  --accent2: #eea092;
-  --accent-soft: #3a222b;
-  --on-accent: #141213;
-  --warn: #e2ad5e;
-  --warn-soft: #33281a;
-  --crit: #f08f89;
-  --crit-soft: #3b1f1f;
-  --ok: #86c8a0;
-  --ok-soft: #1d3125;
-  --glass: rgb(28 25 27 / 0.78);
 }
 
 /* Tailwind-Farben und Schriften aus den Tokens. */
@@ -125,19 +110,32 @@
   --color-input: var(--line);
   --color-ring: var(--accent-brand);
 
-  --font-display: 'Space Grotesk', system-ui, sans-serif;
-  --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
-  --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* Schriften und Radien kommen aus den Tokens, damit Paletten sie überschreiben können. */
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-mono);
 
+  --radius-xl: calc(var(--radius) + 0.125rem);
   --radius-lg: var(--radius);
-  --radius-md: 0.5rem;
-  --radius-sm: 0.375rem;
+  --radius-md: calc(var(--radius) - 0.125rem);
+  --radius-sm: calc(var(--radius) - 0.25rem);
 }
 
 @layer base {
   html {
     background: var(--bg);
+  }
+
+  /* Hintergrundverlauf der Palette, hinter allem, ohne Klicks. Der Standard hat keinen. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--bg-gradient);
+    background-size: var(--bg-size);
+    animation: var(--bg-anim);
   }
 
   body {
@@ -147,7 +145,7 @@
     font-size: 16px;
     line-height: 1.5;
     color: var(--fg);
-    background: var(--bg);
+    background: transparent;
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
   }
@@ -163,6 +161,7 @@
   h2,
   h3 {
     font-family: var(--font-display);
+    font-synthesis-weight: none;
   }
 
   ::selection {
@@ -218,6 +217,20 @@
     background: var(--surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+/* Bewegter Hintergrund: aus bei reduzierter Bewegung, reduzierter Transparenz und hohem Kontrast. */
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  body::before {
+    animation: none;
+    background: none;
   }
 }
 

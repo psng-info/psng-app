@@ -49,7 +49,7 @@ export function FilterBar({
     <div
       role="search"
       aria-label={label ?? 'Filter'}
-      className="border-line bg-surface rounded-[10px] border p-3"
+      className="border-line bg-surface rounded-lg border p-3"
     >
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <div className="col-span-2 lg:col-span-1">

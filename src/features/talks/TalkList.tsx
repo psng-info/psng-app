@@ -72,7 +72,7 @@ export function TalkList({
   const block = (title: string, list: Talk[]) =>
     list.length > 0 && (
       <Section key={title} title={title} count={String(list.length)}>
-        <ul className="border-line bg-surface overflow-hidden rounded-[10px] border">
+        <ul className="border-line bg-surface overflow-hidden rounded-lg border">
           {list.map((t) => (
             <TalkRow
               key={t.key + t.row}
