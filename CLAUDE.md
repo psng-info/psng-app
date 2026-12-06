@@ -24,7 +24,7 @@ Regeln:
 - Schreiben nur einzelne Zellen (`values.update`) oder neue Zeilen (`values.append`). Vor jedem Schreiben die Zielzeile frisch lesen und über einen Schlüssel finden, nie über eine zwischengespeicherte Zeilennummer.
 - Spalten über den Kopfzeilen-Namen finden, nie über Buchstaben.
 - Neue Felder nur als neue Spalte am Ende, nach Rücksprache.
-- Talk-Schlüssel ist aktuell `TT.MM.JJJJ · Speaker`. Ziel: Spalte `ID` im Tab Lectures (L001 ff.), Migration als eigene Aufgabe.
+- Talk-Schlüssel ist die Spalte `ID` im Tab Lectures (L001 ff., seit 06.12.2026). Neue Talks bekommen die nächste freie ID (`nextTalkId`), ohne ID fällt die App auf `TT.MM.JJJJ · Speaker` zurück. Alte Log- und Berichtzeilen mit `Datum · Speaker` passen weiter (siehe `docs/talk-id-migration.md`).
 
 ## Architektur
 - **Stack:** Vite, React, TypeScript (strict), Tailwind v4, shadcn/ui, TanStack Query. React, TS, Tailwind, shadcn und Vercel teilt die App mit psng.info; psng.info baut mit Astro, diese App mit Vite, weil sie eine reine Client-App mit Login ist (ADR 0001).

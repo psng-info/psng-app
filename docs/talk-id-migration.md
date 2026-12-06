@@ -22,3 +22,7 @@ Stand: Der Code der App unterstützt die Spalte `ID` im Tab Lectures. Das Sheet 
 - Apps Scripts, die nach Spaltenposition lesen, vorher prüfen: die neue Spalte steht am Ende und verschiebt nichts. Skripte, die ganze Zeilen kopieren oder eine feste Spaltenzahl annehmen, kurz testen.
 - Ändert sich Datum oder Speaker eines Talks, bleibt die ID gleich. Das ist der Zweck der Migration: Log und Berichte verlieren den Talk nicht.
 - Ein Formular-Dropdown, das Talks aus Lectures baut, kann bei `Datum · Speaker` bleiben.
+
+## Stand
+
+Am 06.12.2026 angelegt: Spalte `ID` (U) im Tab Lectures, L001 bis L008 nach Datum. Neue Talks im Sheet bitte mit der nächsten freien ID eintragen (L009 ff.).
