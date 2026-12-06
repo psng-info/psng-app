@@ -12,7 +12,10 @@ export type StepStatus = 'done' | 'implied' | 'unk' | 'open' | 'na';
 
 /** Alles, was ein Schritt über den Talk wissen darf (ohne berechnete Schritte und Flags). */
 export interface TalkBase {
+  /** Talk-ID (L007), wenn Lectures die Spalte `ID` hat und die Zeile eine ID, sonst `TT.MM.JJJJ · Speaker`. */
   key: string;
+  /** Immer `TT.MM.JJJJ · Speaker` (alter Schlüssel, für alte Links und Log-Zeilen). */
+  legacyKey: string;
   row: number;
   date: Date | null;
   /** Tage bis zum Talk (negativ = vergangen), null ohne Datum. */

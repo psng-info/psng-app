@@ -18,6 +18,7 @@ import {
   buildTalksModel,
   speakerPool,
   stats,
+  resolveTalk,
   talkKey,
 } from '@/domain/talks/model';
 import { cell } from '@/domain/talks/steps';
@@ -133,7 +134,7 @@ export function TalksView({
   const pending = usePendingTalkWrites();
 
   const selected = useMemo(
-    () => (param && model ? model.talks.find((t) => t.key === param) : undefined),
+    () => (param && model ? resolveTalk(model.talks, param) : undefined),
     [param, model],
   );
   const detailOpen = !!param;
@@ -222,7 +223,12 @@ export function TalksView({
     lectureMutate({ key: talk.key, set });
     setFactsTarget(null);
     // Neues Datum = neuer Schlüssel: das Detail unter dem neuen Schlüssel offen halten
-    if ('Datum' in set) open(talkKey(parseDate(set.Datum), cell(talk.raw, 'Speaker')));
+    if ('Datum' in set)
+      open(
+        talk.key === talk.legacyKey
+          ? talkKey(parseDate(set.Datum), cell(talk.raw, 'Speaker'))
+          : talk.key,
+      );
   };
 
   const toggleTile = (k: string): void =>

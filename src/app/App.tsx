@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useHrData } from '@/data/repos/hr';
 import { buildPeople, hrConflict } from '@/domain/hr';
 import type { ConflictFn } from '@/domain/todos';
@@ -37,6 +37,15 @@ function Shell() {
   // Ohne Rolle bpsa gibt es #/bpsa nicht: wie jede unbekannte Route führt es zur Startseite (To-dos, Meine).
   const hashRoute = useHashRoute();
   const route: Route = hashRoute.view === 'bpsa' && !isBpsa ? { view: 'todos' } : hashRoute;
+
+  // Wechselt die Ansicht (To-dos, Talks, Einstellungen ...), beginnt die neue Seite oben. Ein geöffnetes
+  // Detail oder der Wechsel Meine/Alle ändern die Ansicht nicht und lassen die Scrollposition in Ruhe.
+  const lastView = useRef(route.view);
+  useLayoutEffect(() => {
+    if (lastView.current === route.view) return;
+    lastView.current = route.view;
+    window.scrollTo(0, 0);
+  }, [route.view]);
 
   // Alte Links auf #/meine landen bei #/todos, ohne neuen Verlaufseintrag.
   useEffect(() => {
