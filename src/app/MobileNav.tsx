@@ -12,7 +12,7 @@ import { UndoButton } from './undo';
 /** Kompakte Kopfzeile unter 1024 px. */
 export function MobileHeader() {
   return (
-    <header className="glass border-line sticky top-0 z-40 border-b pt-[env(safe-area-inset-top)] lg:hidden">
+    <header className="glass fx-edge-b border-line sticky top-0 z-40 border-b pt-[env(safe-area-inset-top)] lg:hidden">
       <div className="mx-auto flex max-w-[1280px] items-center px-2 py-1">
         <HomeLink />
         <UndoButton variant="icon" className="ml-auto" />
@@ -44,7 +44,7 @@ export function TabBar({ active, isHr, isBpsa }: { active: View; isHr: boolean; 
     <>
       <nav
         aria-label="Hauptnavigation mobil"
-        className="glass border-line fixed inset-x-0 bottom-0 z-40 flex border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="glass fx-edge-t border-line fixed inset-x-0 bottom-0 z-40 flex border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         {tabs.map((item) => {
           const current = active === item.view;
@@ -61,7 +61,7 @@ export function TabBar({ active, isHr, isBpsa }: { active: View; isHr: boolean; 
               data-tour={`nav-${item.view}`}
               className={tabClass(current)}
             >
-              <item.icon className="size-5" aria-hidden="true" />
+              <item.icon className={cn('size-5', current && 'fx-icon-glow')} aria-hidden="true" />
               <span className="max-w-full truncate">{item.tabLabel ?? item.label}</span>
             </a>
           );

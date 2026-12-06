@@ -65,6 +65,15 @@
   --bg-gradient: none;
   --bg-size: 100% 100%;
   --bg-anim: none;
+  /* Effekte (siehe „Effekt-Ebenen“ unten und themes.css): beim Standard alle aus. */
+  --fx-display: none;
+  --glow: none;
+  --icon-glow: none;
+  --heading-glow: none;
+  --edge: none;
+  --edge-v: none;
+  --edge-size: 0px;
+  --edge-anim: none;
 
   --font-display: 'Space Grotesk', system-ui, sans-serif;
   --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
@@ -101,6 +110,11 @@
     --glass: rgb(255 255 255 / 0.94);
     --bg-gradient: none;
     --bg-anim: none;
+    --fx-display: none;
+    --glow: none;
+    --icon-glow: none;
+    --heading-glow: none;
+    --edge-size: 0px;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme='light']),
@@ -241,6 +255,11 @@
     font-synthesis-weight: none;
   }
 
+  h1,
+  h2 {
+    text-shadow: var(--heading-glow);
+  }
+
   ::selection {
     background: var(--accent-soft);
     color: var(--fg);
@@ -294,6 +313,111 @@
     background: var(--surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+/* ---------- Effekt-Ebenen der Themes ----------
+   src/app/FxLayer.tsx legt drei leere Flächen (.fx-a, .fx-b, .fx-c) fest hinter den Inhalt. Sichtbar sind
+   sie nur, wenn eine Palette --fx-display: block setzt und sie in themes.css (Abschnitt „Effekte“) füllt.
+   Regeln für alle Effekte:
+   - nur hinter dem Inhalt, ohne Klicks, nie über Text; Listen und Karten liegen auf deckenden Flächen;
+   - Farben nur über Tokens, zusammen höchstens 30 % Deckung auf --bg (Kontrasttest in tokens.test.ts);
+   - bewegt wird nur transform oder opacity (läuft auf der Grafikkarte), Verläufe mit Winkel in steps();
+   - aus bei reduzierter Bewegung (stehen still), reduzierter Transparenz und hohem Kontrast (weg). */
+@property --fx-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.fx {
+  display: var(--fx-display);
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.fx > i {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+/* Leuchten: Hauptknöpfe, aktives Symbol in der Navigation. */
+@layer components {
+  .fx-glow {
+    box-shadow: var(--glow);
+  }
+  .fx-icon-glow {
+    filter: var(--icon-glow);
+  }
+}
+
+/* Schimmernde Kante an Kopfzeile (unten), Tab-Leiste (oben) und Seitenleiste (rechts). */
+.fx-edge-b::after,
+.fx-edge-t::after,
+.fx-edge-r::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  background: var(--edge);
+  animation: var(--edge-anim);
+}
+.fx-edge-b::after,
+.fx-edge-t::after {
+  left: 0;
+  right: 0;
+  height: var(--edge-size);
+  background-size: 480px 100%;
+}
+.fx-edge-b::after {
+  bottom: -1px;
+}
+.fx-edge-t::after {
+  top: -1px;
+}
+.fx-edge-r::after {
+  top: 0;
+  bottom: 0;
+  right: -1px;
+  width: var(--edge-size);
+  background: var(--edge-v);
+  animation: none;
+}
+
+@keyframes fx-edge-x {
+  to {
+    background-position: 480px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx > i,
+  .fx-edge-b::after,
+  .fx-edge-t::after,
+  .fx-edge-r::after {
+    animation: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .fx {
+    display: none;
+  }
+  .fx-edge-b::after,
+  .fx-edge-t::after,
+  .fx-edge-r::after {
+    display: none;
+  }
+  .fx-glow {
+    box-shadow: none;
+  }
+  h1,
+  h2 {
+    text-shadow: none;
   }
 }
 

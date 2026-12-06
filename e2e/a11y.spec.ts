@@ -42,7 +42,7 @@ for (const scheme of SCHEMES) {
   }
 }
 
-const PALETTES = ['psychedelic', 'medieval', 'arcane', 'love'] as const;
+const PALETTES = ['psychedelic', 'medieval', 'arcane', 'love', 'kosmos'] as const;
 
 for (const palette of PALETTES) {
   for (const scheme of SCHEMES) {
