@@ -175,7 +175,15 @@ export function TodosView({
   const [celebrated, setCelebration] = useState<string | null>(null);
   const prevMine = useRef<number | null>(null);
   const checkedOff = useRef(false);
-  const mineNow = psng.data ? scopeNumbers.meine : null;
+  // Nur PSNG-To-dos zählen: BPSA-Zeilen (Rolle bpsa) lassen sich hier nicht abhaken und würden
+  // die Feier sonst für immer verhindern.
+  const minePsng = useMemo(
+    () =>
+      scopeCounts({ psng: todos, bpsa: [], person: user, koordinationHolders: holders }, today)
+        .meine,
+    [todos, user, holders, today],
+  );
+  const mineNow = psng.data ? minePsng : null;
   // Die Zeile gilt nur, solange „Meine“ leer ist (Rückgängig oder neues To-do beendet die Feier).
   const celebration = mineNow === 0 ? celebrated : null;
   useEffect(() => {
