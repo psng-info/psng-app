@@ -8,6 +8,7 @@ import { useSecretClicks } from '@/ui/lib/useSecretClicks';
 import { cn } from '@/ui/lib/utils';
 import { FOOTER_NAV, visibleNav, type NavItem } from './nav';
 import { navigate, type View } from './router';
+import { UndoButton } from './undo';
 
 /** Linke Seitenleiste ab 1024 px. */
 export function Sidebar({
@@ -37,6 +38,7 @@ export function Sidebar({
             <SideLink key={item.view} item={item} current={active === item.view} />
           ))}
         </nav>
+        <UndoButton variant="bar" />
         <FeedbackButton />
         <div className="px-1">
           <UserMenu />

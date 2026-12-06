@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/ui/shadcn/s
 import { FOOTER_NAV, TAB_LIMIT, visibleNav, type NavItem } from './nav';
 import { navigate, type View } from './router';
 import { HomeLink } from './Sidebar';
+import { UndoButton } from './undo';
 
 /** Kompakte Kopfzeile unter 1024 px. */
 export function MobileHeader() {
@@ -14,6 +15,7 @@ export function MobileHeader() {
     <header className="glass border-line sticky top-0 z-40 border-b pt-[env(safe-area-inset-top)] lg:hidden">
       <div className="mx-auto flex max-w-[1280px] items-center px-2 py-1">
         <HomeLink />
+        <UndoButton variant="icon" className="ml-auto" />
       </div>
     </header>
   );

@@ -111,7 +111,7 @@ export const TOUR_STEPS: TourStep[] = [
     id: 'abhaken',
     block: 'todos',
     title: 'Abhaken mit Rückgängig',
-    text: 'Der Kreis vor der Zeile hakt ab. Die App schreibt sofort ins Sheet. Unten erscheint ein Hinweis mit „Rückgängig“, falls es ein Versehen war.',
+    text: 'Der Kreis vor der Zeile hakt ab. Die App schreibt sofort ins Sheet. Unten erscheint ein Hinweis mit „Rückgängig“, falls es ein Versehen war. Den Knopf gibt es auch im Rahmen, Strg/Cmd+Z geht ebenso.',
     icon: Check,
     hash: '#/todos/alle',
     target: '[aria-label^="Als erledigt markieren"]',

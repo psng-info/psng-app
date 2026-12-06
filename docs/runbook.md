@@ -58,6 +58,10 @@ Zwei Zeilen haben dieselbe ID. Die App schreibt in keine davon. Im Sheet einer Z
 
 Beim Speichern der Eckdaten stand in der Zelle schon etwas anderes als beim Öffnen des Formulars: jemand hat parallel dieselbe Zelle geändert. Gespeichert wurde nichts. „Neu laden“, den neuen Stand ansehen, dann die eigene Änderung wiederholen.
 
+## „Inzwischen im Sheet geändert. Nicht rückgängig gemacht.“
+
+„Rückgängig“ schreibt nur zurück, wenn die Zelle noch genau so aussieht, wie die App sie hinterlassen hat. Hat jemand sie inzwischen im Sheet geändert, bleibt alles wie es ist. Rückgängig gilt nur innerhalb der Sitzung (Stapel im Speicher, höchstens 20 Schritte). Rückgängig gemachte neue To-dos löschen keine Zeile: die Zeile bleibt leer im Sheet stehen und kann dort von Hand gelöscht werden.
+
 ## „Nur teilweise gespeichert (x von y Feldern). …“
 
 Die App schreibt jede Zelle einzeln. Ist mittendrin die Verbindung weg, steht im Sheet ein halber Stand (z. B. Status „erledigt“ ohne Datum). „Neu laden“, prüfen und die Aktion wiederholen oder im Sheet ergänzen.

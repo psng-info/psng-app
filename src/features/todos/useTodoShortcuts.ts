@@ -5,7 +5,7 @@ export interface TodoShortcutHandlers {
   onMove: (delta: 1 | -1) => void;
   /** x: To-do der fokussierten Zeile oder des offenen Details abhaken. */
   onComplete: () => void;
-  /** z: letztes Abhaken rückgängig machen. */
+  /** z: letzte Änderung rückgängig machen. */
   onUndo: () => void;
   /** n: neues To-do. */
   onNew: () => void;

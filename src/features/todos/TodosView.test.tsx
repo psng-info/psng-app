@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TodoScope } from '@/app/router';
+import { UndoProvider } from '@/app/undo';
 import { AuthContext, type AuthState } from '@/auth/useAuth';
 import { AdapterProvider } from '@/data/AdapterContext';
 import { DemoAdapter } from '@/data/sheets/DemoAdapter';
@@ -37,10 +38,12 @@ function setup(opts: { scope?: TodoScope; param?: string } = {}) {
       <AuthContext.Provider value={auth}>
         <AdapterProvider>
           <CurrentUserContext.Provider value={{ user, team: [person, meta] }}>
-            <TodosView
-              scope={opts.scope ?? 'meine'}
-              {...(opts.param ? { param: opts.param } : {})}
-            />
+            <UndoProvider>
+              <TodosView
+                scope={opts.scope ?? 'meine'}
+                {...(opts.param ? { param: opts.param } : {})}
+              />
+            </UndoProvider>
           </CurrentUserContext.Provider>
         </AdapterProvider>
       </AuthContext.Provider>
@@ -176,7 +179,7 @@ describe('TodosView', () => {
     fireEvent.change(select, { target: { value: 'MT' } });
     await waitFor(() => expect(cell).toHaveBeenCalledTimes(1));
     expect(cell.mock.calls[0]?.[2]).toBe('MT');
-    expect(await screen.findByText('T116 gehört jetzt MT')).toBeInTheDocument();
+    expect(await screen.findByText('T116: Owner Meta')).toBeInTheDocument();
   });
 
   it('Abhaken: Zeile wandert nach Erledigt, Hinweis mit Rückgängig schreibt den Status zurück', async () => {
@@ -194,7 +197,7 @@ describe('TodosView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Rückgängig' }));
     await waitFor(() => expect(cell).toHaveBeenCalledTimes(3));
     expect(cell.mock.calls[0]?.[2]).toBe('offen');
-    await waitFor(() => expect(screen.queryByText('T116 erledigt')).toBeNull());
+    expect(await screen.findByText('Rückgängig: T116 wieder offen')).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole('checkbox', { name: /Als erledigt markieren: T116/ })).toBeVisible(),
     );
