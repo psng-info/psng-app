@@ -445,6 +445,18 @@ describe('Zuordnung', () => {
   });
 });
 
+describe('findLectureRow mit Talk-ID', () => {
+  const head = ['ID', 'Datum', 'Speaker'];
+  it('findet die Zeile über die Spalte ID', () => {
+    const v = [head, ['L001', '', 'A'], ['L002', '', 'B']];
+    expect(findLectureRow(v, 'L002')).toBe(3);
+  });
+  it('ID doppelt im Sheet: null statt der ersten Zeile', () => {
+    const v = [head, ['L001', '', 'A'], ['L001', '', 'B']];
+    expect(findLectureRow(v, 'L001')).toBeNull();
+  });
+});
+
 describe('findLectureRow', () => {
   const values = table(LECTURE_HEADERS, [
     { Datum: '03.12.2026', Speaker: 'Anna Beispiel' },
@@ -474,6 +486,25 @@ describe('findLectureRow', () => {
       { Datum: '03.12.2026', Speaker: 'Anna Beispiel' },
     ]);
     expect(findLectureRow(v, '03.12.2026 · Anna Beispiel')).toBe(3);
+  });
+  it('Talk ohne Speaker: nie eine Leerzeile treffen', () => {
+    const v = table(LECTURE_HEADERS, [
+      { Datum: '', Speaker: '', Titel: '' },
+      { Datum: '', Speaker: '', Titel: 'Idee Mikrodosierung' },
+    ]);
+    expect(findLectureRow(v, 'ohne Datum · ')).toBe(3);
+  });
+  it('mehrdeutiger Schlüssel: null statt der ersten Zeile', () => {
+    const v = table(LECTURE_HEADERS, [
+      { Datum: '', Speaker: '', Titel: 'Idee A' },
+      { Datum: '', Speaker: '', Titel: 'Idee B' },
+    ]);
+    expect(findLectureRow(v, 'ohne Datum · ')).toBeNull();
+    const twice = table(LECTURE_HEADERS, [
+      { Datum: '03.12.2026', Speaker: 'Anna Beispiel' },
+      { Datum: '03.12.2026', Speaker: 'Anna Beispiel' },
+    ]);
+    expect(findLectureRow(twice, '03.12.2026 · Anna Beispiel')).toBeNull();
   });
 });
 

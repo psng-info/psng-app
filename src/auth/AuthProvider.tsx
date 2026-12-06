@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DATA_MODE, GOOGLE_CLIENT_ID } from '@/data/config';
 import { clearAllLocalData } from '@/data/clearLocal';
 import { DEMO_EMAIL } from '@/data/sheets/DemoAdapter';
@@ -42,6 +42,8 @@ function GoogleAuth({ children }: { children: ReactNode }) {
   );
   const [email, setEmail] = useState<string | null>(restored?.email ?? null);
   const [error, setError] = useState<string | null>(null);
+  // Letzte angemeldete E-Mail, um einen Kontowechsel zu erkennen (auch nach Neuladen aus dem sessionStorage).
+  const lastEmail = useRef<string | null>(restored?.email ?? null);
   // Nur nach dem Klick auf „Mit Google anmelden“, nie beim Wiederherstellen aus dem sessionStorage.
   const [freshLogin, setFreshLogin] = useState(false);
 
@@ -54,6 +56,7 @@ function GoogleAuth({ children }: { children: ReactNode }) {
         const mail = await fetchUserEmail(token);
         if (!alive) return;
         session.setEmail(mail);
+        lastEmail.current = mail;
         setEmail(mail);
         setStatus('signed_in');
       })
@@ -77,21 +80,40 @@ function GoogleAuth({ children }: { children: ReactNode }) {
     setStatus('signing_in');
     try {
       const token = await session.signIn();
-      const mail = await fetchUserEmail(token);
-      session.setEmail(mail);
-      setEmail(mail);
+      let next: string;
+      try {
+        next = await fetchUserEmail(token);
+      } catch (e) {
+        // Ohne E-Mail keine Zugangsprüfung: das Token nicht im Speicher liegen lassen.
+        await session.revoke();
+        throw e;
+      }
+      if (lastEmail.current !== null && lastEmail.current !== next) {
+        // Anderes Konto als vorher (z. B. nach Ablauf neu angemeldet): nichts vom alten Konto behalten.
+        queryClient.clear();
+        await clearAllLocalData();
+      } else {
+        // Gleiches Konto: alte Fehler (z. B. „Anmeldung abgelaufen“ in der Zugangsprüfung) verwerfen
+        // und alles mit dem neuen Token frisch laden. Ohne das bliebe die Anmeldeseite stehen.
+        queryClient.removeQueries({ queryKey: ['access'] });
+        void queryClient.invalidateQueries();
+      }
+      lastEmail.current = next;
+      session.setEmail(next);
+      setEmail(next);
       setFreshLogin(true);
       setStatus('signed_in');
     } catch (e) {
       setStatus('signed_out');
       setError(e instanceof AuthError ? e.message : 'Anmeldung fehlgeschlagen.');
     }
-  }, [session]);
+  }, [session, queryClient]);
 
   const signOut = useCallback(async () => {
     await session?.revoke();
     queryClient.clear();
     await clearAllLocalData();
+    lastEmail.current = null;
     setEmail(null);
     setError(null);
     setFreshLogin(false);
