@@ -59,7 +59,7 @@ Die App ist installierbar (PWA) und speichert die zuletzt geladenen Daten lokal:
 - **Kandidat:innen (HR) werden nie gespeichert**, auch nicht kurz. Offline ist diese Ansicht leer oder zeigt nur, was im geöffneten Tab noch im Speicher liegt.
 - Im Demo-Modus gibt es keinen Cache.
 - Ohne Netz (oder wenn ein Abruf scheitert, aber Daten da sind) steht im Kopf der Ansicht „Offline, Stand TT.MM.JJJJ HH:MM“ mit dem Zeitpunkt der angezeigten Daten. Alle Schreib-Aktionen (abhaken, Notiz, neues To-do, Schritt, Eckdaten, Status) sind dann deaktiviert, mit dem Hinweis „Offline: Änderungen sind erst mit Verbindung möglich.“ Es wird nie offline geschrieben und nichts nachgeholt.
-- Der Google-Token liegt nur im Arbeitsspeicher. Wer die App offline **neu startet**, sieht die Anmeldeseite und kann sich ohne Netz nicht anmelden. Der Lesecache hilft also, wenn die App schon offen ist, das Netz wegbricht und nach dem Wiederkommen wieder ein Abruf läuft. Das ist Absicht: kein Token auf der Platte.
+- Der Google-Token liegt im sessionStorage des Tabs (ADR 0008): Neuladen behält die Anmeldung, bis der Token abläuft (etwa eine Stunde, danach erneuert die App ihn still). Schließen von Tab oder App löscht ihn. Wer die App offline **neu startet**, sieht die Anmeldeseite und kann sich ohne Netz nicht anmelden. Der Lesecache hilft also, wenn die App schon offen ist und das Netz wegbricht.
 
 ### Cache löschen
 
@@ -69,13 +69,14 @@ Die App ist installierbar (PWA) und speichert die zuletzt geladenen Daten lokal:
 
 ## Neue Person ins Team
 
-Drei Dinge gehören zusammen, am besten in dieser Reihenfolge:
+Vier Dinge gehören zusammen, am besten in dieser Reihenfolge:
 
-1. Zeile im Tab „Zugang“ anlegen: E-Mail (Google-Adresse der Person), Name (so erscheint er als Owner), Rollen (`kern`, `hr`, `admin`, kommagetrennt).
-2. Im Google Drive die Freigaben setzen: Koordination To-dos und Lectures & Speaker als Editor, das HR-Sheet nur bei Rolle `hr`.
+1. Zeile im Tab „Zugang“ (Lecture-Sheet) anlegen: E-Mail (Google-Adresse der Person), Name (Vorname, so erscheint er als Owner), Rollen (kommagetrennt: `kern`, dazu je nach Aufgabe `hr`, `admin`, `koordination`, `bpsa`), Kürzel (z. B. `PB`, so steht die Person in der Spalte Owner der To-dos). Mehrere Adressen einer Person: je eine Zeile mit gleichem Namen und Kürzel.
+2. Im Google Drive als Editor freigeben: Koordination To-dos, Lectures & Speaker und das Feedback-Sheet „PSNG Orga-App Feedback“ (Ordner IT). Das HR-Sheet nur bei Rolle `hr`, das BPSA-Sheet (lesen genügt) nur bei Rolle `bpsa`.
 3. Die E-Mail als Testnutzer im Google-Cloud-Projekt eintragen (Zielgruppe).
+4. Optional: Foto auf psng.info, dann „Fotos aktualisieren“ (unten).
 
-Stolpersteine: Die Adresse muss in allen drei Schritten genau dieselbe sein (Google-Konto, nicht die Arbeitsadresse). Fehlt Schritt 3, zeigt Google „Zugriff blockiert“, fehlt Schritt 1, die App „Kein Zugang“, fehlt Schritt 2, „Keine Berechtigung für dieses Sheet“.
+Stolpersteine: Die Adresse muss in allen Schritten genau dieselbe sein (Google-Konto, nicht die Arbeitsadresse). Fehlt Schritt 3, zeigt Google „Zugriff blockiert“, fehlt Schritt 1, die App „Kein Zugang“, fehlt Schritt 2, „Keine Berechtigung für dieses Sheet“. Fehlt nur das Feedback-Sheet, scheitert nur das Absenden von Feedback.
 
 ## Fotos aktualisieren
 
@@ -86,8 +87,8 @@ Danach Änderungen committen. Fehlt ein Foto, zeigt die App Initialen (Zuordnung
 
 Alle drei Schritte rückgängig machen:
 
-1. Zeile im Tab „Zugang“ entfernen.
-2. Freigaben im Google Drive entziehen (das ist der eigentliche Schutz).
+1. Zeile(n) im Tab „Zugang“ entfernen.
+2. Freigaben im Google Drive entziehen, auch beim Feedback-Sheet (das ist der eigentliche Schutz).
 3. Testnutzer im Google-Cloud-Projekt entfernen.
 
 ## Deploy kaputt
@@ -101,3 +102,12 @@ Wenn nach dem Deploy die Anmeldeseite „Anmeldung gerade nicht möglich.“ zei
 ## Alte Version bleibt hängen
 
 Nach einem Deploy lädt die App im Hintergrund die neue Version und wechselt beim nächsten Neuladen. Bleibt eine alte Version hängen: Tab schließen und neu öffnen, notfalls Websitedaten der Domain löschen (siehe „Cache löschen“).
+
+## Übergabe (Koordination wechselt)
+
+Damit die App ohne die bisherige Koordination weiterläuft:
+
+- **Konten:** GitHub-Organisation `psng-info`, Vercel-Team, Google-Cloud-Projekt „PSNG Orga“ und später die Claude Console gehören dem PSNG-Konto, nicht Privatkonten. Überall mindestens zwei Personen mit Admin-Zugang.
+- **Rollen im Tab „Zugang“:** `admin` und `koordination` an die neue Koordination geben. To-dos ohne Owner landen bei `koordination`.
+- **Pflege mit Claude Code:** Repo klonen, `CLAUDE.md` lesen lassen, Aufgabe beschreiben. Für jede größere Änderung zuerst einen Plan verlangen. CI (typecheck, lint, test, build, e2e, audit) muss grün sein, bevor gemergt wird.
+- **Wo was steht:** fachlich `docs/spec.md`, Entscheidungen `docs/decisions/`, Fehlerbilder oben in diesem Runbook, Daten nur in den Google Sheets (Spaltennamen nie umbenennen, Apps Scripts hängen daran).

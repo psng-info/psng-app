@@ -30,7 +30,7 @@ Einmalig, im PSNG-Konto (nicht privat).
    - Nutzertyp: Extern
    - App-Name: PSNG Orga
    - Support-E-Mail und Kontakt-E-Mail: die Adresse des PSNG-Kontos
-   - Autorisierte Domain: die Produktions-Domain (sobald bekannt)
+   - Autorisierte Domain: `psng.info` (Produktion läuft auf `app.psng.info`)
 4. Unter „Datenzugriff“ („Scopes“) hinzufügen: `.../auth/spreadsheets`, `openid`, `.../auth/userinfo.email`. Kein Drive-Scope.
 5. Unter „Zielgruppe“ („Testnutzer“) alle Teammitglieder mit ihrer Google-E-Mail eintragen. Solange die App im Status „Testing“ ist, kommen nur diese Personen durch (max. 100). Der Hinweis „App nicht bestätigt“ beim ersten Login ist dann normal („Erweitert“, „Weiter zu PSNG Orga“).
 6. „Anmeldedaten“, „Anmeldedaten erstellen“, „OAuth-Client-ID“:
@@ -61,13 +61,11 @@ Die Client-ID ist öffentlich und darf ins Repo. Andere Geheimnisse gehören nic
 
 ## Neue Person ins Team
 
-Drei Dinge, in dieser Reihenfolge:
+Kurz: Zeile im Tab „Zugang“ (E-Mail, Name, Rollen, Kürzel), Drive-Freigaben (To-dos, Lectures & Speaker, Feedback-Sheet, bei `hr` das HR-Sheet, bei `bpsa` das BPSA-Sheet) und Testnutzer in der Google Cloud Console. Die genauen Schritte und Stolpersteine stehen in `docs/runbook.md` unter „Neue Person ins Team“.
 
-1. **Zugang:** im Lecture-Sheet im Tab „Zugang“ eine Zeile anlegen: E-Mail (die Google-Adresse, mit der sich die Person anmeldet), Name (so erscheint er als Owner), Rollen (`kern`, optional `hr`, `admin`).
-2. **Drive-Freigabe:** die drei Sheets (Koordination To-dos, Lectures & Speaker, nur bei Rolle `hr` auch das HR-Sheet) für dieselbe Adresse als Editor freigeben. Die Liste regelt nur, was die App zeigt, den echten Schutz geben die Freigaben.
-3. **OAuth-Testnutzer:** in der Google Cloud Console unter „Zielgruppe“ die Adresse als Testnutzer eintragen. Ohne diesen Schritt bricht der Login mit „Zugriff blockiert“ ab.
+## Als App installieren
 
-Abmelden einer Person: dieselben drei Schritte rückwärts (siehe `docs/runbook.md`).
+Die App läuft unter `https://app.psng.info` und lässt sich installieren (PWA): am iPhone in Safari „Teilen“, „Zum Home-Bildschirm“; unter Android in Chrome Menü, „App installieren“; am Computer in Chrome oder Edge über das Symbol in der Adressleiste. Danach öffnet sie ohne Browserleiste.
 
 ## Befehle
 
@@ -94,10 +92,11 @@ Im Sheets-Modus speichert die App To-dos, Talks und die Zugangsliste bis zu 7 Ta
 - `src/domain/`: reine Logik ohne React und ohne Netzwerk, mit Tests
 - `src/data/`: Zugriff auf die Sheets (Google oder Demo)
 - `src/auth/`: Google-Login
-- `src/features/`: talks, todos, hr, access
+- `src/features/`: todos, talks, hr, bpsa, access (Login, Zugang, Willkommen), help (Tour, Quellen), settings, feedback
 - `src/ui/`: gemeinsame Komponenten und Design-Tokens
 - `src/app/`: App-Rahmen, Router, Provider
 - `tests/fixtures/`: anonymisierte Beispieldaten
+- `public/people/`: Team- und Speaker-Fotos (öffentlich auf psng.info), `scripts/sync-photos.mjs` holt sie
 
 ## Weiterlesen
 
