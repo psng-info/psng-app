@@ -1,6 +1,6 @@
 # Migration: Talk-ID in der Spalte `ID`
 
-Stand: Der Code der App unterstützt die Spalte `ID` im Tab Lectures. Das Sheet ist noch nicht geändert. Ohne die Spalte läuft alles wie bisher mit dem Schlüssel `TT.MM.JJJJ · Speaker`.
+Stand: Spalte `ID` ist seit 06.12.2026 im Tab Lectures angelegt (siehe unten). Ohne ID in einer Zeile läuft diese Zeile wie bisher mit dem Schlüssel `TT.MM.JJJJ · Speaker`.
 
 ## Verhalten der App
 - Hat Lectures eine Spalte `ID` und die Zeile einen Wert wie `L007`, ist das der Talk-Schlüssel. Links lauten dann `#/talks/L007`.
