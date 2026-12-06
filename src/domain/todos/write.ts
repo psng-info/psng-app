@@ -99,14 +99,16 @@ export function completePatch(today: Date): Record<string, string> {
 export interface PreviousState {
   status: string;
   doneOn: string;
+  /** Alter Wert von `Geändert`. Ohne Angabe wird `Geändert` auf heute gesetzt. */
+  changed?: string;
 }
 
-/** Spalten für „Rückgängig“: alter Status, altes Erledigt-Datum, Geändert = heute. Leerer Status wird „offen“. */
+/** Spalten für „Rückgängig“: alter Status, altes Erledigt-Datum, Geändert = alter Wert (sonst heute). Leerer Status wird „offen“. */
 export function restorePatch(prev: PreviousState, today: Date): Record<string, string> {
   return {
     Status: prev.status.trim() || 'offen',
     Erledigt: prev.doneOn,
-    Geändert: formatDate(today),
+    Geändert: prev.changed ?? formatDate(today),
   };
 }
 

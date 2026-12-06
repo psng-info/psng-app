@@ -184,8 +184,11 @@ function Overview({ isHr }: { isHr: boolean }) {
           Die Startseite zeigt unter „Meine“ nur deine To-dos, nach Fälligkeit gruppiert:
           überfällig, diese Woche, später, ohne Deadline. „Alle“ zeigt das ganze Team, mit
           Fortschritt der Ziele und Filtern. Der Filter Status zeigt mit Zahl, was überfällig ist,
-          diese Woche fällig ist oder wartet. Abhaken geht mit dem Kreis vor der Zeile, „Rückgängig“
-          holt es zurück. Notiz und Owner stehen im Detail.
+          diese Woche fällig ist oder wartet. Abhaken geht mit dem Kreis vor der Zeile. Notiz und
+          Owner stehen im Detail. Mit „Rückgängig“ (Knopf links unten oder am Handy oben,
+          Strg/Cmd+Z) nimmst du die letzten Änderungen an To-dos zurück, auch ein neu angelegtes
+          To-do. Das gilt nur in dieser Sitzung. Hat inzwischen jemand dieselbe Zelle im Sheet
+          geändert, bleibt alles wie es ist. Geleerte Zeilen bleiben im Sheet stehen.
         </p>
       </Part>
       <Part title="Talks">

@@ -29,7 +29,8 @@ test('Handy: kein horizontales Überlaufen auf jeder Route', async ({ page }) =>
   ];
   for (const route of routes) {
     await page.goto(`/${route}`);
-    await expect(page.getByRole('main')).toBeVisible();
+    // Per ID statt Rolle: bei offenem Detail (Dialog) ist main für Screenreader ausgeblendet.
+    await expect(page.locator('#inhalt')).toBeVisible();
     await page.waitForLoadState('networkidle');
     await expectNoHorizontalOverflow(page);
   }

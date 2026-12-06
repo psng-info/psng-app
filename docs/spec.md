@@ -120,7 +120,14 @@ Ein Tab „To-dos“ mit Umschalter „Meine (n) | Alle (n)“ (n = offene). Rou
 
 **Neues To-do:** Bottom-Sheet mit To-do, Owner (vorausgefüllt mit dem eigenen Kürzel, nur wenn die Spalte `Owner` existiert, sonst „Delegiert an“), Status, Deadline, Prio, Bereich, Ziel. Ebene ist immer „Schritt“, Modus „selbst“ (zählt nur in der Übergangsregel). Nach dem Anlegen öffnet sich das Detail.
 
-**Tastatur (Desktop, nicht in Eingaben):** j/k oder Pfeile = Auswahl, Enter = öffnen, x = abhaken, z = letztes Abhaken rückgängig, n = neues To-do, / = Suche, Esc = Detail schließen, ? = Übersicht.
+**Tastatur (Desktop, nicht in Eingaben):** j/k oder Pfeile = Auswahl, Enter = öffnen, x = abhaken, z = letzte Änderung rückgängig (global auch Strg/Cmd+Z), n = neues To-do, / = Suche, Esc = Detail schließen, ? = Übersicht.
+
+## Rückgängig (global, `src/app/undo/`)
+- **Stapel:** `UndoProvider` im App-Rahmen hält höchstens 20 Einträge `{ label, undoneLabel, run }` im Speicher, nur für diese Sitzung. Beim Abmelden verschwindet er mit der App. API: `useUndo()` mit `push(entry)`, `undoLast()`, `canUndo`, `last`, `notify(message, action?)`. Der Provider rendert auch den einen Hinweisbereich (`ToastRegion`).
+- **Bedienung:** `push` zeigt „<label>“ mit dem Knopf „Rückgängig“ (nimmt genau diesen Eintrag zurück). Dazu der Knopf „Rückgängig: <label>“ in der Seitenleiste und, am Handy, in der Kopfzeile; Strg/Cmd+Z (nicht in Eingabefeldern) und `z` in den To-dos. Danach „Rückgängig: <undoneLabel>“. Läuft schon ein Rückgängig, startet kein zweites. Rückgängig wird nicht wiederholt (kein Wiederherstellen).
+- **Fehler:** `conflict` oder `row_missing` entfernen den Eintrag, Netzwerkfehler lassen ihn stehen. Die Meldung ist der Text des `SheetsError`, ohne Zellinhalte.
+- **Schreiben:** kompensierend und mit Konfliktprüfung. Frisch lesen, Zeile über die ID finden, prüfen, dass die Hauptzelle noch genau den Wert hat, den die Aktion geschrieben hat; sonst `conflict` („Inzwischen im Sheet geändert. Nicht rückgängig gemacht.“), nichts geschrieben. Den Stand davor liefern die Schreibfunktionen aus den frisch gelesenen Werten zurück (nicht aus dem Cache). To-dos: `revertStatus` (Abhaken, Wieder öffnen; Prüfung Status), `revertOwner` (Prüfung Owner), `revertNote` (Prüfung Notiz, Geändert zurück), `clearCreatedTodo` (neues To-do: alle gefüllten Zellen der Zeile auf leer, ID zuletzt, Prüfung ID und `To-do`). Zeilen werden nie gelöscht; die leere Zeile bleibt im Sheet stehen, `parseTodos` und `nextTodoId` überspringen sie, die ID wird neu vergeben. Danach wird die To-do-Abfrage neu geladen.
+- **Folge-PR:** Talks und HR legen ihre Aktionen mit `push` auf denselben Stapel.
 
 ## Einstellungen, Quellen und Hilfe, Kurz erklärt
 - **Einstellungen** (`#/einstellungen`, `src/features/settings/`): Design Hell, Dunkel oder System (Standard), Mood-Meter an oder aus (Standard an, wirkt auf die Stimmungsanzeige unter Kandidat:innen) und der Knopf „Erklärung öffnen“. Gespeichert pro Gerät in localStorage über `useSetting` (`src/app/settings.ts`, jeder Zugriff in try/catch, Werte werden validiert). Es sind keine Personendaten, deshalb löscht das Abmelden sie nicht.

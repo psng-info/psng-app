@@ -4,7 +4,7 @@ const SHORTCUTS: { keys: string; what: string }[] = [
   { keys: 'j / k oder ↓ / ↑', what: 'nächstes oder voriges To-do' },
   { keys: 'Enter', what: 'To-do öffnen' },
   { keys: 'x', what: 'abhaken' },
-  { keys: 'z', what: 'letztes Abhaken rückgängig' },
+  { keys: 'z oder Strg/Cmd+Z', what: 'letzte Änderung rückgängig' },
   { keys: 'n', what: 'neues To-do' },
   { keys: '/', what: 'suchen' },
   { keys: 'Esc', what: 'Detail schließen' },

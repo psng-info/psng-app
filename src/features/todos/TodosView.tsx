@@ -1,5 +1,6 @@
 import { Keyboard, Plus, SlidersHorizontal, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useUndo } from '@/app/undo';
 import { navigateTodos, todosHash, type TodoScope } from '@/app/router';
 import {
   useCompleteTodo,
@@ -34,15 +35,7 @@ import {
 } from '@/domain/todos';
 import { useCurrentUser, useTeam } from '@/features/access/CurrentUser';
 import { useBpsaTodos } from '@/features/bpsa/useBpsaTodos';
-import {
-  EmptyState,
-  ErrorBanner,
-  PageHeader,
-  SearchBox,
-  Skeleton,
-  ToastRegion,
-  type ToastData,
-} from '@/ui/blocks';
+import { EmptyState, ErrorBanner, PageHeader, SearchBox, Skeleton } from '@/ui/blocks';
 import { flashElement } from '@/ui/lib/flash';
 import { useIsDesktop } from '@/ui/lib/useMediaQuery';
 import { Button } from '@/ui/shadcn/button';
@@ -57,6 +50,7 @@ import { TodoList } from './TodoList';
 import { FilterRow, ScopeSwitch } from './Toolbar';
 import { useTodos } from './useTodos';
 import { useTodoShortcuts } from './useTodoShortcuts';
+import { useTodoUndo } from './useTodoUndo';
 
 /** Fehlertext ohne Zellinhalte. SheetsError-Texte sind für Menschen gedacht. */
 function errorText(err: unknown): string {
@@ -108,31 +102,44 @@ export function TodosView({
   /** Unter 1024 px sind die Filter hinter dem Knopf „Filter“. */
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [problem, setProblem] = useState('');
-  const [toast, setToast] = useState<ToastData | null>(null);
   /** In dieser Sitzung abgehakt: ID → Stand davor. Diese Zeilen bleiben sichtbar, in „Erledigt“. */
   const [recent, setRecent] = useState<ReadonlyMap<string, PreviousState>>(new Map());
   const searchRef = useRef<HTMLInputElement>(null);
-  const toastSeq = useRef(0);
 
-  const say = useCallback((message: string, undo?: { label: string; run: () => void }): void => {
-    toastSeq.current += 1;
-    setToast({
-      id: toastSeq.current,
-      message,
-      ...(undo ? { actionLabel: undo.label, onAction: undo.run } : {}),
-    });
-  }, []);
-  const dismissToast = useCallback(() => setToast(null), []);
+  const undo = useUndo();
+  const todoUndo = useTodoUndo(team);
 
   const onError = (e: Error): void => setProblem(errorText(e));
-  const complete = useCompleteTodo({ onError });
-  const restore = useRestoreTodo({ onError });
-  const note = useUpdateTodoNote({ onError });
-  const setOwner = useSetOwner({ onError });
+  const forgetRecent = (id: string): void =>
+    setRecent((r) => {
+      const next = new Map(r);
+      next.delete(id);
+      return next;
+    });
+  const complete = useCompleteTodo({
+    onError,
+    onSuccess: (prev, v) => {
+      if (prev) todoUndo.completed(v.id, prev, () => forgetRecent(v.id));
+    },
+  });
+  const restore = useRestoreTodo({
+    onError,
+    onSuccess: (before, v) => todoUndo.reopened(v.id, before, v.status),
+  });
+  const note = useUpdateTodoNote({
+    onError,
+    onSuccess: (change, v) => {
+      if (change) todoUndo.noteAdded(v.id, change);
+    },
+  });
+  const setOwner = useSetOwner({
+    onError,
+    onSuccess: (before, v) => todoUndo.ownerChanged(v.id, v.kuerzel, before),
+  });
   const create = useCreateTodo({
     onError,
-    onSuccess: (id) => {
-      say(`${id} angelegt`);
+    onSuccess: (id, v) => {
+      todoUndo.created(id, v['To-do'] ?? '');
       navigateTodos(scope, id);
     },
   });
@@ -250,47 +257,30 @@ export function TodosView({
 
   /* ---------- Aktionen ---------- */
 
-  const undoComplete = (id: string, prev: PreviousState): void => {
-    setProblem('');
-    restore.mutate({ id, ...prev });
-    setRecent((r) => {
-      const next = new Map(r);
-      next.delete(id);
-      return next;
-    });
-  };
-
   /** Abhaken oder, bei erledigten To-dos, wieder öffnen. */
   const toggle = (t: Todo): void => {
     if (t.source !== 'psng') return;
     setProblem('');
     if (isClosedDone(t)) {
       const prev = recent.get(t.id) ?? { status: 'offen', doneOn: '' };
-      undoComplete(t.id, prev);
-      say(`${t.id} wieder offen`);
+      restore.mutate({ id: t.id, ...prev });
+      forgetRecent(t.id);
       return;
     }
     const prev: PreviousState = { status: t.status, doneOn: t.doneOn };
     setRecent((r) => new Map(r).set(t.id, prev));
     checkedOff.current = true;
     complete.mutate({ id: t.id });
-    say(`${t.id} erledigt`, { label: 'Rückgängig', run: () => undoComplete(t.id, prev) });
   };
 
   const changeOwner = (t: Todo, kuerzel: string): void => {
     setProblem('');
-    const before = t.owner;
     setOwner.mutate({ id: t.id, kuerzel });
-    say(kuerzel ? `${t.id} gehört jetzt ${kuerzel}` : `${t.id} hat keinen Owner mehr`, {
-      label: 'Rückgängig',
-      run: () => setOwner.mutate({ id: t.id, kuerzel: before }),
-    });
   };
 
   const addNote = (t: Todo, text: string): void => {
     setProblem('');
     note.mutate({ id: t.id, text });
-    say(`Notiz zu ${t.id} gespeichert`);
   };
 
   /* ---------- Tastatur ---------- */
@@ -332,11 +322,7 @@ export function TodosView({
       toggle(t);
       if (focusedId && neighbor) window.requestAnimationFrame(() => neighbor.focus());
     },
-    onUndo: () => {
-      if (!toast?.onAction) return;
-      toast.onAction();
-      setToast(null);
-    },
+    onUndo: () => void undo.undoLast(),
     onNew: () => {
       if (online) setCreating(true);
     },
@@ -653,7 +639,6 @@ export function TodosView({
         }}
       />
       <ShortcutsSheet open={help} onClose={() => setHelp(false)} />
-      <ToastRegion toast={toast} onDismiss={dismissToast} />
     </section>
   );
 }

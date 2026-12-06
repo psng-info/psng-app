@@ -15,6 +15,7 @@ import { TodosView } from '@/features/todos';
 import { MobileHeader, TabBar } from './MobileNav';
 import { isLegacyMeine, useHashRoute, type Route, type TodoScope } from './router';
 import { Sidebar } from './Sidebar';
+import { UndoProvider } from './undo';
 import { useTheme } from './theme';
 
 export function App() {
@@ -22,11 +23,13 @@ export function App() {
   useTheme();
   return (
     <AccessGate>
-      <IntroProvider>
-        <FeedbackProvider>
-          <Shell />
-        </FeedbackProvider>
-      </IntroProvider>
+      <UndoProvider>
+        <IntroProvider>
+          <FeedbackProvider>
+            <Shell />
+          </FeedbackProvider>
+        </IntroProvider>
+      </UndoProvider>
     </AccessGate>
   );
 }

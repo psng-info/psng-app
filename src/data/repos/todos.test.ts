@@ -4,7 +4,18 @@ import { TODO_HEADER, todoValues } from '@/domain/todos/test-helpers';
 import { SHEET_IDS } from '../config';
 import { SheetsError, type SheetsAdapter } from '../sheets/SheetsAdapter';
 import { parseCell, splitRange } from '../sheets/table';
-import { addTodoNote, completeTodo, createTodo, restoreTodo, setOwner } from './todos';
+import { parseTodos, nextTodoId } from '@/domain/todos';
+import {
+  addTodoNote,
+  clearCreatedTodo,
+  completeTodo,
+  createTodo,
+  restoreTodo,
+  revertNote,
+  revertOwner,
+  revertStatus,
+  setOwner,
+} from './todos';
 
 const TODAY = new Date(2026, 10, 26);
 
@@ -336,5 +347,196 @@ describe('Schreiben bei parallelen Änderungen und Teilfehlern', () => {
       createTodo(g.adapter, { 'To-do': 'x'.repeat(50_001) }, TODAY),
     ).rejects.toMatchObject({ kind: 'invalid' });
     expect(g.calls.some((c) => c.kind === 'append')).toBe(false);
+  });
+});
+
+/* ---------- Rückgängig: kompensierende Schreibvorgänge mit Konfliktprüfung ---------- */
+
+const CONFLICT = 'Inzwischen im Sheet geändert. Nicht rückgängig gemacht.';
+const cellAt = (values: Values, name: string, row: number): string | undefined =>
+  values[row - 1]?.[TODO_HEADER.indexOf(name)];
+
+describe('Rückgängig: Abhaken', () => {
+  const start = () =>
+    todoValues([
+      { ID: 'T01', 'To-do': 'a', Status: 'läuft', Geändert: '01.11.2026' },
+      { ID: 'T02', 'To-do': 'b' },
+    ]);
+
+  it('completeTodo liefert den Stand davor aus dem frisch gelesenen Sheet', async () => {
+    const values = start();
+    const prev = await completeTodo(sheet(values), 'T01', TODAY);
+    expect(prev).toEqual({ status: 'läuft', doneOn: '', changed: '01.11.2026' });
+    expect(cellAt(values, 'Status', 2)).toBe('erledigt');
+  });
+
+  it('schon erledigt: null, nichts geschrieben', async () => {
+    const f = fake(todoValues([{ ID: 'T01', Status: 'erledigt' }]));
+    expect(await completeTodo(f.adapter, 'T01', TODAY)).toBeNull();
+    expect(f.calls.filter((c) => c.kind === 'cell')).toHaveLength(0);
+  });
+
+  it('Erfolg: Status, Erledigt und Geändert stehen wieder wie vorher', async () => {
+    const values = start();
+    const adapter = sheet(values);
+    const prev = await completeTodo(adapter, 'T01', TODAY);
+    await revertStatus(adapter, 'T01', 'erledigt', prev!, TODAY);
+    expect(cellAt(values, 'Status', 2)).toBe('läuft');
+    expect(cellAt(values, 'Erledigt', 2)).toBe('');
+    expect(cellAt(values, 'Geändert', 2)).toBe('01.11.2026');
+  });
+
+  it('Konflikt: hat jemand den Status inzwischen geändert, wird nichts geschrieben', async () => {
+    const values = start();
+    const adapter = sheet(values);
+    const prev = await completeTodo(adapter, 'T01', TODAY);
+    values[1]![TODO_HEADER.indexOf('Status')] = 'geparkt';
+    const f = fake(values);
+    const err = await revertStatus(f.adapter, 'T01', 'erledigt', prev!, TODAY).catch(
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(SheetsError);
+    expect(err).toMatchObject({ kind: 'conflict', message: CONFLICT });
+    expect(f.calls.filter((c) => c.kind === 'cell')).toHaveLength(0);
+  });
+
+  it('Wieder öffnen liefert den geschlossenen Stand und lässt sich zurücknehmen', async () => {
+    const values = todoValues([
+      { ID: 'T01', Status: 'erledigt', Erledigt: '20.11.2026', Geändert: '20.11.2026' },
+    ]);
+    const adapter = sheet(values);
+    const before = await restoreTodo(adapter, 'T01', { status: 'offen', doneOn: '' }, TODAY);
+    expect(before).toEqual({ status: 'erledigt', doneOn: '20.11.2026', changed: '20.11.2026' });
+    await revertStatus(adapter, 'T01', 'offen', before, TODAY);
+    expect(cellAt(values, 'Status', 2)).toBe('erledigt');
+    expect(cellAt(values, 'Erledigt', 2)).toBe('20.11.2026');
+    expect(cellAt(values, 'Geändert', 2)).toBe('20.11.2026');
+  });
+
+  it('Zeile weg: row_missing', async () => {
+    const f = fake(start());
+    await expect(
+      revertStatus(f.adapter, 'T99', 'erledigt', { status: 'offen', doneOn: '' }, TODAY),
+    ).rejects.toMatchObject({ kind: 'row_missing' });
+  });
+});
+
+describe('Rückgängig: Owner', () => {
+  const header = [...TODO_HEADER, 'Owner'];
+  const row = (id: string, owner: string) =>
+    header.map((h) => (h === 'ID' ? id : h === 'Owner' ? owner : ''));
+  const ownerCol = header.indexOf('Owner');
+
+  it('setOwner liefert den alten Owner, revertOwner schreibt ihn zurück', async () => {
+    const values = [header, row('T01', 'MT')];
+    const adapter = sheet(values);
+    expect(await setOwner(adapter, 'T01', ' LK ')).toBe('MT');
+    expect(values[1]?.[ownerCol]).toBe('LK');
+    await revertOwner(adapter, 'T01', ' LK ', 'MT');
+    expect(values[1]?.[ownerCol]).toBe('MT');
+  });
+
+  it('Konflikt: Owner inzwischen anders, nichts geschrieben', async () => {
+    const f = fake([header, row('T01', 'DM')]);
+    await expect(revertOwner(f.adapter, 'T01', 'LK', 'MT')).rejects.toMatchObject({
+      kind: 'conflict',
+      message: CONFLICT,
+    });
+    expect(f.calls.filter((c) => c.kind === 'cell')).toHaveLength(0);
+  });
+});
+
+describe('Rückgängig: Notiz', () => {
+  it('Erfolg: alte Notiz und altes Geändert kommen zurück', async () => {
+    const values = todoValues([{ ID: 'T01', Notiz: 'Alt', Geändert: '01.11.2026' }]);
+    const adapter = sheet(values);
+    const change = await addTodoNote(adapter, 'T01', 'Neu', TODAY);
+    expect(change).toEqual({
+      before: 'Alt',
+      after: 'Alt\n26.11.: Neu',
+      changed: '01.11.2026',
+    });
+    await revertNote(adapter, 'T01', change!);
+    expect(cellAt(values, 'Notiz', 2)).toBe('Alt');
+    expect(cellAt(values, 'Geändert', 2)).toBe('01.11.2026');
+  });
+
+  it('leerer Text: null', async () => {
+    expect(
+      await addTodoNote(fake(todoValues([{ ID: 'T01' }])).adapter, 'T01', ' ', TODAY),
+    ).toBeNull();
+  });
+
+  it('Konflikt: hat jemand an der Notiz weitergeschrieben, nichts geschrieben', async () => {
+    const values = todoValues([{ ID: 'T01', Notiz: 'Alt' }]);
+    const adapter = sheet(values);
+    const change = await addTodoNote(adapter, 'T01', 'Neu', TODAY);
+    values[1]![TODO_HEADER.indexOf('Notiz')] = `${change!.after}\nNoch mehr`;
+    const f = fake(values);
+    await expect(revertNote(f.adapter, 'T01', change!)).rejects.toMatchObject({
+      kind: 'conflict',
+      message: CONFLICT,
+    });
+    expect(f.calls.filter((c) => c.kind === 'cell')).toHaveLength(0);
+  });
+});
+
+describe('Rückgängig: neues To-do', () => {
+  const base = () => todoValues([{ ID: 'T05', 'To-do': 'alt', Status: 'offen' }]);
+
+  it('leert alle gefüllten Zellen der Zeile (ID zuletzt), die Zeile bleibt stehen', async () => {
+    const values = base();
+    const adapter = sheet(values);
+    const id = await createTodo(adapter, { 'To-do': ' Poster drucken ', Bereich: 'PR' }, TODAY);
+    expect(id).toBe('T06');
+    await clearCreatedTodo(adapter, id, ' Poster drucken ');
+    expect(values).toHaveLength(3);
+    expect(values[2]!.every((c) => c === '')).toBe(true);
+    expect(values[1]?.[1]).toBe('alt');
+  });
+
+  it('schreibt nur Einzelzellen und die ID als letzte', async () => {
+    const values = base();
+    const adapter = sheet(values);
+    await createTodo(adapter, { 'To-do': 'x' }, TODAY);
+    const f = fake(values);
+    await clearCreatedTodo(f.adapter, 'T06', 'x');
+    const cells = f.calls.filter((c) => c.kind === 'cell');
+    expect(cells.length).toBeGreaterThan(2);
+    expect(cells.every((c) => c.args[2] === '')).toBe(true);
+    expect(cells.at(-1)?.args[1]).toBe(`'To-dos'!${col('ID')}3`);
+  });
+
+  it('Konflikt: Titel inzwischen anders, nichts geschrieben', async () => {
+    const values = base();
+    const adapter = sheet(values);
+    await createTodo(adapter, { 'To-do': 'x' }, TODAY);
+    values[2]![TODO_HEADER.indexOf('To-do')] = 'x, überarbeitet';
+    const f = fake(values);
+    await expect(clearCreatedTodo(f.adapter, 'T06', 'x')).rejects.toMatchObject({
+      kind: 'conflict',
+      message: CONFLICT,
+    });
+    expect(f.calls.filter((c) => c.kind === 'cell')).toHaveLength(0);
+  });
+
+  it('Zeile nicht mehr da: row_missing', async () => {
+    const f = fake(base());
+    await expect(clearCreatedTodo(f.adapter, 'T06', 'x')).rejects.toMatchObject({
+      kind: 'row_missing',
+    });
+  });
+
+  it('leere Zeilen im Sheet: parseTodos überspringt sie, nextTodoId vergibt die ID neu', async () => {
+    const values = base();
+    const adapter = sheet(values);
+    const id = await createTodo(adapter, { 'To-do': 'x' }, TODAY);
+    await clearCreatedTodo(adapter, id, 'x');
+    values.push(
+      [],
+      TODO_HEADER.map(() => ''),
+    );
+    expect(parseTodos(values, TODAY).map((t) => t.id)).toEqual(['T05']);
+    expect(nextTodoId(values)).toBe('T06');
   });
 });

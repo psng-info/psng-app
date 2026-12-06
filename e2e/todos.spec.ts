@@ -43,7 +43,7 @@ test('Klickpfad: Meine, Alle, Status, Detail, Abhaken mit Rückgängig, Owner', 
 
   // Owner setzen (die Demo-Daten haben die Spalte Owner).
   await detail.getByLabel('Owner ändern').selectOption({ label: 'Meta Beispiel (MT)' });
-  await expect(page.getByText('T116 gehört jetzt MT')).toBeVisible();
+  await expect(page.getByText('T116: Owner Meta')).toBeVisible();
   await expect(detail.getByLabel('Owner ändern')).toHaveValue('MT');
 
   // Abhaken, Hinweis, Rückgängig.
@@ -52,7 +52,7 @@ test('Klickpfad: Meine, Alle, Status, Detail, Abhaken mit Rückgängig, Owner', 
   await expect(toast).toBeVisible();
   await expect(detail.getByRole('button', { name: 'Wieder öffnen' })).toBeVisible();
   await toast.getByRole('button', { name: 'Rückgängig' }).click();
-  await expect(page.getByText('T116 erledigt')).toHaveCount(0);
+  await expect(page.getByText('Rückgängig: T116 wieder offen')).toBeVisible();
   await expect(detail.getByRole('button', { name: /Abhaken/ })).toBeVisible();
 
   // Esc schließt das Detail.
@@ -67,6 +67,40 @@ test('Abhaken in der Liste: Zeile wandert nach Erledigt', async ({ page }) => {
   await expect(page.getByText('T116 erledigt')).toBeVisible();
   const done = page.getByRole('region', { name: /^Erledigt/ });
   await expect(done.locator('[data-todo-id="T116"]')).toBeVisible();
+});
+
+test('Rückgängig im Rahmen: abhaken, Knopf in der Seitenleiste, Zeile wieder offen', async ({
+  page,
+}) => {
+  await page.goto('/#/todos/alle');
+  const frame = page.getByRole('complementary').getByRole('button', { name: /^Rückgängig/ });
+  await expect(frame).toBeDisabled();
+
+  await page.getByRole('checkbox', { name: /Als erledigt markieren: T116/ }).click();
+  await expect(page.getByText('T116 erledigt', { exact: true })).toBeVisible();
+  await expect(frame).toBeEnabled();
+  await expect(frame).toHaveAccessibleName('Rückgängig: T116 erledigt');
+  await frame.click();
+  await expect(page.getByText('Rückgängig: T116 wieder offen')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /Als erledigt markieren: T116/ })).toBeVisible();
+  await expect(frame).toBeDisabled();
+});
+
+test('Neues To-do anlegen und mit Strg+Z wieder entfernen', async ({ page }) => {
+  await page.goto('/#/todos/alle');
+  await expect(page.locator('[data-todo-id]').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Neues To-do' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByLabel('To-do', { exact: true }).fill('Flyer prüfen');
+  await sheet.getByRole('button', { name: 'Anlegen' }).click();
+  await expect(page.getByText('T118 angelegt')).toBeVisible();
+  await expect(page.locator('[data-todo-id="T118"]')).toBeVisible();
+
+  await page.getByRole('main').click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press('Control+z');
+  await expect(page.getByText('Rückgängig: T118 wieder entfernt')).toBeVisible();
+  await expect(page.locator('[data-todo-id="T118"]')).toHaveCount(0);
+  await expect(page.locator('[data-todo-id]')).toHaveCount(28);
 });
 
 test('Alter Link #/meine leitet auf #/todos um', async ({ page }) => {

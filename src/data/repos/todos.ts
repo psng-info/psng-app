@@ -18,7 +18,7 @@ import {
 import { useSheets } from '../AdapterContext';
 import { RANGES, REFETCH, SHEET_IDS, STALE_MS, TABS } from '../config';
 import { SheetsError, type SheetsAdapter } from '../sheets/SheetsAdapter';
-import { safeRow } from '../sheets/cellValue';
+import { safeCell, safeRow } from '../sheets/cellValue';
 import { a1, quoteTab, requireColumns } from '../sheets/table';
 import { checkCellLength, invalidateWhenIdle, writeCells, type CellWrite } from '../sheets/write';
 
@@ -68,53 +68,164 @@ async function locate(sheets: SheetsAdapter, id: string, required: string[]) {
   return { values, header, idx, sheetRow: idx + 1 };
 }
 
-/** Abhaken: Status=erledigt, Erledigt=heute, Geändert=heute. Bereits erledigte Zeilen bleiben unberührt. */
-export async function completeTodo(sheets: SheetsAdapter, id: string, today: Date): Promise<void> {
-  const { values, header, idx, sheetRow } = await locate(sheets, id, ['Status', 'Erledigt']);
-  if ((values[idx]?.[header.indexOf('Status')] ?? '').trim() === 'erledigt') return;
-  await writeCells(sheets, SHEET_IDS.todos, rowCells(header, sheetRow, completePatch(today)));
+const conflict = (): SheetsError =>
+  new SheetsError('conflict', 'Inzwischen im Sheet geändert. Nicht rückgängig gemacht.');
+
+/** Wert einer Zelle der gefundenen Zeile, getrimmt. Fehlende Spalte oder Zelle: leer. */
+function cellOf(values: Values, header: string[], idx: number, name: string): string {
+  const c = header.indexOf(name);
+  return c < 0 ? '' : String(values[idx]?.[c] ?? '').trim();
 }
 
-/** Rückgängig: alten Status und altes Erledigt-Datum zurückschreiben, Geändert=heute. */
+/** Stand der Zeile vor einer Statusänderung, aus den frisch gelesenen Werten. */
+function previousOf(values: Values, header: string[], idx: number): PreviousState {
+  const prev: PreviousState = {
+    status: cellOf(values, header, idx, 'Status') || 'offen',
+    doneOn: cellOf(values, header, idx, 'Erledigt'),
+  };
+  if (header.includes('Geändert')) prev.changed = cellOf(values, header, idx, 'Geändert');
+  return prev;
+}
+
+/**
+ * Abhaken: Status=erledigt, Erledigt=heute, Geändert=heute. Gibt den Stand davor zurück (frisch gelesen),
+ * damit er sich zurückschreiben lässt. Bereits erledigte Zeilen bleiben unberührt (Ergebnis `null`).
+ */
+export async function completeTodo(
+  sheets: SheetsAdapter,
+  id: string,
+  today: Date,
+): Promise<PreviousState | null> {
+  const { values, header, idx, sheetRow } = await locate(sheets, id, ['Status', 'Erledigt']);
+  if (cellOf(values, header, idx, 'Status') === 'erledigt') return null;
+  const prev = previousOf(values, header, idx);
+  await writeCells(sheets, SHEET_IDS.todos, rowCells(header, sheetRow, completePatch(today)));
+  return prev;
+}
+
+/** Wieder öffnen: alten Status und altes Erledigt-Datum zurückschreiben, Geändert=heute. Gibt den Stand davor zurück. */
 export async function restoreTodo(
   sheets: SheetsAdapter,
   id: string,
   prev: PreviousState,
   today: Date,
+): Promise<PreviousState> {
+  const { values, header, idx, sheetRow } = await locate(sheets, id, ['Status', 'Erledigt']);
+  const before = previousOf(values, header, idx);
+  const patch = restorePatch({ status: prev.status, doneOn: prev.doneOn }, today);
+  await writeCells(sheets, SHEET_IDS.todos, rowCells(header, sheetRow, patch));
+  return before;
+}
+
+/**
+ * Statusänderung zurücknehmen (Abhaken, Wieder öffnen). Frisch lesen; steht in `Status` nicht mehr genau
+ * `expected` (was die Aktion geschrieben hat), hat inzwischen jemand anders geändert: `conflict`, nichts geschrieben.
+ * Sonst Status, Erledigt und Geändert auf `prev` zurück.
+ */
+export async function revertStatus(
+  sheets: SheetsAdapter,
+  id: string,
+  expected: string,
+  prev: PreviousState,
+  today: Date,
 ): Promise<void> {
-  const { header, sheetRow } = await locate(sheets, id, ['Status', 'Erledigt']);
+  const { values, header, idx, sheetRow } = await locate(sheets, id, ['Status', 'Erledigt']);
+  if ((cellOf(values, header, idx, 'Status') || 'offen') !== expected) throw conflict();
   await writeCells(sheets, SHEET_IDS.todos, rowCells(header, sheetRow, restorePatch(prev, today)));
 }
 
-/** Notiz ergänzen: „TT.MM.: Text“ unter den bestehenden Text, Geändert=heute. */
+/** Eine Notizänderung: Zelle `Notiz` vorher und nachher, dazu `Geändert` vorher (falls die Spalte existiert). */
+export interface NoteChange {
+  before: string;
+  after: string;
+  changed?: string;
+}
+
+/** Notiz ergänzen: „TT.MM.: Text“ unter den bestehenden Text, Geändert=heute. Gibt die Änderung zurück, bei leerem Text `null`. */
 export async function addTodoNote(
   sheets: SheetsAdapter,
   id: string,
   text: string,
   today: Date,
-): Promise<void> {
-  if (!text.trim()) return;
+): Promise<NoteChange | null> {
+  if (!text.trim()) return null;
   const { values, header, idx, sheetRow } = await locate(sheets, id, ['Notiz']);
   const existing = values[idx]?.[header.indexOf('Notiz')] ?? '';
+  const after = appendNote(existing, text, today);
+  const change: NoteChange = { before: existing, after };
+  if (header.includes('Geändert')) change.changed = cellOf(values, header, idx, 'Geändert');
   await writeCells(
     sheets,
     SHEET_IDS.todos,
-    rowCells(header, sheetRow, {
-      Notiz: appendNote(existing, text, today),
-      Geändert: completePatch(today)['Geändert'] ?? '',
-    }),
+    rowCells(header, sheetRow, { Notiz: after, Geändert: completePatch(today)['Geändert'] ?? '' }),
   );
+  return change;
+}
+
+/** Notiz zurücknehmen: steht in `Notiz` noch genau der geschriebene Text, kommt der alte zurück (samt altem Geändert). */
+export async function revertNote(
+  sheets: SheetsAdapter,
+  id: string,
+  change: NoteChange,
+): Promise<void> {
+  const { values, header, idx, sheetRow } = await locate(sheets, id, ['Notiz']);
+  if (cellOf(values, header, idx, 'Notiz') !== change.after.trim()) throw conflict();
+  const patch: Record<string, string> = { Notiz: change.before };
+  if (change.changed !== undefined) patch['Geändert'] = change.changed;
+  await writeCells(sheets, SHEET_IDS.todos, rowCells(header, sheetRow, patch));
 }
 
 /**
  * Owner setzen: eine Zelle in der Spalte `Owner` (Kürzel, mehrere mit Komma). Frisch lesen, Zeile über die ID finden.
- * Fehlt die Spalte im Sheet, kommt ein klarer Fehler ohne Zellinhalte.
+ * Fehlt die Spalte im Sheet, kommt ein klarer Fehler ohne Zellinhalte. Gibt den alten Owner zurück.
  */
-export async function setOwner(sheets: SheetsAdapter, id: string, kuerzel: string): Promise<void> {
-  const { values, header, sheetRow } = await locate(sheets, id, []);
+export async function setOwner(
+  sheets: SheetsAdapter,
+  id: string,
+  kuerzel: string,
+): Promise<string> {
+  const { values, header, idx, sheetRow } = await locate(sheets, id, []);
   if (!hasOwnerColumn(values))
     throw new SheetsError('missing_column', 'Spalte Owner fehlt im Sheet.');
+  const before = cellOf(values, header, idx, 'Owner');
   await writeCells(sheets, SHEET_IDS.todos, rowCells(header, sheetRow, { Owner: kuerzel.trim() }));
+  return before;
+}
+
+/** Owner zurücknehmen: steht in `Owner` noch genau `expected` (der gesetzte Wert), kommt `before` zurück. */
+export async function revertOwner(
+  sheets: SheetsAdapter,
+  id: string,
+  expected: string,
+  before: string,
+): Promise<void> {
+  const { values, header, idx, sheetRow } = await locate(sheets, id, ['Owner']);
+  if (cellOf(values, header, idx, 'Owner') !== expected.trim()) throw conflict();
+  await writeCells(sheets, SHEET_IDS.todos, rowCells(header, sheetRow, { Owner: before }));
+}
+
+/**
+ * Neu angelegtes To-do zurücknehmen, ohne die Zeile zu löschen: alle nicht leeren Zellen werden auf leer gesetzt
+ * (die ID zuletzt). Geprüft wird, dass die ID noch eindeutig ist und `To-do` noch der angelegte Titel ist.
+ * Die leere Zeile bleibt im Sheet stehen, die App überspringt sie, die nächste neue ID ist wieder diese.
+ */
+export async function clearCreatedTodo(
+  sheets: SheetsAdapter,
+  id: string,
+  title: string,
+): Promise<void> {
+  const { values, header, idx, sheetRow } = await locate(sheets, id, ['To-do']);
+  const now = cellOf(values, header, idx, 'To-do');
+  const wrote = title.trim();
+  if (now !== wrote && now !== safeCell(wrote)) throw conflict();
+  const idCol = header.indexOf('ID');
+  const row = values[idx] ?? [];
+  const filled = row.flatMap((v, c) => (String(v ?? '') === '' ? [] : [c]));
+  const cells: CellWrite[] = [
+    ...filled.filter((c) => c !== idCol),
+    ...filled.filter((c) => c === idCol),
+  ].map((c) => ({ a1: a1(TABS.todos, c, sheetRow), value: '' }));
+  await writeCells(sheets, SHEET_IDS.todos, cells);
 }
 
 /**
@@ -199,8 +310,9 @@ function useWrite<V, R = void>(
   });
 }
 
-export function useCompleteTodo(callbacks?: WriteCallbacks<{ id: string }, void>) {
-  return useWrite<{ id: string }>(
+/** Ergebnis: der Stand davor (zum Rückgängigmachen), `null` wenn das To-do schon erledigt war. */
+export function useCompleteTodo(callbacks?: WriteCallbacks<{ id: string }, PreviousState | null>) {
+  return useWrite<{ id: string }, PreviousState | null>(
     'complete',
     (s, v, day) => completeTodo(s, v.id, day),
     (values, v, day) => withCells(values, v.id, completePatch(day)),
@@ -209,8 +321,10 @@ export function useCompleteTodo(callbacks?: WriteCallbacks<{ id: string }, void>
 }
 
 /** Rückgängig und Wieder öffnen: schreibt den alten Status zurück. */
-export function useRestoreTodo(callbacks?: WriteCallbacks<{ id: string } & PreviousState, void>) {
-  return useWrite<{ id: string } & PreviousState>(
+export function useRestoreTodo(
+  callbacks?: WriteCallbacks<{ id: string } & PreviousState, PreviousState>,
+) {
+  return useWrite<{ id: string } & PreviousState, PreviousState>(
     'restore',
     (s, v, day) => restoreTodo(s, v.id, v, day),
     (values, v, day) => withCells(values, v.id, restorePatch(v, day)),
@@ -218,8 +332,10 @@ export function useRestoreTodo(callbacks?: WriteCallbacks<{ id: string } & Previ
   );
 }
 
-export function useUpdateTodoNote(callbacks?: WriteCallbacks<{ id: string; text: string }, void>) {
-  return useWrite<{ id: string; text: string }>(
+export function useUpdateTodoNote(
+  callbacks?: WriteCallbacks<{ id: string; text: string }, NoteChange | null>,
+) {
+  return useWrite<{ id: string; text: string }, NoteChange | null>(
     'note',
     (s, v, day) => addTodoNote(s, v.id, v.text, day),
     (values, v, day) => {
@@ -235,8 +351,9 @@ export function useUpdateTodoNote(callbacks?: WriteCallbacks<{ id: string; text:
   );
 }
 
-export function useSetOwner(callbacks?: WriteCallbacks<{ id: string; kuerzel: string }, void>) {
-  return useWrite<{ id: string; kuerzel: string }>(
+/** Ergebnis: der alte Owner (zum Rückgängigmachen). */
+export function useSetOwner(callbacks?: WriteCallbacks<{ id: string; kuerzel: string }, string>) {
+  return useWrite<{ id: string; kuerzel: string }, string>(
     'owner',
     (s, v) => setOwner(s, v.id, v.kuerzel),
     (values, v) => withCells(values, v.id, { Owner: v.kuerzel.trim() }),
