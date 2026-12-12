@@ -1,5 +1,6 @@
 import { Keyboard, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMoodEnabled } from '@/app/settings';
 import { useUndo } from '@/app/undo';
 import { navigateTodos, todosHash, type TodoScope } from '@/app/router';
 import {
@@ -27,6 +28,7 @@ import {
   shouldCelebrate,
   tileCounts,
   tilesFor,
+  todosMood,
   type ConflictFn,
   type LinkTarget,
   type PreviousState,
@@ -35,7 +37,7 @@ import {
 } from '@/domain/todos';
 import { useCurrentUser, useTeam } from '@/features/access/CurrentUser';
 import { useBpsaTodos } from '@/features/bpsa/useBpsaTodos';
-import { EmptyState, ErrorBanner, PageHeader, SearchBox, Skeleton } from '@/ui/blocks';
+import { EmptyState, ErrorBanner, MoodPanel, PageHeader, SearchBox, Skeleton } from '@/ui/blocks';
 import { flashElement } from '@/ui/lib/flash';
 import { useIsDesktop } from '@/ui/lib/useMediaQuery';
 import { Button } from '@/ui/shadcn/button';
@@ -94,6 +96,8 @@ export function TodosView({
   const { todos, today } = psng;
   const tiles = useMemo(() => tilesFor(conflict), [conflict]);
   const holders = useMemo(() => koordinationHolders(team), [team]);
+  const [moodEnabled] = useMoodEnabled();
+  const mood = useMemo(() => todosMood(todos, today, conflict), [todos, today, conflict]);
 
   const [filters, setFilters] = useState<TodoFilters>(EMPTY_FILTERS);
   const [parked, setParked] = useState(false);
@@ -410,28 +414,31 @@ export function TodosView({
   return (
     <section aria-labelledby="todos-title" className="space-y-4">
       {celebration && scope === 'meine' && <Confetti key={celebration} />}
-      <PageHeader
-        id="todos-title"
-        title="To-dos"
-        updatedAt={psng.dataUpdatedAt}
-        fetching={psng.isFetching || bpsa.isFetching}
-        failed={!!psng.error}
-        onReload={() => {
-          void psng.refetch();
-          if (bpsa.enabled) void bpsa.refetch();
-        }}
-        actions={
-          <Button
-            data-tour="new-todo"
-            onClick={() => setCreating(true)}
-            disabled={!online}
-            title={online ? 'Neues To-do (Taste n)' : OFFLINE_HINT}
-          >
-            <Plus aria-hidden="true" />
-            Neues To-do
-          </Button>
-        }
-      />
+      <div>
+        <PageHeader
+          id="todos-title"
+          title="To-dos"
+          updatedAt={psng.dataUpdatedAt}
+          fetching={psng.isFetching || bpsa.isFetching}
+          failed={!!psng.error}
+          onReload={() => {
+            void psng.refetch();
+            if (bpsa.enabled) void bpsa.refetch();
+          }}
+          actions={
+            <Button
+              data-tour="new-todo"
+              onClick={() => setCreating(true)}
+              disabled={!online}
+              title={online ? 'Neues To-do (Taste n)' : OFFLINE_HINT}
+            >
+              <Plus aria-hidden="true" />
+              Neues To-do
+            </Button>
+          }
+        />
+        {psng.data && moodEnabled && <MoodPanel mood={mood} tour="todos-mood" />}
+      </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <ScopeSwitch
