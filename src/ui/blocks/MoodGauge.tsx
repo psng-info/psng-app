@@ -90,3 +90,33 @@ export function MoodGauge({ mood, className }: { mood: Mood; className?: string 
     </svg>
   );
 }
+
+/**
+ * Tacho mit Label, Wert und aufklappbaren Gründen. Wird auf To-dos, Talks und
+ * Kandidat:innen gezeigt, wenn das Mood-Meter in den Einstellungen an ist.
+ */
+export function MoodPanel({ mood, tour }: { mood: Mood; tour?: string }) {
+  return (
+    <div data-tour={tour} className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+      <MoodGauge mood={mood} className="w-48 shrink-0" />
+      <div>
+        <p className="flex items-baseline gap-2">
+          <span className="font-medium">Stimmung: {mood.level.label}</span>
+          <span className="text-muted font-mono text-sm">{mood.score}/100</span>
+        </p>
+        <details>
+          <summary className="text-muted inline-flex min-h-11 cursor-pointer items-center text-sm md:min-h-9">
+            Woran das liegt
+          </summary>
+          <ul className="text-muted text-sm">
+            {mood.factors.map((f) => (
+              <li key={f.text}>
+                <span className="font-mono">{f.value > 0 ? `+${f.value}` : f.value}</span> {f.text}
+              </li>
+            ))}
+          </ul>
+        </details>
+      </div>
+    </div>
+  );
+}

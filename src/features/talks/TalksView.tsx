@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMoodEnabled } from '@/app/settings';
 import { useUndo } from '@/app/undo';
 import { useCurrentUser, useTeam } from '@/features/access/CurrentUser';
 import { memberMatcher } from '@/features/access/team';
@@ -22,11 +23,13 @@ import {
   resolveTalk,
   talkKey,
 } from '@/domain/talks/model';
+import { talksMood } from '@/domain/talks/mood';
 import { cell } from '@/domain/talks/steps';
 import type { Flag, StepState, Talk } from '@/domain/talks/types';
 import {
   EmptyState,
   ErrorBanner,
+  MoodPanel,
   PageHeader,
   Section,
   Skeleton,
@@ -110,6 +113,8 @@ export function TalksView({
   const actions = useMemo(() => (model ? actionItems(model, today) : []), [model, today]);
   const numbers = useMemo(() => (model ? stats(model) : null), [model]);
   const pool = useMemo(() => (model ? speakerPool(model) : null), [model]);
+  const [moodEnabled] = useMoodEnabled();
+  const mood = useMemo(() => (model ? talksMood(model, today) : null), [model, today]);
   const ctx = useMemo(() => ({ today, isMember: memberMatcher(team) }), [today, team]);
 
   const [filters, setFilters] = useState<TalkFilters>(NO_FILTERS);
@@ -276,14 +281,17 @@ export function TalksView({
   return (
     <TalkActionsContext.Provider value={talkActions}>
       <section aria-labelledby="talks-title" className="flex flex-col gap-6">
-        <PageHeader
-          id="talks-title"
-          title="Talks"
-          updatedAt={query.dataUpdatedAt}
-          fetching={query.isFetching}
-          failed={query.isError}
-          onReload={() => void query.refetch()}
-        />
+        <div>
+          <PageHeader
+            id="talks-title"
+            title="Talks"
+            updatedAt={query.dataUpdatedAt}
+            fetching={query.isFetching}
+            failed={query.isError}
+            onReload={() => void query.refetch()}
+          />
+          {mood && moodEnabled && <MoodPanel mood={mood} tour="talks-mood" />}
+        </div>
 
         {problem && (
           <ErrorBanner
