@@ -28,6 +28,12 @@ export function FxLayer() {
     getReducedMotion,
     () => false,
   );
+  const rate = video === 'downward' ? 0.25 : 1;
+  const applyRate = (el: HTMLVideoElement | null) => {
+    if (!el) return;
+    el.defaultPlaybackRate = rate;
+    el.playbackRate = rate;
+  };
 
   return (
     <div className="fx" aria-hidden="true">
@@ -41,6 +47,7 @@ export function FxLayer() {
       {palette === 'netz' && !reducedMotion && (
         <video
           key={video}
+          ref={applyRate}
           className="fx-video"
           src={video === 'downward' ? '/videos/psng-net-downward.mp4' : '/videos/psng-net-forward.mp4'}
           autoPlay
@@ -48,6 +55,8 @@ export function FxLayer() {
           muted
           playsInline
           preload="metadata"
+          onLoadedMetadata={(e) => applyRate(e.currentTarget)}
+          onPlay={(e) => applyRate(e.currentTarget)}
           aria-hidden="true"
           tabIndex={-1}
         />
