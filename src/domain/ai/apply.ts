@@ -59,13 +59,24 @@ export function removeHandled(
       if (handled(own, done)) delete next[kind][id];
     }
   }
-  // Freie Notizen lassen sich keinem Eintrag zuordnen: nur gemeinsam mit allen neuen To-dos.
+  // Freie Notizen lassen sich keinem Eintrag zuordnen: gemeinsam mit allen neuen To-dos,
+  // oder wenn zugeordnete Einträge (nicht aus der Warteschlange) ohne Fehler durchgingen.
+  const allOkDone = !items.some((i) => i.ok && !done.has(i.id));
+  const freeMatchedDone = items.some((i) => {
+    if (!done.has(i.id)) return false;
+    if (i.kind === 'new') return true;
+    const t = targetOf(i);
+    return !t || !(t[1] in queue[t[0]]);
+  });
   if (
-    handled(
+    next.free.length > 0 &&
+    (handled(
       items.filter((i) => i.kind === 'new'),
       done,
-    )
-  )
+    ) ||
+      (allOkDone && freeMatchedDone))
+  ) {
     next.free = [];
+  }
   return next;
 }

@@ -185,7 +185,7 @@ export async function POST(request: Request): Promise<Response> {
     const own = e instanceof Error && !(e instanceof SyntaxError);
     return fail(400, 'bad_request', own ? e.message : 'Anfrage unlesbar.');
   }
-  if (req.people.length > 0 && !roles.has('hr')) {
+  if ((req.people.length > 0 || req.context.openPeople.length > 0) && !roles.has('hr')) {
     return fail(403, 'forbidden', 'Personen aus dem HR-Sheet sind nur für die Rolle HR.');
   }
 

@@ -41,6 +41,7 @@ const plan: AiPlan = {
   talk: [{ key: 'L001', set: { Ort: 'Hörsaal' }, note: 'Raum steht', why: '' }],
   steps: [{ key: 'L001', step: 'Raum', status: 'erledigt', owner: '', note: '', why: '' }],
   new: [{ set: { 'To-do': 'Mate kaufen' }, why: '' }],
+  reply: '',
 };
 
 describe('applyItems', () => {
@@ -50,6 +51,7 @@ describe('applyItems', () => {
     const res = await applyItems(f, buildPreview(plan, look(f)), ctx);
 
     expect(res.failed).toEqual([]);
+    expect(res.partial).toEqual({});
     expect(res.done.size).toBe(5);
     expect(row(f, 'To-dos')[2]).toBe('erledigt');
     expect(row(f, 'To-dos')[4]).toContain('alt');
@@ -101,6 +103,123 @@ describe('applyItems', () => {
     expect(row(f, 'Notizen', 1).join('')).toBe('');
     expect(row(f, 'Lectures')[4]).toBe('früher');
     expect([...res.done]).toEqual(['step:L001|Raum', 'new:mate kaufen']);
+  });
+
+  it('rollt geschriebene Felder sofort zurück, wenn die Notiz fehlschlägt, damit ein zweiter Versuch ohne Konflikt klappt', async () => {
+    const f = sheets();
+    let failTodoNote = true;
+    let failHrNote = true;
+    const origUpdate = f.updateCell.bind(f);
+    const origAppend = f.append.bind(f);
+    f.updateCell = (id, a1, v) => {
+      if (failTodoNote && a1.startsWith("'To-dos'!E")) {
+        return Promise.reject(new Error('Netz weg'));
+      }
+      return origUpdate(id, a1, v);
+    };
+    f.append = (id, range, values) => {
+      if (failHrNote && range.startsWith('Notizen!')) {
+        return Promise.reject(new Error('Netz weg'));
+      }
+      return origAppend(id, range, values);
+    };
+
+    const items = buildPreview(plan, look(f)).filter((i) => i.kind === 'todo' || i.kind === 'hr');
+    const res = await applyItems(f, items, ctx);
+
+    expect(res.done.size).toBe(0);
+    expect(res.failed.map((x) => x.id)).toEqual(['todo:T01', `hr:${ANNA}`]);
+    expect(res.reverts).toEqual([]);
+    expect(res.partial).toEqual({});
+    expect(row(f, 'To-dos')[2]).toBe('offen');
+    expect(row(f, 'Kandidaten')[3]).toBe('');
+    expect(row(f, 'Kandidaten')[4]).toBe('FALSE');
+
+    failTodoNote = false;
+    failHrNote = false;
+    const retry = await applyItems(f, items, ctx);
+    expect(retry.failed).toEqual([]);
+    expect([...retry.done]).toEqual(['todo:T01', `hr:${ANNA}`]);
+    expect(row(f, 'To-dos')[2]).toBe('erledigt');
+    expect(row(f, 'To-dos')[4]).toContain('fertig');
+    expect(row(f, 'Kandidaten')[3]).toBe('Lea');
+    expect(row(f, 'Notizen')[3]).toBe('nett');
+  });
+
+  it('legt einen Notiz-Rest in partial ab, wenn Notiz und sofortiger Rollback scheitern, und der zweite Versuch schreibt nur die Notiz', async () => {
+    const f = sheets();
+    let breakWrites = false;
+    const origUpdate = f.updateCell.bind(f);
+    const origAppend = f.append.bind(f);
+    f.updateCell = (id, a1, v) => {
+      // Nach den initialen Feldänderungen scheitern Notiz-Schreiben und der sofortige Rollback.
+      if (a1.startsWith("'To-dos'!E")) {
+        breakWrites = true;
+        return Promise.reject(new Error('offline'));
+      }
+      if (breakWrites) return Promise.reject(new Error('offline'));
+      return origUpdate(id, a1, v);
+    };
+    f.append = (id, range, values) => {
+      if (breakWrites && range.startsWith('Notizen!')) {
+        return Promise.reject(new Error('offline'));
+      }
+      return origAppend(id, range, values);
+    };
+
+    const items = buildPreview(plan, look(f)).filter((i) => i.kind === 'todo' || i.kind === 'hr');
+    const firstTodo = items[0]!;
+    const res1 = await applyItems(f, [firstTodo], ctx);
+    expect(res1.failed.map((x) => x.id)).toEqual(['todo:T01']);
+    expect(res1.reverts).toHaveLength(1);
+    expect(res1.partial['todo:T01']?.lines).toEqual([
+      { col: 'Notiz', old: '', next: 'fertig', add: true },
+    ]);
+
+    // Jetzt auch HR mit fehlgeschlagener Notiz und fehlgeschlagenem Rollback testen.
+    breakWrites = false;
+    const hrItem = items[1]!;
+    f.updateCell = (id, a1, v) => {
+      if (breakWrites && a1.startsWith('Kandidaten!')) {
+        return Promise.reject(new Error('offline'));
+      }
+      return origUpdate(id, a1, v);
+    };
+    f.append = (_id, range) => {
+      if (range.startsWith('Notizen!')) {
+        breakWrites = true;
+        return Promise.reject(new Error('offline'));
+      }
+      return Promise.resolve(1);
+    };
+    const resHr = await applyItems(f, [hrItem], ctx);
+    expect(resHr.failed.map((x) => x.id)).toEqual([`hr:${ANNA}`]);
+    expect(resHr.reverts).toHaveLength(1);
+    expect(resHr.partial[`hr:${ANNA}`]?.lines).toEqual([
+      { col: 'Notiz', old: '', next: 'nett', add: true },
+    ]);
+
+    // Leitung wieder frei: mit den partial-Einträgen klappt der zweite Versuch ohne Konflikt.
+    breakWrites = false;
+    f.updateCell = origUpdate;
+    f.append = origAppend;
+    const res2 = await applyItems(
+      f,
+      [res1.partial['todo:T01']!, resHr.partial[`hr:${ANNA}`]!],
+      ctx,
+    );
+    expect(res2.failed).toEqual([]);
+    expect([...res2.done]).toEqual(['todo:T01', `hr:${ANNA}`]);
+    expect(row(f, 'To-dos')[2]).toBe('erledigt');
+    expect(row(f, 'To-dos')[4]).toContain('fertig');
+    expect(row(f, 'Kandidaten')[3]).toBe('Lea');
+    expect(row(f, 'Notizen')[3]).toBe('nett');
+
+    await revertAll([...res1.reverts, ...resHr.reverts, ...res2.reverts])();
+    expect(row(f, 'To-dos')[2]).toBe('offen');
+    expect(row(f, 'To-dos')[4]).toBe('alt');
+    expect(row(f, 'Kandidaten')[3]).toBe('');
+    expect(row(f, 'Notizen', 1).join('')).toBe('');
   });
 });
 

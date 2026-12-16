@@ -120,6 +120,7 @@ export const CONTEXT_COLS = {
   todos: ['ID', ...TODO_SET_COLS, 'Notiz'],
   openTodos: ['ID', 'To-do', 'Status', 'Deadline', 'Delegiert an'],
   people: ['key', 'Vorname', ...HR_SET_COLS],
+  openPeople: ['key', 'Vorname', 'Pipeline-Status'],
   talks: [
     'key',
     'Titel',
@@ -131,6 +132,7 @@ export const CONTEXT_COLS = {
     ...TALK_SET_COLS,
     'Notizen',
   ],
+  openTalks: ['key', 'Datum', 'Titel', 'Status'],
 } as const;
 
 export const LIMITS = {
@@ -138,6 +140,8 @@ export const LIMITS = {
   freeEntries: 20,
   perKind: 30,
   openTodos: 80,
+  openTalks: 40,
+  openPeople: 60,
   extraEntries: 10,
   valueChars: 1500,
   bodyChars: 120_000,
@@ -156,8 +160,17 @@ export interface AiRequest {
   talks: { key: string; note: string }[];
   free: string[];
   extra: string[];
+  wantReply?: boolean;
   previous: AiPlan | null;
-  context: { todos: Rec[]; openTodos: Rec[]; people: Rec[]; talks: Rec[]; ziele: string[] };
+  context: {
+    todos: Rec[];
+    openTodos: Rec[];
+    people: Rec[];
+    openPeople: Rec[];
+    talks: Rec[];
+    openTalks: Rec[];
+    ziele: string[];
+  };
 }
 
 /** `set` überschreibt Zellen, `note` ist nur der neue Text und wird angehängt (leer = keine Notiz). */
@@ -199,9 +212,17 @@ export interface AiPlan {
   new: NewTodo[];
   talk: TalkChange[];
   steps: StepChange[];
+  reply: string;
 }
 
-export const emptyPlan = (): AiPlan => ({ todo: [], hr: [], new: [], talk: [], steps: [] });
+export const emptyPlan = (): AiPlan => ({
+  todo: [],
+  hr: [],
+  new: [],
+  talk: [],
+  steps: [],
+  reply: '',
+});
 export const planSize = (p: AiPlan): number =>
   p.todo.length + p.hr.length + p.new.length + p.talk.length + p.steps.length;
 
@@ -276,20 +297,24 @@ export function sanitizeRequest(body: unknown): AiRequest {
       .slice(0, max)
       .map((r) => pickCols(r, CONTEXT_COLS[k]))
       .filter((r) => Object.keys(r).length > 0);
+  const free = texts(body['free'], LIMITS.freeEntries);
   const req: AiRequest = {
     mode,
     today,
     todos: notes(body['todos'], 'id'),
     people: notes(body['people'], 'key'),
     talks: notes(body['talks'], 'key'),
-    free: texts(body['free'], LIMITS.freeEntries),
+    free,
     extra: texts(body['extra'], LIMITS.extraEntries),
+    wantReply: body['wantReply'] === true,
     previous: body['previous'] ? parsePlan(body['previous']) : null,
     context: {
       todos: rows('todos', LIMITS.perKind),
       openTodos: rows('openTodos', LIMITS.openTodos),
       people: rows('people', LIMITS.perKind),
+      openPeople: free.length ? rows('openPeople', LIMITS.openPeople) : [],
       talks: rows('talks', LIMITS.perKind),
+      openTalks: rows('openTalks', LIMITS.openTalks),
       ziele: texts(ctx['ziele'], 20).map((z) => z.slice(0, 80)),
     },
   };
@@ -409,6 +434,7 @@ export function parsePlan(raw: unknown): AiPlan {
   plan.todo = mergeBy(plan.todo, (c) => c.id);
   plan.hr = mergeBy(plan.hr, (c) => c.key);
   plan.talk = mergeBy(plan.talk, (c) => c.key);
+  plan.reply = clip(raw['reply'], 4000).trim();
   return plan;
 }
 
@@ -455,8 +481,13 @@ export const PLAN_SCHEMA = {
       owner: str,
       note: str,
     }),
+    reply: {
+      type: 'string',
+      description:
+        'Optionaler Antwort-Entwurf auf eine eingefügte Nachricht (deutsch, knapp, ohne Gedankenstriche, ohne Kontaktdaten). Leer, wenn kein Entwurf gewünscht ist.',
+    },
   },
-  required: ['todo', 'hr', 'new', 'talk', 'steps'],
+  required: ['todo', 'hr', 'new', 'talk', 'steps', 'reply'],
   additionalProperties: false,
 } as const;
 
@@ -470,14 +501,16 @@ Regeln:
 - Datum als TT.MM.JJJJ.
 - Infos ohne passende Spalte kommen in "note": nur der neue Text, kurz und sachlich. Die App hängt ihn mit Datum an. Bestehenden Text nie wiederholen.
 - Personen (hr): "note" ist eine Notiz über einen Menschen. Nah an der Eingabe bleiben, nichts deuten, nichts bewerten, nichts ergänzen. Den key genau so übernehmen.
-- "[Link entfernt]" und "[Kontakt entfernt]" sind Platzhalter. Nie in eine Spalte schreiben.
+- "[Link entfernt]" und "[Kontakt entfernt]" sind Platzhalter. Nie in eine Spalte oder in "reply" schreiben.
 - Owner eines To-dos: Vorname oder Kürzel aus der Eingabe, nur wenn dort jemand genannt ist.
 - Bei erledigtem To-do: Status erledigt und Erledigt auf heute.
 - Neues To-do nur, wenn danach noch jemand etwas tun muss. Freie Eingaben, die zu einem bestehenden offenen To-do gehören, ordnest du per ID diesem To-do zu (Notiz), statt ein neues anzulegen.
+- Gehört eine freie Eingabe eindeutig zu einem aktiven Talk (openTalks, per key in "talk" oder "steps") oder zu einer aktiven Person (openPeople, per P1..Pn in "hr", nur bei eindeutigem Vornamen, Nachnamen nie raten), ordne sie dort zu.
 - Talk-Infos gehören in "talk" (Spalten) und "steps" (Orga-Schritte). Erledigtes als Schritt mit Status erledigt, Zuständigkeiten als Owner (Vorname).
 - Erlaubte Werte: To-do Status offen|läuft|wartet|geparkt|erledigt|verworfen, Ebene Schritt|Projekt|Ziel, Modus selbst|koordinieren|entscheiden|delegieren, Prio A|B|C. Pipeline-Status Neu eingegangen|Warte auf Termin|1:1 geführt|Probeaufgabe läuft|Review|Core|Helper|Pause|Abgesagt. Checkbox-Spalten nur TRUE oder FALSE. Talk-Status Idee|angefragt|fix|durchgeführt|veröffentlicht|abgesagt|pausiert.
 - Ergänzungen und Korrekturen des Menschen haben Vorrang vor allem anderen. Überarbeite dann deinen vorherigen Vorschlag.
 - Du siehst keine Kontaktdaten und gibst keine aus.
+- Das Feld "reply" bleibt leer, außer ein Antwort-Entwurf wird ausdrücklich gewünscht. Dann knapp, locker-professionell auf Deutsch, ohne Gedankenstriche, ohne Kontaktdaten und ohne Platzhalter.
 Antworte nur mit dem JSON laut Schema. Leere Listen, wenn nichts zu ändern ist.`;
 
 const j = (v: unknown): string => JSON.stringify(v);
@@ -503,13 +536,22 @@ export function buildUserPrompt(r: AiRequest): string {
     lines.push(
       `Infos zu Talks (Schlüssel, Text): ${j(r.talks)}`,
       `Betroffene Talks (mit Stand der Schritte): ${j(r.context.talks)}`,
-      `Schritte: ${STEP_KEYS.join(', ')}.`,
     );
   }
   if (r.free.length)
     lines.push(`Freie Eingaben (neue To-dos oder einem offenen To-do zuordnen): ${j(r.free)}`);
   if (r.context.openTodos.length)
     lines.push(`Weitere offene To-dos zum Zuordnen: ${j(r.context.openTodos)}`);
+  if (r.context.openTalks.length)
+    lines.push(`Aktive Talks zum Zuordnen: ${j(r.context.openTalks)}`);
+  if (r.talks.length || r.context.openTalks.length)
+    lines.push(`Schritte: ${STEP_KEYS.join(', ')}.`);
+  if (r.context.openPeople.length)
+    lines.push(`Aktive Personen (HR, Vorname + Status) zum Zuordnen: ${j(r.context.openPeople)}`);
+  if (r.wantReply)
+    lines.push(
+      'Der Mensch wünscht zusätzlich einen knappen, locker-professionellen Antwort-Entwurf auf Deutsch im Feld "reply" (ohne Gedankenstriche, ohne Kontaktdaten, ohne Platzhalter).',
+    );
   if (r.extra.length) {
     lines.push(
       `Ergänzungen und Korrekturen (Vorrang): ${j(r.extra)}`,

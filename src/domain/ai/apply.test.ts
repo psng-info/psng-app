@@ -75,6 +75,16 @@ describe('removeHandled', () => {
     expect(removeHandled(queue, [todo('T01')], new Set(['todo:T01'])).free).toEqual(['e']);
   });
 
+  it('leert freie Notizen auch bei per Freitext zugeordneten Einträgen ohne Fehler', () => {
+    const matchedTodo = todo('T99');
+    expect(removeHandled(queue, [matchedTodo], new Set(['todo:T99'])).free).toEqual([]);
+    expect(removeHandled(queue, [matchedTodo, todo('T01')], new Set(['todo:T99'])).free).toEqual([
+      'e',
+    ]);
+    const freeOnly = { ...emptyQueue(), free: ['e'] };
+    expect(removeHandled(freeOnly, [matchedTodo], new Set(['todo:T99'])).free).toEqual([]);
+  });
+
   it('ändert die alte Schlange nicht', () => {
     removeHandled(queue, [todo('T01')], new Set(['todo:T01']));
     expect(queue.todos).toEqual({ T01: 'a', T02: 'b' });
@@ -88,6 +98,7 @@ describe('withDefaultOwner', () => {
     hr: [],
     talk: [],
     steps: [],
+    reply: '',
     new: [
       { set: { 'To-do': 'A' }, why: '' },
       { set: { 'To-do': 'B', Owner: 'MM' }, why: '' },

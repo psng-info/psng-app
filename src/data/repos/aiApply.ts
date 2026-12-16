@@ -75,35 +75,75 @@ async function applyTalk(
   if (change.cells.length) reverts.push(() => revertLecture(sheets, change));
 }
 
+/** Schreibt eine Notiz nach Feldänderungen. Scheitert die Notiz, werden die Felder direkt zurückgerollt; schlägt auch das fehl, landet ein Notiz-Rest in `partial`. */
+async function withFieldRollback(
+  item: Extract<PreviewItem, { kind: 'todo' | 'hr' }>,
+  reverts: Revert[],
+  partial: Record<string, PreviewItem>,
+  revertFields: Revert | null,
+  writeNote: () => Promise<Revert | null>,
+): Promise<void> {
+  try {
+    const noteRevert = await writeNote();
+    if (revertFields) reverts.push(revertFields);
+    if (noteRevert) reverts.push(noteRevert);
+  } catch (e) {
+    if (revertFields) {
+      try {
+        await revertFields();
+      } catch {
+        reverts.push(revertFields);
+        const lines = item.lines.filter((l) => l.add);
+        partial[item.id] =
+          item.kind === 'todo' ? { ...item, set: {}, lines } : { ...item, set: {}, lines };
+      }
+    }
+    throw e;
+  }
+}
+
 /** Ein Eintrag. Was schon geschrieben ist, steht in `reverts`, auch wenn ein späterer Teil fehlschlägt. */
 async function applyItem(
   sheets: SheetsAdapter,
   item: PreviewItem,
   ctx: ApplyContext,
   reverts: Revert[],
+  partial: Record<string, PreviewItem>,
 ): Promise<void> {
   switch (item.kind) {
     case 'todo': {
       const id = item.todoId;
-      if (Object.keys(item.set).length) {
-        const change = await updateTodoFields(sheets, id, item.set, shownValues(item), ctx.today);
-        reverts.push(() => revertTodoFields(sheets, id, change));
-      }
-      const note = await addTodoNote(sheets, id, item.note, ctx.today);
-      if (note) reverts.push(() => revertNote(sheets, id, note));
-      return;
+      const change = Object.keys(item.set).length
+        ? await updateTodoFields(sheets, id, item.set, shownValues(item), ctx.today)
+        : null;
+      return withFieldRollback(
+        item,
+        reverts,
+        partial,
+        change ? () => revertTodoFields(sheets, id, change) : null,
+        async () => {
+          const note = await addTodoNote(sheets, id, item.note, ctx.today);
+          return note ? () => revertNote(sheets, id, note) : null;
+        },
+      );
     }
     case 'hr': {
       const change = await writeCandidate(sheets, item.name, item.set, shownValues(item));
-      if (change) reverts.push(() => revertCandidate(sheets, change));
-      const written = await addCandidateNote(sheets, {
-        person: item.name,
-        text: item.note,
-        von: ctx.von,
-        today: ctx.today,
-      });
-      if (written) reverts.push(() => clearCandidateNote(sheets, written));
-      return;
+      return withFieldRollback(
+        item,
+        reverts,
+        partial,
+        change ? () => revertCandidate(sheets, change) : null,
+        async () => {
+          const written = await addCandidateNote(sheets, {
+            person: item.name,
+            text: item.note,
+            von: ctx.von,
+            today: ctx.today,
+          });
+          return written ? () => clearCandidateNote(sheets, written) : null;
+        },
+      );
     }
     case 'talk':
       return applyTalk(sheets, item, ctx.today, reverts);
@@ -135,6 +175,8 @@ export interface ApplyResult {
   done: Set<string>;
   failed: { id: string; label: string; message: string }[];
   reverts: Revert[];
+  /** Einträge mit geschriebenen Feldern, bei denen Notiz und sofortiger Rollback scheiterten (nur noch Notiz offen). */
+  partial: Record<string, PreviewItem>;
 }
 
 /** Fehlertext ohne Zellinhalte: nur SheetsError-Texte sind für Menschen gedacht. */
@@ -147,11 +189,11 @@ export async function applyItems(
   items: PreviewItem[],
   ctx: ApplyContext,
 ): Promise<ApplyResult> {
-  const result: ApplyResult = { done: new Set(), failed: [], reverts: [] };
+  const result: ApplyResult = { done: new Set(), failed: [], reverts: [], partial: {} };
   for (const item of items) {
     if (!item.ok) continue;
     try {
-      await applyItem(sheets, item, ctx, result.reverts);
+      await applyItem(sheets, item, ctx, result.reverts, result.partial);
       result.done.add(item.id);
     } catch (e) {
       result.failed.push({ id: item.id, label: item.label, message: messageOf(e) });

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useUndo } from '@/app/undo';
 import { useAuth } from '@/auth/useAuth';
 import { useSheets } from '@/data/AdapterContext';
@@ -10,9 +10,12 @@ import { HR_QUERY_KEY, useHrData } from '@/data/repos/hr';
 import { TALKS_KEY, useTalksData } from '@/data/repos/talks';
 import { TODOS_KEY, useHasOwnerColumn, useTodosData } from '@/data/repos/todos';
 import { removeHandled } from '@/domain/ai/apply';
+import type { AiPlan } from '@/domain/ai/plan';
+import type { PreviewItem } from '@/domain/ai/preview';
 import { emptyQueue, type Queue } from '@/domain/ai/queue';
 import { useCurrentUser, useHasRole, useTeam } from '@/features/access/CurrentUser';
 import { ErrorBanner, Skeleton } from '@/ui/blocks';
+import { controlClass } from '@/ui/blocks/fields';
 import { Button } from '@/ui/shadcn/button';
 import {
   Sheet,
@@ -37,19 +40,30 @@ type HrPart = { data: PlanSources['hr'] | undefined; failed: boolean; retry: () 
 const LOAD_FAILED = 'Die Daten konnten nicht geladen werden.';
 
 /** HR-Daten werden nur für die Rolle hr geladen. */
-export function AiReview({ onClose }: { onClose: () => void }) {
+export function AiReview({
+  onClose,
+  initialWantReply = false,
+}: {
+  onClose: () => void;
+  initialWantReply?: boolean;
+}) {
   return useHasRole('hr') ? (
-    <WithHr onClose={onClose} />
+    <WithHr onClose={onClose} wantReply={initialWantReply} />
   ) : (
-    <Review onClose={onClose} hr={{ data: null, failed: false, retry: () => {} }} />
+    <Review
+      onClose={onClose}
+      wantReply={initialWantReply}
+      hr={{ data: null, failed: false, retry: () => {} }}
+    />
   );
 }
 
-function WithHr({ onClose }: { onClose: () => void }) {
+function WithHr({ onClose, wantReply }: { onClose: () => void; wantReply: boolean }) {
   const hr = useHrData();
   return (
     <Review
       onClose={onClose}
+      wantReply={wantReply}
       hr={{ data: hr.data, failed: hr.isError && !hr.data, retry: () => void hr.refetch() }}
     />
   );
@@ -74,7 +88,15 @@ const without = (before: Queue, after: Queue): Queue => {
   };
 };
 
-function Review({ onClose, hr }: { onClose: () => void; hr: HrPart }) {
+function Review({
+  onClose,
+  wantReply,
+  hr,
+}: {
+  onClose: () => void;
+  wantReply: boolean;
+  hr: HrPart;
+}) {
   const ai = useAi();
   const sheets = useSheets();
   const client = useQueryClient();
@@ -86,12 +108,21 @@ function Review({ onClose, hr }: { onClose: () => void; hr: HrPart }) {
   const todos = useTodosData();
   const talks = useTalksData();
   const hasOwner = useHasOwnerColumn();
+  const refineId = useId();
 
   const [state, setState] = useState<State>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [applying, setApplying] = useState(false);
   const [failed, setFailed] = useState<ApplyResult['failed']>([]);
+  const [extra, setExtra] = useState<string[]>([]);
+  const [previous, setPrevious] = useState<AiPlan | null>(null);
+  const [prevItems, setPrevItems] = useState<PreviewItem[]>([]);
+  const [refineText, setRefineText] = useState('');
+  const [copied, setCopied] = useState(false);
   const started = useRef(-1);
+  const copyTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
 
   const dataFailed = (todos.isError && !todos.data) || (talks.isError && !talks.data) || hr.failed;
   const todoData = todos.data;
@@ -105,7 +136,12 @@ function Review({ onClose, hr }: { onClose: () => void; hr: HrPart }) {
     if (started.current === attempt) return;
     if (!queue || !todoData || !talkData || hrData === undefined) return;
     started.current = attempt;
-    propose(queue, { todos: todoData, talks: talkData, hr: hrData, team, me }, getToken).then(
+    propose(queue, { todos: todoData, talks: talkData, hr: hrData, team, me }, getToken, {
+      wantReply,
+      extra,
+      previous,
+      prevItems,
+    }).then(
       (proposal) => setState(proposal ? { status: 'ready', proposal } : { status: 'nothing' }),
       (e: unknown) =>
         setState({
@@ -113,7 +149,20 @@ function Review({ onClose, hr }: { onClose: () => void; hr: HrPart }) {
           message: e instanceof AiError ? e.message : 'Verarbeiten fehlgeschlagen.',
         }),
     );
-  }, [attempt, queue, todoData, talkData, hrData, team, me, getToken]);
+  }, [
+    attempt,
+    queue,
+    todoData,
+    talkData,
+    hrData,
+    team,
+    me,
+    getToken,
+    wantReply,
+    extra,
+    previous,
+    prevItems,
+  ]);
 
   const retry = (): void => {
     if (dataFailed) {
@@ -193,7 +242,9 @@ function Review({ onClose, hr }: { onClose: () => void; hr: HrPart }) {
             ...s,
             proposal: {
               ...s.proposal,
-              items: s.proposal.items.filter((i) => !result.done.has(i.id)),
+              items: s.proposal.items
+                .filter((i) => !result.done.has(i.id))
+                .map((i) => result.partial[i.id] ?? i),
             },
           }
         : s,
@@ -245,6 +296,35 @@ function Review({ onClose, hr }: { onClose: () => void; hr: HrPart }) {
                     .join(' ')}
                 </ErrorBanner>
               )}
+              {state.proposal.reply && (
+                <section
+                  aria-label="Antwort-Entwurf"
+                  className="border-line flex flex-col gap-2 rounded-lg border p-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-medium">Antwort-Entwurf</h3>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        void navigator.clipboard
+                          ?.writeText(state.proposal.reply)
+                          ?.catch(() => {});
+                        setCopied(true);
+                        window.clearTimeout(copyTimer.current);
+                        copyTimer.current = window.setTimeout(() => setCopied(false), 2000);
+                      }}
+                    >
+                      {copied ? 'Kopiert' : 'Kopieren'}
+                    </Button>
+                  </div>
+                  <p className="bg-surface-2 rounded-lg p-3 text-sm whitespace-pre-wrap">
+                    {state.proposal.reply}
+                  </p>
+                  <p className="text-muted text-sm">Wird nie automatisch gesendet.</p>
+                </section>
+              )}
               {items.length > 0 ? (
                 <PreviewList
                   items={items}
@@ -253,13 +333,45 @@ function Review({ onClose, hr }: { onClose: () => void; hr: HrPart }) {
                   onToggle={toggle}
                 />
               ) : (
-                <p>Keine Änderungen vorgeschlagen.</p>
+                !state.proposal.reply && <p>Keine Änderungen vorgeschlagen.</p>
               )}
               {state.proposal.open > 0 && (
                 <p className="text-muted text-sm">
                   Zu manchen Notizen kam kein Vorschlag. Sie bleiben vorgemerkt.
                 </p>
               )}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const trimmed = refineText.trim();
+                  if (!trimmed || applying) return;
+                  setExtra((prev) => [...prev, trimmed]);
+                  setPrevious(state.proposal.plan);
+                  setPrevItems(state.proposal.items);
+                  setRefineText('');
+                  setFailed([]);
+                  setState({ status: 'loading' });
+                  setAttempt((n) => n + 1);
+                }}
+                className="flex flex-col gap-1.5"
+              >
+                <label htmlFor={refineId} className="text-muted text-sm font-medium">
+                  Nachbessern
+                </label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input
+                    id={refineId}
+                    value={refineText}
+                    onChange={(e) => setRefineText(e.target.value)}
+                    disabled={applying}
+                    className={controlClass}
+                    placeholder="Änderungswunsch, z. B. Prio A"
+                  />
+                  <Button type="submit" variant="outline" disabled={!refineText.trim() || applying}>
+                    Nachbessern
+                  </Button>
+                </div>
+              </form>
             </>
           )}
 

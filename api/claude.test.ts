@@ -41,6 +41,7 @@ const PLAN = {
   new: [],
   talk: [],
   steps: [],
+  reply: '',
 };
 
 interface Opts {
@@ -205,11 +206,18 @@ describe('POST /api/claude', () => {
     expect(calls.some((c) => c.url === URL_ANTHROPIC)).toBe(false);
   });
 
-  it('HR-Notizen nur mit Rolle hr', async () => {
+  it('HR-Notizen und openPeople nur mit Rolle hr', async () => {
     const withPeople = body({ people: [{ key: 'p-a', note: 'x' }] });
     expect((await call(withPeople)).status).toBe(403);
+    const withOpenPeople = body({
+      todos: [],
+      free: ['Anna hat zugesagt'],
+      context: { openPeople: [{ key: 'P1', Vorname: 'Anna', 'Pipeline-Status': 'Review' }] },
+    });
+    expect((await call(withOpenPeople)).status).toBe(403);
     mockFetch({ info: { ...tokenInfo, email: 'hanna@example.org' } });
     expect((await call(withPeople)).status).toBe(200);
+    expect((await call(withOpenPeople)).status).toBe(200);
   });
 
   it('Rollen wie in der App: gleicher Name ist eine Person, leer gilt als kern', async () => {
@@ -300,7 +308,7 @@ describe('POST /api/claude', () => {
       },
     });
     const j = await out(await call());
-    expect(j.plan).toEqual({ todo: [], hr: [], new: [], talk: [], steps: [] });
+    expect(j.plan).toEqual({ todo: [], hr: [], new: [], talk: [], steps: [], reply: '' });
   });
 });
 
