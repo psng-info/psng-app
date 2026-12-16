@@ -152,7 +152,13 @@ Ein Tab „To-dos“ mit Umschalter „Meine (n) | Alle (n)“ (n = offene). Rou
 - **Über die App:** Credits auf `#/hilfe`. Die App nutzt keine KI.
 
 ## KI v2: „Mit Claude verarbeiten“ (in Arbeit, aus)
-Entscheidung und Datenschutz: `docs/decisions/0010-ki-function.md`. Stand: Kern und Function ohne Oberfläche, Schalter `VITE_AI`.
+Entscheidung und Datenschutz: `docs/decisions/0010-ki-function.md`. Stand: Kern, Function und Oberfläche fertig, geprüft nur im Demo-Modus. Mit echtem Schlüssel noch nicht getestet. Schalter `VITE_AI`, ausgeliefert `off`: dann ist nichts davon sichtbar.
+
+**Vormerken:** Knopf „Für Claude vormerken“ im Detail von To-do, Person (nur Rolle `hr`) und Talk. Mehrmals Vormerken hängt neue Zeilen an, „Entfernen“ nimmt den Eintrag heraus. Am Feld steht der Hinweis, keine Namen, Links oder Kontaktdaten zu schreiben. Notizen zu To-dos und Talks überleben ein Neuladen (localStorage), Notizen zu Personen bleiben nur im Speicher. Abmelden leert alles.
+
+**Leiste und Vorschau:** Sobald etwas vorgemerkt ist, zeigt eine Leiste die Anzahl und „Mit Claude verarbeiten“. Die Vorschau („Vorschlag von Claude“) hat je Änderung einen Haken, „Bisher“ und „Neu“, den angehängten Text, den Grund und Hinweise, was nicht übernommen oder nicht schreibbar ist. Geschrieben wird erst mit „Übernehmen“.
+
+**Schreiben:** mit den vorhandenen Schreibfunktionen, jede Zielzeile frisch gelesen und über den Schlüssel gefunden. Hat jemand das Feld inzwischen geändert, wird der Eintrag nicht gespeichert und gemeldet. Ein „Rückgängig“ nimmt alles aus einem Übernehmen zurück, die Notizen sind dann wieder vorgemerkt. Entfernt werden nur Vormerkungen, die im Vorschlag vorkamen und gespeichert wurden.
 
 **Plan:** `{ todo: [{id, set, note, why}], hr: [{key, set, note, why}], new: [{set, why}], talk: [{key, set, note, why}], steps: [{key, step, status, owner, note, why}] }`. `set` = Spalte → neuer Wert, `note` = nur der neue Text, den die App anhängt (To-do: Spalte `Notiz`, Person: neue Zeile im Tab `Notizen`, Talk: Spalte `Notizen`). Erlaubte Spalten stehen in `src/domain/ai/plan.ts`.
 

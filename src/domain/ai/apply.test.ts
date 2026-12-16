@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import { removeHandled, withDefaultOwner } from './apply';
+import type { AiPlan } from './plan';
+import type { PreviewItem } from './preview';
+import { emptyQueue, type Queue } from './queue';
+
+const base = { why: '', lines: [], skipped: [] };
+const todo = (todoId: string, ok = true): PreviewItem => ({
+  ...base,
+  kind: 'todo',
+  id: `todo:${todoId}`,
+  label: todoId,
+  todoId,
+  set: {},
+  note: 'x',
+  ok,
+});
+const talk: PreviewItem = {
+  ...base,
+  kind: 'talk',
+  id: 'talk:L001',
+  label: 'L001',
+  talkKey: 'L001',
+  set: {},
+  note: 'x',
+  ok: true,
+};
+const step: PreviewItem = {
+  ...base,
+  kind: 'step',
+  id: 'step:L001',
+  label: 'L001 Raum',
+  talkKey: 'L001',
+  step: 'Raum',
+  status: 'erledigt',
+  owner: '',
+  note: '',
+  ok: false,
+};
+const fresh: PreviewItem = {
+  ...base,
+  kind: 'new',
+  id: 'new:1',
+  label: 'Neu',
+  fields: { 'To-do': 'Neu' },
+  ok: true,
+};
+
+const queue: Queue = {
+  todos: { T01: 'a', T02: 'b' },
+  people: { 'anna alt': 'c' },
+  talks: { L001: 'd' },
+  free: ['e'],
+};
+
+describe('removeHandled', () => {
+  it('entfernt nur Übernommenes, abgewählte und nicht zurückgekommene Notizen bleiben', () => {
+    const next = removeHandled(queue, [todo('T01'), todo('T02', false)], new Set(['todo:T01']));
+    expect(next).toEqual({ ...queue, todos: { T02: 'b' } });
+  });
+
+  it('behält eine Notiz, solange ein angehakter Eintrag dazu fehlschlug', () => {
+    const next = removeHandled(queue, [talk, { ...step, ok: true }], new Set(['talk:L001']));
+    expect(next.talks).toEqual({ L001: 'd' });
+  });
+
+  it('gilt als erledigt, wenn der Rest abgewählt war', () => {
+    expect(removeHandled(queue, [talk, step], new Set(['talk:L001'])).talks).toEqual({});
+  });
+
+  it('leert freie Notizen nur, wenn alle angehakten neuen To-dos geschrieben sind', () => {
+    const second = { ...fresh, id: 'new:2' };
+    expect(removeHandled(queue, [fresh, second], new Set(['new:1'])).free).toEqual(['e']);
+    expect(removeHandled(queue, [fresh], new Set(['new:1'])).free).toEqual([]);
+    expect(removeHandled(queue, [todo('T01')], new Set(['todo:T01'])).free).toEqual(['e']);
+  });
+
+  it('ändert die alte Schlange nicht', () => {
+    removeHandled(queue, [todo('T01')], new Set(['todo:T01']));
+    expect(queue.todos).toEqual({ T01: 'a', T02: 'b' });
+    expect(removeHandled(emptyQueue(), [], new Set())).toEqual(emptyQueue());
+  });
+});
+
+describe('withDefaultOwner', () => {
+  const plan: AiPlan = {
+    todo: [],
+    hr: [],
+    talk: [],
+    steps: [],
+    new: [
+      { set: { 'To-do': 'A' }, why: '' },
+      { set: { 'To-do': 'B', Owner: 'MM' }, why: '' },
+    ],
+  };
+
+  it('setzt das Kürzel nur, wo kein Owner steht', () => {
+    expect(withDefaultOwner(plan, 'LK').new.map((n) => n.set['Owner'])).toEqual(['LK', 'MM']);
+    expect(withDefaultOwner(plan, '')).toBe(plan);
+  });
+});

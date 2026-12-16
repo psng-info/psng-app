@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { OFFLINE_HINT, useOnline } from '@/data/online';
 import { SheetsError } from '@/data/sheets/SheetsAdapter';
 import type { Person } from '@/domain/hr';
+import { QueueButton, QueuedNote } from '@/features/ai/QueueNote';
 import { TextArea } from '@/ui/blocks';
 import { Button } from '@/ui/shadcn/button';
 
@@ -102,7 +103,9 @@ export function Notes({ person: p, onAdd }: Props) {
           >
             {saving ? 'Speichert …' : 'Notiz speichern'}
           </Button>
+          <QueueButton kind="people" id={p.key} text={text} onQueued={() => setText('')} />
         </div>
+        <QueuedNote kind="people" id={p.key} />
       </form>
     </section>
   );

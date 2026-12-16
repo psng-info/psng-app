@@ -1,0 +1,62 @@
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AI_ENABLED } from '@/data/config';
+import {
+  emptyQueue,
+  parseQueue,
+  queueCount,
+  serializeQueue,
+  setNote,
+  STORAGE_KEY,
+  type Queue,
+} from '@/domain/ai/queue';
+import { AiContext, type AiApi } from './context';
+
+const load = (): Queue => {
+  try {
+    return parseQueue(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return emptyQueue();
+  }
+};
+
+/**
+ * Hält die vorgemerkten Notizen. To-dos und Talks überleben ein Neuladen (localStorage), Notizen zu
+ * Personen bleiben nur im Speicher. Beim Abmelden löscht `clearAllLocalData` den Eintrag.
+ */
+export function AiProvider({
+  children,
+  enabled = AI_ENABLED,
+}: {
+  children: ReactNode;
+  enabled?: boolean;
+}) {
+  return enabled ? <Enabled>{children}</Enabled> : children;
+}
+
+function Enabled({ children }: { children: ReactNode }) {
+  const [queue, setQueue] = useState(load);
+
+  useEffect(() => {
+    try {
+      if (queueCount({ ...queue, people: {} })) {
+        localStorage.setItem(STORAGE_KEY, serializeQueue(queue));
+      } else localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // localStorage gesperrt: die Notizen gelten dann nur bis zum Neuladen.
+    }
+  }, [queue]);
+
+  const add = useCallback<AiApi['add']>((kind, id, text) => {
+    if (!text.trim()) return;
+    setQueue((q) => setNote(q, kind, id, [q[kind][id], text.trim()].filter(Boolean).join('\n')));
+  }, []);
+  const remove = useCallback<AiApi['remove']>((kind, id) => {
+    setQueue((q) => setNote(q, kind, id, ''));
+  }, []);
+
+  const api = useMemo<AiApi>(
+    () => ({ queue, add, remove, update: setQueue }),
+    [queue, add, remove],
+  );
+  return <AiContext.Provider value={api}>{children}</AiContext.Provider>;
+}

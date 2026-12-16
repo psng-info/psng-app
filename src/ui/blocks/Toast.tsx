@@ -36,7 +36,7 @@ export function ToastRegion({
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 lg:bottom-6"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+var(--toast-lift,0px)+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 lg:bottom-6"
     >
       {toast && (
         <div

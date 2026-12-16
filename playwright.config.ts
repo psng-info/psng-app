@@ -27,6 +27,8 @@ export default defineConfig({
   webServer: {
     command: `npm run dev:demo -- --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
+    // „Mit Claude verarbeiten“ ist in den Tests an (e2e/ki.spec.ts), ausgeliefert ist es aus.
+    env: { VITE_AI: 'on' },
     // Nie einen fremden Server auf dem Port mitbenutzen (z. B. aus einem anderen Checkout):
     // sonst testet Playwright still anderen Code. Der eigene Start dauert nur ein paar Sekunden.
     reuseExistingServer: false,

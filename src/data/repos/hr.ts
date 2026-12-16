@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDate } from '@/domain/dates';
 import { checkEdit, cellText, HR_BOOL, type HrRaw, type HrSet } from '@/domain/hr';
 import { headerOf, rowsOf, type Values } from '@/domain/rows';
-import { norm } from '@/domain/text';
+import { norm, yes } from '@/domain/text';
 import { useSheets } from '../AdapterContext';
 import { RANGES, REFETCH, SHEET_IDS, STALE_MS, TABS } from '../config';
 import { clearAppendedRow, sameValue } from '../sheets/appended';
@@ -70,11 +70,15 @@ export interface CandidateChange {
  * Schreibt einzelne Zellen in den Tab Kandidaten. Liest die Tabelle vorher frisch,
  * findet die Zeile über den Namen und die Spalten über die Kopfzeile. Nie für Abbrüche.
  * Gibt die Änderung samt den Werten davor zurück (`null`, wenn nichts zu schreiben war).
+ *
+ * `expected` sind die Zellwerte, die vorher angezeigt wurden (Haken als TRUE/FALSE). Steht im Sheet
+ * inzwischen etwas anderes, wird nichts geschrieben: `conflict`.
  */
 export async function writeCandidate(
   sheets: SheetsAdapter,
   name: string,
   set: HrSet,
+  expected?: Record<string, string>,
 ): Promise<CandidateChange | null> {
   const edit = checkEdit(set);
   const cols = Object.keys(edit);
@@ -84,6 +88,19 @@ export async function writeCandidate(
   const header = requireColumns(values, ['Vorname', 'Nachname', ...cols], TABS.kandidaten);
   const row = findCandidateRow(values, name);
   const current = values[row - 1] ?? [];
+  for (const col of cols) {
+    const shown = expected?.[col];
+    if (shown === undefined) continue;
+    const now = String(current[header.indexOf(col)] ?? '');
+    // Ein leerer Haken und FALSE bedeuten dasselbe.
+    const same = HR_BOOL.has(col) ? yes(now) === yes(shown) : sameValue(now, shown);
+    if (!same) {
+      throw new SheetsError(
+        'conflict',
+        `„${col}“ wurde inzwischen im Sheet geändert. Nicht geschrieben.`,
+      );
+    }
+  }
   const change: CandidateChange = {
     name,
     cells: Object.entries(edit).map(([col, after]) => ({

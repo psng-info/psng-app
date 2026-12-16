@@ -1,5 +1,8 @@
 /** Sheet-IDs, Bereiche und Intervalle. Die IDs sind öffentlich unkritisch, der Schutz liegt in den Drive-Freigaben (ADR 0005). */
 
+/** „Mit Claude verarbeiten“ (ADR 0010). Aus, solange `VITE_AI` nicht `on` ist. */
+export const AI_ENABLED = import.meta.env.VITE_AI === 'on';
+
 export const SHEET_IDS = {
   todos: '1RconQa9454jAwtibcp2kcoZAnAh2dK1ZhHHMBG1oCJM',
   hr: '10PYamzuwl_9-cnoJOkbl0SO1sWvPrRWuhy8u0SaVS7Y',

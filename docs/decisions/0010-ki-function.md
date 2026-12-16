@@ -1,7 +1,7 @@
 # ADR 0010: „Mit Claude verarbeiten“ (v2) als Function hinter einem Schalter
 
 Datum: 16.12.2026
-Status: angenommen, Schritt 1 von 3 (Kern und Function, ausgeschaltet, noch ohne Oberfläche)
+Status: angenommen, Schritt 2 von 3 (Kern, Function und Oberfläche, ausgeschaltet)
 
 ## Kontext
 
@@ -41,7 +41,8 @@ Im alten Dashboard konnte das Team Notizen vormerken und Claude daraus Sheet-Än
 
 - Variablen nur bei Vercel: `ANTHROPIC_API_KEY` (Sensitive), `GOOGLE_CLIENT_ID`, optional `AI_DAILY_LIMIT`.
 - `src/domain/ai/plan.ts` wird von Browser und Function geteilt und hat keine Importe. Tests schlagen an, wenn die Spaltenlisten von denen der App abweichen.
-- Wird die KI nicht gebraucht, lassen sich `api/`, `src/domain/ai/`, `src/data/ai.ts` und das SDK löschen, ohne dass sonst etwas bricht.
+- Die Oberfläche (`src/features/ai/`, Schreiben in `src/data/repos/aiApply.ts`) nutzt nur den Standardmodus. Einen Schalter für „Gründlich“ gibt es noch nicht.
+- Wird die KI nicht gebraucht, lassen sich `api/`, `src/domain/ai/`, `src/features/ai/`, `src/data/ai.ts`, `src/data/repos/aiApply.ts` und das SDK löschen, dazu die Stellen, die sie einbinden (`npm run typecheck` zeigt sie).
 
 ## Offen, vor dem Einschalten
 
