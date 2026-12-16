@@ -56,6 +56,7 @@ export default defineConfig({
           '**/icons/apple-touch-icon.png',
         ],
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/api\//],
         // Neue Version sofort übernehmen. Ohne das wartet der neue Service Worker, bis alle Tabs
         // der App geschlossen sind, und die App zeigt so lange die alte Version (beobachtet am 06.12.2026).
         skipWaiting: true,
