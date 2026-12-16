@@ -53,7 +53,7 @@ export const SHEETS: SheetSource[] = [
   {
     id: '12bBZKGjUA_ilIqYgz5racmCWZL_M7uBIjLLYsDlwfeI',
     title: 'PSNG Lectures & Speaker',
-    note: 'Talks, Speaker, Ablauf-Schritte, Berichte und die Zugangsliste.',
+    note: 'Talks, Speaker, Ablauf-Schritte und Berichte.',
     tabs: [
       { name: 'Lectures', gid: 0 },
       { name: 'Speaker', gid: 1 },
@@ -61,8 +61,13 @@ export const SHEETS: SheetSource[] = [
       { name: 'Talk-Schritte', gid: 1285991587 },
       { name: 'Talk-Berichte', gid: 1395520428 },
       { name: 'Speaker-Formular', gid: 2009910162 },
-      { name: 'Zugang', gid: 1572268432 },
     ],
+  },
+  {
+    id: '1pinRvu613TWJ-8xaB-s5KUSWXOUCpE_MaVl5tsXOLpk',
+    title: 'PSNG Orga-App Zugang',
+    note: 'Zugangsliste und Rollen für die App (Leserechte genügen).',
+    tabs: [{ name: 'Zugang', gid: 0 }],
   },
   {
     id: '10PYamzuwl_9-cnoJOkbl0SO1sWvPrRWuhy8u0SaVS7Y',

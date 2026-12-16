@@ -31,7 +31,7 @@ describe('DemoAdapter', () => {
   });
 
   it('liefert die Demo-Zugangsliste', async () => {
-    const [access] = await new DemoAdapter(0).batchGet(SHEET_IDS.lectures, [RANGES.access]);
+    const [access] = await new DemoAdapter(0).batchGet(SHEET_IDS.access, [RANGES.access]);
     expect(access?.[1]).toEqual([
       'demo@example.org',
       'Demo',

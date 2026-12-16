@@ -11,6 +11,8 @@ export const SHEET_IDS = {
   bpsa: '1avCLBCcHPuVjUGJbWeNXFikxHw9cHQzM6aQhsij8ueE',
   /** App-Feedback: eigenes Sheet im Drive-Ordner IT, nur anhängen. */
   feedback: '1r3I326ipi1mMJ_KtdXJQt7vsb1qUiaJmtTiPv2iDE4s',
+  /** Zugangsliste und Rollen für die App (Leserechte für das Team, Schreibrechte nur Admins). */
+  access: '1pinRvu613TWJ-8xaB-s5KUSWXOUCpE_MaVl5tsXOLpk',
 } as const;
 
 /** Tab-Namen, so wie sie im Sheet stehen (ohne Quoting). */

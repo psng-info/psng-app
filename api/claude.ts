@@ -24,8 +24,8 @@ import {
   type AiRequest,
 } from '../src/domain/ai/plan.js';
 
-/** Lecture-Sheet mit dem Tab Zugang (öffentlich unkritisch, siehe ADR 0005). Ein Test hält das gleich zu `SHEET_IDS.lectures`. */
-export const ZUGANG_SHEET_ID = '12bBZKGjUA_ilIqYgz5racmCWZL_M7uBIjLLYsDlwfeI';
+/** Eigenes Zugang-Sheet (siehe `SHEET_IDS.access`). Ein Test hält das gleich zu `SHEET_IDS.access`. */
+export const ZUGANG_SHEET_ID = '1pinRvu613TWJ-8xaB-s5KUSWXOUCpE_MaVl5tsXOLpk';
 const TOKENINFO_URL = 'https://oauth2.googleapis.com/tokeninfo';
 
 const json = (status: number, body: Record<string, unknown>): Response =>
