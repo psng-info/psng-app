@@ -43,7 +43,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
       <Message title={forbidden ? 'Keine Freigabe' : 'Zugang konnte nicht geprüft werden'}>
         <p>
           {forbidden
-            ? 'Keine Freigabe für das Lecture-Sheet. Frag Lennert oder jemanden mit Admin-Rolle, ob du in Google Drive Zugriff bekommst.'
+            ? 'Keine Freigabe für die Zugangsliste. Frag Lennert oder jemanden mit Admin-Rolle, ob du in Google Drive Zugriff bekommst.'
             : (err?.message ?? '')}
         </p>
         <div className="mt-6 flex flex-col gap-2">

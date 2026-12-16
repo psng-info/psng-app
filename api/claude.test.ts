@@ -313,9 +313,9 @@ describe('POST /api/claude', () => {
 });
 
 describe('Konfiguration', () => {
-  it('Zugang-Sheet-ID der Function ist das Lecture-Sheet der App', () => {
+  it('Zugang-Sheet-ID der Function ist das Zugang-Sheet der App', () => {
     const cfg = readFileSync(resolve(process.cwd(), 'src/data/config.ts'), 'utf8');
-    expect(cfg).toContain(`lectures: '${ZUGANG_SHEET_ID}'`);
+    expect(cfg).toContain(`access: '${ZUGANG_SHEET_ID}'`);
   });
 
   it('vercel.json: CSP erlaubt nur self für /api, keine neue Herkunft für Claude', () => {

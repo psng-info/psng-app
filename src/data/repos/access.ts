@@ -47,7 +47,7 @@ export function parseAccess(values: Values): Person[] {
   );
 }
 
-/** Zugangsliste aus dem Lecture-Sheet. Erst laden, wenn angemeldet. */
+/** Zugangsliste aus dem eigenen Zugang-Sheet. Erst laden, wenn angemeldet. */
 export function useAccessList(email: string | null) {
   const sheets = useSheets();
   return useQuery({
@@ -56,7 +56,7 @@ export function useAccessList(email: string | null) {
     staleTime: STALE_MS.access,
     retry: (count, err) => count < 1 && !(err instanceof SheetsError),
     queryFn: async () => {
-      const [values] = await sheets.batchGet(SHEET_IDS.lectures, [RANGES.access]);
+      const [values] = await sheets.batchGet(SHEET_IDS.access, [RANGES.access]);
       return parseAccess(values ?? []);
     },
   });

@@ -25,7 +25,7 @@ Das Google-Token läuft nach einer Stunde ab. Die App fordert still ein neues an
 ## „Keine Freigabe“ und „Kein Zugang“
 
 - „Kein Zugang“ (mit „Angemeldet als …“): die E-Mail steht nicht im Tab „Zugang“. Zeile anlegen, dann in der App „Abmelden“ und neu anmelden.
-- „Keine Freigabe“ („Keine Freigabe für das Lecture-Sheet …“) und im Betrieb „Keine Berechtigung für dieses Sheet. Bitte im Google Drive Zugriff anfragen.“ (403): die Person hat in Google Drive keinen Zugriff auf das Sheet.
+- „Keine Freigabe“ („Keine Freigabe für die Zugangsliste …“) und im Betrieb „Keine Berechtigung für dieses Sheet. Bitte im Google Drive Zugriff anfragen.“ (403): die Person hat in Google Drive keinen Zugriff auf das Sheet.
   - Im Drive prüfen, ob die Adresse als Editor eingetragen ist.
   - Das HR-Sheet ist nur für Personen mit Rolle `hr` freigegeben, nur sie sehen „Kandidat:innen“.
 
@@ -97,8 +97,8 @@ Die App ist installierbar (PWA) und speichert die zuletzt geladenen Daten lokal:
 
 Vier Dinge gehören zusammen, am besten in dieser Reihenfolge:
 
-1. Zeile im Tab „Zugang“ (Lecture-Sheet) anlegen: E-Mail (Google-Adresse der Person), Name (Vorname, so erscheint er als Owner), Rollen (kommagetrennt: `kern`, dazu je nach Aufgabe `hr`, `admin`, `koordination`, `bpsa`), Kürzel (z. B. `PB`, so steht die Person in der Spalte Owner der To-dos). Mehrere Adressen einer Person: je eine Zeile mit gleichem Namen und Kürzel.
-2. Im Google Drive als Editor freigeben: Koordination To-dos, Lectures & Speaker und das Feedback-Sheet „PSNG Orga-App Feedback“ (Ordner IT). Das HR-Sheet nur bei Rolle `hr`, das BPSA-Sheet (lesen genügt) nur bei Rolle `bpsa`.
+1. Zeile im Tab „Zugang“ (PSNG Orga-App Zugang) anlegen: E-Mail (Google-Adresse der Person), Name (Vorname, so erscheint er als Owner), Rollen (kommagetrennt: `kern`, dazu je nach Aufgabe `hr`, `admin`, `koordination`, `bpsa`), Kürzel (z. B. `PB`, so steht die Person in der Spalte Owner der To-dos). Mehrere Adressen einer Person: je eine Zeile mit gleichem Namen und Kürzel.
+2. Im Google Drive freigeben: als Viewer (Lesen genügt) für „PSNG Orga-App Zugang“ (nur Admins als Editor); als Editor für Koordination To-dos, Lectures & Speaker und das Feedback-Sheet „PSNG Orga-App Feedback“ (Ordner IT). Das HR-Sheet nur bei Rolle `hr`, das BPSA-Sheet (lesen genügt) nur bei Rolle `bpsa`.
 3. Die E-Mail als Testnutzer im Google-Cloud-Projekt eintragen (Zielgruppe).
 4. Optional: Foto auf psng.info, dann „Fotos aktualisieren“ (unten).
 
