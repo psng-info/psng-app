@@ -4,6 +4,45 @@
    funktioniert damit in jeder Palette. Tests: src/ui/tokens.test.ts (rohe Farben, Kontrast AA).
    Verläufe mischen die Tokens nur schwach (höchstens 20 %), damit Text auf dem Hintergrund lesbar bleibt. */
 
+/* ---------- PSNG Netz: Standardfarben mit dezentem Netzwerk-Video im Hintergrund ---------- */
+[data-palette='netz'] {
+  --bg: light-dark(#f7f5f3, #141213);
+  --surface: light-dark(#fff, #1c191b);
+  --surface-2: light-dark(#efebe8, #242023);
+  --fg: light-dark(#1f1a1c, #eee8ea);
+  --muted: light-dark(#635b5f, #a79da2);
+  --line: light-dark(#e3ddd9, #322d30);
+  --line-strong: light-dark(#cfc7c3, #443d41);
+  --accent: light-dark(#b03a5e, #ee8aa6);
+  --accent-brand: light-dark(#c94a6e, #e06d8f);
+  --accent2: light-dark(#dc776b, #eea092);
+  --accent-soft: light-dark(#f8e8ed, #3a222b);
+  --on-accent: light-dark(#fff, #141213);
+  --warn: light-dark(#8a5800, #e2ad5e);
+  --warn-soft: light-dark(#fbf0d9, #33281a);
+  --crit: light-dark(#b32f33, #f08f89);
+  --crit-soft: light-dark(#fbe5e3, #3b1f1f);
+  --ok: light-dark(#2e6a44, #86c8a0);
+  --ok-soft: light-dark(#e3f0e7, #1d3125);
+  --glass: light-dark(rgb(255 255 255 / 0.94), rgb(28 25 27 / 0.94));
+  --scrim: rgb(0 0 0 / 0.5);
+  --shadow: rgb(0 0 0 / 0.12);
+  --bg-gradient: none;
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --radius: 0.625rem;
+  --fx-display: block;
+  --fx-1: light-dark(#e59eb2, #7a3148);
+  --fx-2: light-dark(#ebb4ad, #6e3630);
+  --fx-video-opacity: 0.14;
+  --glow: none;
+  --icon-glow: none;
+  --heading-glow: none;
+  --edge: linear-gradient(90deg, transparent, var(--fx-1), var(--fx-2), transparent);
+  --edge-v: linear-gradient(180deg, transparent, var(--fx-1), var(--fx-2), transparent);
+  --edge-size: 1px;
+  --edge-anim: none;
+}
+
 /* ---------- Psychedelic: Violett, Magenta, Türkis ---------- */
 [data-palette='psychedelic'] {
   --bg: light-dark(#f6f0fb, #150a24);

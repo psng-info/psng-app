@@ -1,6 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resetSettingsMemory, useAiEnabled, useMoodEnabled, useSetting } from './settings';
+import {
+  resetSettingsMemory,
+  useAiEnabled,
+  useMoodEnabled,
+  usePsngVideo,
+  useSetting,
+} from './settings';
 import { initAppearance, useTheme } from './theme';
 
 afterEach(() => {
@@ -117,5 +123,16 @@ describe('Einstellungen der App', () => {
     localStorage.setItem('psng-palette', 'neon');
     initAppearance();
     expect(document.documentElement.getAttribute('data-palette')).toBe('psng');
+  });
+
+  it('PSNG-Netz-Video ist standardmäßig forward und speichert nur Abweichungen', () => {
+    const { result } = renderHook(() => usePsngVideo());
+    expect(result.current[0]).toBe('forward');
+    act(() => result.current[1]('downward'));
+    expect(result.current[0]).toBe('downward');
+    expect(localStorage.getItem('psng-video')).toBe('downward');
+    act(() => result.current[1]('forward'));
+    expect(result.current[0]).toBe('forward');
+    expect(localStorage.getItem('psng-video')).toBeNull();
   });
 });

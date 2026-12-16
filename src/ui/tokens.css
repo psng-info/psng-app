@@ -346,6 +346,16 @@
   display: block;
 }
 
+.fx-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: var(--fx-video-opacity, 0.14);
+  pointer-events: none;
+}
+
 /* Leuchten: Hauptknöpfe, aktives Symbol in der Navigation. */
 @layer components {
   .fx-glow {
@@ -400,6 +410,9 @@
   .fx-edge-t::after,
   .fx-edge-r::after {
     animation: none !important;
+  }
+  .fx-video {
+    display: none;
   }
 }
 
