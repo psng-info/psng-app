@@ -1,4 +1,5 @@
 import { clearStoredSession } from '@/auth/tokenStore';
+import { STORAGE_KEY as AI_QUEUE_KEY } from '@/domain/ai/queue';
 import { CACHE_DB } from './persist';
 
 const deleteDb = (name: string): Promise<void> =>
@@ -12,7 +13,8 @@ const deleteDb = (name: string): Promise<void> =>
   });
 
 /**
- * Löscht alle lokalen Daten dieser Herkunft: IndexedDB-Datenbanken, Cache-Storage-Einträge und die Sitzung im sessionStorage.
+ * Löscht alle lokalen Daten dieser Herkunft: IndexedDB-Datenbanken, Cache-Storage-Einträge, die Sitzung im sessionStorage
+ * und vorgemerkte KI-Notizen im localStorage.
  * Der Workbox-Precache (App-Hülle, keine Nutzerdaten) bleibt, sonst startet die App offline nicht mehr.
  * Wird beim Abmelden aufgerufen (CLAUDE.md: HR-Daten nie offline, beim Abmelden alles löschen).
  */
@@ -20,6 +22,11 @@ export async function clearAllLocalData(): Promise<void> {
   const tasks: Promise<unknown>[] = [];
 
   clearStoredSession();
+  try {
+    localStorage.removeItem(AI_QUEUE_KEY);
+  } catch {
+    // localStorage gesperrt: dort liegt dann auch nichts.
+  }
 
   if (typeof indexedDB !== 'undefined') {
     // Den Lesecache immer ausdrücklich löschen: indexedDB.databases() gibt es nicht in jedem Browser.

@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useHrData } from '@/data/repos/hr';
 import { buildPeople, hrConflict } from '@/domain/hr';
 import type { ConflictFn } from '@/domain/todos';
+import { AiBar } from '@/features/ai/AiBar';
+import { AiProvider } from '@/features/ai/AiProvider';
 import { AccessGate } from '@/features/access/AccessGate';
 import { useHasRole } from '@/features/access/CurrentUser';
 import { Welcome } from '@/features/access/Welcome';
@@ -29,7 +31,9 @@ export function App() {
         <UndoProvider>
           <IntroProvider>
             <FeedbackProvider>
-              <Shell />
+              <AiProvider>
+                <Shell />
+              </AiProvider>
             </FeedbackProvider>
           </IntroProvider>
         </UndoProvider>
@@ -97,6 +101,7 @@ function Shell() {
         {route.view === 'bpsa' && <BpsaView />}
         {route.view === 'einstellungen' && <SettingsView />}
         {route.view === 'hilfe' && <HelpView />}
+        <AiBar />
       </main>
     </div>
   );

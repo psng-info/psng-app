@@ -6,6 +6,7 @@ import { StatusBadge } from '@/ui/blocks';
 import { Button } from '@/ui/shadcn/button';
 import { SheetTitle } from '@/ui/shadcn/sheet';
 import { speakerLine } from './format';
+import { QueueForm } from '@/features/ai/QueueNote';
 import { TalkBody, type TalkCtx } from './TalkBody';
 
 /**
@@ -64,6 +65,7 @@ export function TalkDetail({
           {meta && <p className="text-muted text-[13px] leading-[18px]">{meta}</p>}
         </div>
       </header>
+      <QueueForm key={talk.key} kind="talks" id={talk.key} />
       <TalkBody talk={talk} ctx={ctx} />
     </div>
   );

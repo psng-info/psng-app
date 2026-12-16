@@ -18,6 +18,7 @@ import { SHEET_IDS } from '@/data/config';
 import { formatShort } from '@/domain/dates';
 import type { Person } from '@/domain/people';
 import { tokensOf, type ConflictInfo, type LinkTarget, type Todo } from '@/domain/todos';
+import { QueueButton, QueuedNote } from '@/features/ai/QueueNote';
 import { controlClass } from '@/ui/blocks/fields';
 import { NativeSelect } from '@/ui/blocks/NativeSelect';
 import { cn } from '@/ui/lib/utils';
@@ -345,8 +346,11 @@ export function TodoDetail({
               }}
               className={cn(controlClass, 'resize-y')}
             />
-            <div className="flex items-center justify-end gap-3 lg:justify-between">
-              <span className="text-muted hidden text-[13px] lg:inline">Strg+Enter speichert</span>
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <span className="text-muted mr-auto hidden text-[13px] lg:inline">
+                Strg+Enter speichert
+              </span>
+              <QueueButton kind="todos" id={t.id} text={note} onQueued={() => setNote('')} />
               <Button
                 type="button"
                 variant="outline"
@@ -357,6 +361,7 @@ export function TodoDetail({
                 Notiz speichern
               </Button>
             </div>
+            <QueuedNote kind="todos" id={t.id} />
           </>
         )}
       </section>

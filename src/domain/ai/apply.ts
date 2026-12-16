@@ -1,0 +1,71 @@
+import type { AiPlan } from './plan';
+import type { PreviewItem } from './preview';
+import type { Queue, QueueKind } from './queue';
+
+/**
+ * Kleine Regeln rund ums Übernehmen: Standard-Owner neuer To-dos und welche Notizen danach
+ * aus der Warteschlange verschwinden.
+ */
+
+/** Neue To-dos ohne Owner bekommen die angemeldete Person, damit die Vorschau das zeigt. */
+export function withDefaultOwner(plan: AiPlan, kuerzel: string): AiPlan {
+  if (!kuerzel) return plan;
+  return {
+    ...plan,
+    new: plan.new.map((n) => (n.set['Owner'] ? n : { ...n, set: { ...n.set, Owner: kuerzel } })),
+  };
+}
+
+/** Zu welcher vorgemerkten Notiz ein Eintrag gehört. Neue To-dos gehören zu keiner bestimmten. */
+function targetOf(item: PreviewItem): [QueueKind, string] | null {
+  switch (item.kind) {
+    case 'todo':
+      return ['todos', item.todoId];
+    case 'hr':
+      return ['people', item.key];
+    case 'talk':
+    case 'step':
+      return ['talks', item.talkKey];
+    default:
+      return null;
+  }
+}
+
+/** Erledigt ist eine Notiz, wenn etwas davon geschrieben wurde und nichts Angehaktes fehlt. */
+const handled = (items: PreviewItem[], done: ReadonlySet<string>): boolean =>
+  items.some((i) => done.has(i.id)) && !items.some((i) => i.ok && !done.has(i.id));
+
+/**
+ * Entfernt nur Notizen, die im Vorschlag zurückkamen und übernommen wurden. Ganz abgewählte oder
+ * fehlgeschlagene bleiben vorgemerkt. `done` = IDs der geschriebenen Einträge.
+ */
+export function removeHandled(
+  queue: Queue,
+  items: PreviewItem[],
+  done: ReadonlySet<string>,
+): Queue {
+  const next: Queue = {
+    todos: { ...queue.todos },
+    people: { ...queue.people },
+    talks: { ...queue.talks },
+    free: [...queue.free],
+  };
+  for (const kind of ['todos', 'people', 'talks'] as const) {
+    for (const id of Object.keys(next[kind])) {
+      const own = items.filter((i) => {
+        const t = targetOf(i);
+        return t?.[0] === kind && t[1] === id;
+      });
+      if (handled(own, done)) delete next[kind][id];
+    }
+  }
+  // Freie Notizen lassen sich keinem Eintrag zuordnen: nur gemeinsam mit allen neuen To-dos.
+  if (
+    handled(
+      items.filter((i) => i.kind === 'new'),
+      done,
+    )
+  )
+    next.free = [];
+  return next;
+}

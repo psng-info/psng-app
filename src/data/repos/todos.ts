@@ -19,6 +19,7 @@ import { useSheets } from '../AdapterContext';
 import { RANGES, REFETCH, SHEET_IDS, STALE_MS, TABS } from '../config';
 import { SheetsError, type SheetsAdapter } from '../sheets/SheetsAdapter';
 import { safeCell, safeRow } from '../sheets/cellValue';
+import { sameValue } from '../sheets/appended';
 import { a1, quoteTab, requireColumns } from '../sheets/table';
 import { checkCellLength, invalidateWhenIdle, writeCells, type CellWrite } from '../sheets/write';
 
@@ -171,6 +172,64 @@ export async function revertNote(
   const { values, header, idx, sheetRow } = await locate(sheets, id, ['Notiz']);
   if (cellOf(values, header, idx, 'Notiz') !== change.after.trim()) throw conflict();
   const patch: Record<string, string> = { Notiz: change.before };
+  if (change.changed !== undefined) patch['Geändert'] = change.changed;
+  await writeCells(sheets, SHEET_IDS.todos, rowCells(header, sheetRow, patch));
+}
+
+/** Was `updateTodoFields` geändert hat: je Zelle Spalte, Wert davor und danach, dazu `Geändert` davor. */
+export interface FieldsChange {
+  cells: { col: string; before: string; after: string }[];
+  changed?: string;
+}
+
+/**
+ * Mehrere Felder eines To-dos setzen, dazu `Geändert` = heute. Frisch lesen, Zeile über die ID finden.
+ * `expected` sind die Werte, die die Vorschau gezeigt hat. Steht in einer Zelle inzwischen etwas
+ * anderes, wird nichts geschrieben: `conflict`.
+ */
+export async function updateTodoFields(
+  sheets: SheetsAdapter,
+  id: string,
+  set: Record<string, string>,
+  expected: Record<string, string>,
+  today: Date,
+): Promise<FieldsChange> {
+  const cols = Object.keys(set);
+  const { values, header, idx, sheetRow } = await locate(sheets, id, cols);
+  const cells = cols.map((col) => ({
+    col,
+    before: cellOf(values, header, idx, col),
+    after: set[col] ?? '',
+  }));
+  const moved = cells.find((c) => !sameValue(c.before, expected[c.col] ?? ''));
+  if (moved) {
+    throw new SheetsError(
+      'conflict',
+      `„${moved.col}“ wurde inzwischen im Sheet geändert. Nicht geschrieben.`,
+    );
+  }
+  const change: FieldsChange = { cells };
+  if (header.includes('Geändert')) change.changed = cellOf(values, header, idx, 'Geändert');
+  await writeCells(
+    sheets,
+    SHEET_IDS.todos,
+    rowCells(header, sheetRow, { ...set, Geändert: completePatch(today)['Geändert'] ?? '' }),
+  );
+  return change;
+}
+
+/** Felder zurücknehmen: steht in jeder Zelle noch der geschriebene Wert, kommen die alten zurück. */
+export async function revertTodoFields(
+  sheets: SheetsAdapter,
+  id: string,
+  change: FieldsChange,
+): Promise<void> {
+  const cols = change.cells.map((c) => c.col);
+  const { values, header, idx, sheetRow } = await locate(sheets, id, cols);
+  if (change.cells.some((c) => !sameValue(cellOf(values, header, idx, c.col), c.after)))
+    throw conflict();
+  const patch: Record<string, string> = {};
+  for (const c of change.cells) patch[c.col] = c.before;
   if (change.changed !== undefined) patch['Geändert'] = change.changed;
   await writeCells(sheets, SHEET_IDS.todos, rowCells(header, sheetRow, patch));
 }
