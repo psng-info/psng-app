@@ -71,7 +71,7 @@ const palettes = {
   ...parsePalettes(tokensCss),
   ...parsePalettes(themesCss),
 };
-const NAMES = ['psng', 'psychedelic', 'medieval', 'arcane', 'love', 'kosmos'];
+const NAMES = ['psng', 'netz', 'psychedelic', 'medieval', 'arcane', 'love', 'kosmos'];
 const MODES: Mode[] = ['light', 'dark'];
 
 const SOFT_PAIRS: [string, string][] = [

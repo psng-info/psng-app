@@ -110,6 +110,7 @@ test('Einstellungen: Theme wählen setzt data-palette und bleibt nach dem Neulad
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'psng');
   const group = page.getByRole('group', { name: 'Theme' });
   for (const [label, value] of [
+    ['PSNG Netz', 'netz'],
     ['Psychedelic', 'psychedelic'],
     ['Medieval', 'medieval'],
     ['Arcane', 'arcane'],
@@ -154,6 +155,40 @@ test('Effekt-Ebenen: aus beim Standard, an in einem Theme, still bei reduzierter
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await style('.fx-a', 'animationName')).toBe('none');
   await page.evaluate(`localStorage.removeItem('psng-palette')`);
+});
+
+test('Einstellungen: PSNG Netz Video-Auswahl wechselt Quelle, bleibt erhalten und respektiert reduzierte Bewegung', async ({
+  page,
+}) => {
+  await page.goto('/#/einstellungen');
+  const themeGroup = page.getByRole('group', { name: 'Theme' });
+  await themeGroup.getByRole('radio', { name: 'PSNG Netz' }).check();
+
+  const video = page.locator('video.fx-video');
+  await expect(video).toHaveAttribute('src', /\/videos\/psng-net-forward\.mp4$/);
+
+  const videoGroup = page.getByRole('group', { name: 'PSNG Netz Animation' });
+  await videoGroup.getByRole('radio', { name: 'Option B: Abwärts' }).check();
+  await expect(video).toHaveAttribute('src', /\/videos\/psng-net-downward\.mp4$/);
+
+  await page.reload();
+  await expect(page.locator('video.fx-video')).toHaveAttribute(
+    'src',
+    /\/videos\/psng-net-downward\.mp4$/,
+  );
+  await expect(
+    page.getByRole('group', { name: 'PSNG Netz Animation' }).getByRole('radio', {
+      name: 'Option B: Abwärts',
+    }),
+  ).toBeChecked();
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('video.fx-video')).toHaveCount(0);
+
+  await page.evaluate(() => {
+    localStorage.removeItem('psng-palette');
+    localStorage.removeItem('psng-video');
+  });
 });
 
 test('Einstellungen: Mood-Meter aus blendet die Stimmung aus', async ({ page }) => {

@@ -1,6 +1,6 @@
 import { Check, Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { useId } from 'react';
-import { useAiEnabled, useMoodEnabled } from '@/app/settings';
+import { useAiEnabled, useMoodEnabled, usePsngVideo, type PsngVideo } from '@/app/settings';
 import { PALETTES, useTheme, type Theme } from '@/app/theme';
 import { AI_ENABLED } from '@/data/config';
 import { useFeedback } from '@/features/feedback';
@@ -65,6 +65,43 @@ function ThemeChoice() {
               className="absolute inset-0 cursor-pointer opacity-0"
             />
             <Icon className="size-4" aria-hidden="true" />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+const PSNG_VIDEOS: { value: PsngVideo; label: string }[] = [
+  { value: 'forward', label: 'Option A: Vorwärts' },
+  { value: 'downward', label: 'Option B: Abwärts' },
+];
+
+function PsngVideoChoice() {
+  const [video, setVideo] = usePsngVideo();
+  const name = useId();
+  return (
+    <fieldset className="m-0 flex min-w-0 border-0 p-0">
+      <legend className="sr-only">PSNG Netz Animation</legend>
+      <div className="bg-surface-2 flex gap-1 rounded-lg p-1">
+        {PSNG_VIDEOS.map(({ value, label }) => (
+          <label
+            key={value}
+            className={cn(
+              'relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm',
+              'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent-brand)]',
+              video === value ? 'bg-surface font-bold shadow-sm' : 'text-muted hover:text-fg',
+            )}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={value}
+              checked={video === value}
+              onChange={() => setVideo(value)}
+              className="absolute inset-0 cursor-pointer opacity-0"
+            />
             {label}
           </label>
         ))}
@@ -174,6 +211,7 @@ function ToggleSwitch({
 export function SettingsView() {
   const { openIntro } = useIntro();
   const { openFeedback } = useFeedback();
+  const { palette } = useTheme();
   const moodLabel = useId();
   const aiLabel = useId();
   const [moodOn, setMoodOn] = useMoodEnabled();
@@ -197,6 +235,14 @@ export function SettingsView() {
         >
           <PaletteChoice />
         </Row>
+        {palette === 'netz' && (
+          <Row
+            title="PSNG Netz Animation"
+            hint="Dezenter Video-Hintergrund mit hoher Transparenz. Bei reduzierter Bewegung automatisch aus."
+          >
+            <PsngVideoChoice />
+          </Row>
+        )}
         <Row
           title="Mood-Meter"
           hint="Zeigt auf den Seiten To-dos, Talks und Kandidat:innen die Stimmung als Tacho von 0 bis 100."

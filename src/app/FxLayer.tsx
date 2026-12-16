@@ -1,9 +1,34 @@
+import { useSyncExternalStore } from 'react';
+import { usePsngVideo } from './settings';
+import { useTheme } from './theme';
+
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+function getReducedMotion(): boolean {
+  return typeof window !== 'undefined' && (window.matchMedia?.(REDUCED_MOTION_QUERY)?.matches ?? false);
+}
+
+function subscribeReducedMotion(onChange: () => void): () => void {
+  const mql = typeof window !== 'undefined' ? window.matchMedia?.(REDUCED_MOTION_QUERY) : undefined;
+  if (!mql) return () => {};
+  mql.addEventListener('change', onChange);
+  return () => mql.removeEventListener('change', onChange);
+}
+
 /**
  * Effekt-Ebenen der Themes: drei leere Flächen hinter dem Inhalt (fest, ohne Klicks, für Screenreader
  * unsichtbar) und ein SVG-Filter für Verzerrungen. Was darauf zu sehen ist, bestimmt allein die Palette
  * in src/ui/themes.css (Abschnitt „Effekte“). Der Standard „psng“ blendet die Ebenen aus.
  */
 export function FxLayer() {
+  const { palette } = useTheme();
+  const [video] = usePsngVideo();
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotion,
+    () => false,
+  );
+
   return (
     <div className="fx" aria-hidden="true">
       <svg className="absolute size-0" focusable="false">
@@ -13,6 +38,20 @@ export function FxLayer() {
           <feDisplacementMap in="SourceGraphic" scale="70" />
         </filter>
       </svg>
+      {palette === 'netz' && !reducedMotion && (
+        <video
+          key={video}
+          className="fx-video"
+          src={video === 'downward' ? '/videos/psng-net-downward.mp4' : '/videos/psng-net-forward.mp4'}
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          aria-hidden="true"
+          tabIndex={-1}
+        />
+      )}
       <i className="fx-a" />
       <i className="fx-b" />
       <i className="fx-c" />

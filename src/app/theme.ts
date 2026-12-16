@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useSetting } from './settings';
 
 export type Theme = 'light' | 'dark' | 'system';
-export type Palette = 'psng' | 'psychedelic' | 'medieval' | 'arcane' | 'love' | 'kosmos';
+export type Palette = 'psng' | 'netz' | 'psychedelic' | 'medieval' | 'arcane' | 'love' | 'kosmos';
 
 const KEY = 'psng-theme';
 const PALETTE_KEY = 'psng-palette';
@@ -10,6 +10,7 @@ const PALETTE_KEY = 'psng-palette';
 /** Alle Paletten, Standard zuerst. Die Farben stehen in src/ui/tokens.css und src/ui/themes.css. */
 export const PALETTES: { value: Palette; label: string }[] = [
   { value: 'psng', label: 'PSNG (Standard)' },
+  { value: 'netz', label: 'PSNG Netz' },
   { value: 'psychedelic', label: 'Psychedelic' },
   { value: 'medieval', label: 'Medieval' },
   { value: 'arcane', label: 'Arcane' },
