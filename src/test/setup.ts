@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 
-if (typeof window.matchMedia !== 'function') {
+// Tests der Vercel Function (`api/`) laufen ohne Browser-Umgebung.
+if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
   window.matchMedia = (query: string): MediaQueryList => ({
     matches: false,
     media: query,

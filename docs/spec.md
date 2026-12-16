@@ -150,3 +150,12 @@ Ein Tab „To-dos“ mit Umschalter „Meine (n) | Alle (n)“ (n = offene). Rou
 - **Leere Liste feiern:** fällt die Zahl eigener offener To-dos durch Abhaken auf 0, kurzes Konfetti und ein wechselnder Satz (`src/domain/todos/celebrate.ts`).
 - **Logo:** 7 Klicks in 3 Sekunden drehen das Logo („Gut gefunden“).
 - **Über die App:** Credits auf `#/hilfe`. Die App nutzt keine KI.
+
+## KI v2: „Mit Claude verarbeiten“ (in Arbeit, aus)
+Entscheidung und Datenschutz: `docs/decisions/0010-ki-function.md`. Stand: Kern und Function ohne Oberfläche, Schalter `VITE_AI`.
+
+**Plan:** `{ todo: [{id, set, note, why}], hr: [{key, set, note, why}], new: [{set, why}], talk: [{key, set, note, why}], steps: [{key, step, status, owner, note, why}] }`. `set` = Spalte → neuer Wert, `note` = nur der neue Text, den die App anhängt (To-do: Spalte `Notiz`, Person: neue Zeile im Tab `Notizen`, Talk: Spalte `Notizen`). Erlaubte Spalten stehen in `src/domain/ai/plan.ts`.
+
+**Grenzen:** höchstens 30 Einträge je Art, 20 freie, 2000 Zeichen je Notiz, 80 offene To-dos zum Zuordnen.
+
+**Demo:** Mock-Planer ohne Netzwerk (`mockPlan`).
