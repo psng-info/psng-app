@@ -16,6 +16,7 @@ import {
   type SourceRole,
 } from '@/app/sources';
 import { useHasRole } from '@/features/access/CurrentUser';
+import { AI_ENABLED } from '@/data/config';
 import { cn } from '@/ui/lib/utils';
 import { Button } from '@/ui/shadcn/button';
 import { useFeedback } from '@/features/feedback';
@@ -229,8 +230,11 @@ function Overview({ isHr }: { isHr: boolean }) {
       <Part title="Über die App">
         <p>
           Gebaut von Lennert van de Kreeke für das PSNG-Kernteam, entwickelt mit Claude Code
-          (Anthropic). Die App selbst nutzt keine KI und schickt keine Daten an Claude oder andere
-          KI-Dienste. Team- und Speaker-Fotos stammen von psng.info. Schriften: Space Grotesk,
+          (Anthropic).{' '}
+          {AI_ENABLED
+            ? 'KI-Funktionen („Mit Claude verarbeiten“) sind standardmäßig aus und lassen sich pro Gerät in den Einstellungen einschalten. Daten gehen erst dann an Claude (Anthropic), wenn du eine Verarbeitung ausdrücklich auslöst; Kontaktdaten werden vorher entfernt und Personen aus dem HR-Bereich nur unter Decknamen übermittelt.'
+            : 'Die App selbst nutzt keine KI und schickt keine Daten an Claude oder andere KI-Dienste.'}{' '}
+          Team- und Speaker-Fotos stammen von psng.info. Schriften: Space Grotesk,
           Atkinson Hyperlegible und IBM Plex Mono (SIL Open Font License). Symbole: Lucide (ISC).
         </p>
       </Part>

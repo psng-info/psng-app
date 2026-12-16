@@ -97,3 +97,10 @@ export function useMoodEnabled(): [boolean, (on: boolean) => void] {
   const setOn = useCallback((on: boolean) => set(on ? 'on' : 'off'), [set]);
   return [value === 'on', setOn];
 }
+
+/** KI-Funktionen („Mit Claude verarbeiten“) auf diesem Gerät einschalten? Standard: aus. */
+export function useAiEnabled(): [boolean, (on: boolean) => void] {
+  const [value, set] = useSetting<'on' | 'off'>('psng-ai', 'off', isOnOff);
+  const setOn = useCallback((on: boolean) => set(on ? 'on' : 'off'), [set]);
+  return [value === 'on', setOn];
+}

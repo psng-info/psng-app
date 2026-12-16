@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resetSettingsMemory, useMoodEnabled, useSetting } from './settings';
+import { resetSettingsMemory, useAiEnabled, useMoodEnabled, useSetting } from './settings';
 import { initAppearance, useTheme } from './theme';
 
 afterEach(() => {
@@ -65,6 +65,17 @@ describe('Einstellungen der App', () => {
     act(() => result.current[1](false));
     expect(result.current[0]).toBe(false);
     expect(localStorage.getItem('psng-mood')).toBe('off');
+  });
+
+  it('KI-Funktionen sind standardmäßig aus und lassen sich einschalten', () => {
+    const { result } = renderHook(() => useAiEnabled());
+    expect(result.current[0]).toBe(false);
+    act(() => result.current[1](true));
+    expect(result.current[0]).toBe(true);
+    expect(localStorage.getItem('psng-ai')).toBe('on');
+    act(() => result.current[1](false));
+    expect(result.current[0]).toBe(false);
+    expect(localStorage.getItem('psng-ai')).toBeNull();
   });
 
   it('Design setzt data-theme, System entfernt es', () => {

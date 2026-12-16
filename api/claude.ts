@@ -9,6 +9,7 @@
  *   ANTHROPIC_API_KEY  Pflicht, als „Sensitive“ anlegen
  *   GOOGLE_CLIENT_ID   Pflicht, dieselbe öffentliche Client ID wie im Browser
  *   AI_DAILY_LIMIT     optional, Anfragen pro Person und Tag (Standard 20, „Gründlich“ zählt 3)
+ *   AI_ALLOWED_EMAILS  optional, kommagetrennte E-Mail-Adressen; leer = ganzes Kernteam laut Zugang
  * Es werden weder Eingaben noch Antworten geloggt.
  */
 import Anthropic from '@anthropic-ai/sdk';
@@ -108,6 +109,16 @@ async function rolesOf(token: string, email: string): Promise<Set<string> | null
   return new Set(roles.length ? roles : ['kern']);
 }
 
+function isAllowedEmail(email: string): boolean {
+  const raw = process.env['AI_ALLOWED_EMAILS']?.trim();
+  if (!raw) return true;
+  const allowed = raw
+    .split(/[\s,;]+/)
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return allowed.length === 0 || allowed.includes(email);
+}
+
 // --- Anthropic ------------------------------------------------------------------
 
 function askClaude(req: AiRequest, apiKey: string): Promise<Anthropic.Message> {
@@ -159,6 +170,9 @@ export async function POST(request: Request): Promise<Response> {
   }
   if (!roles) return fail(403, 'forbidden', 'Dieses Konto steht nicht auf der Zugangsliste.');
   if (![...roles].some((r) => r !== 'bpsa')) return fail(403, 'forbidden', 'Nur für das Kernteam.');
+  if (!isAllowedEmail(email)) {
+    return fail(403, 'forbidden', 'KI-Funktionen sind für dieses Konto noch nicht freigeschaltet.');
+  }
 
   const raw = await request.text();
   if (raw.length > LIMITS.bodyChars)
