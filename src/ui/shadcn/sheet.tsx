@@ -105,7 +105,7 @@ function SheetFooter({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       className={cn(
-        'border-border bg-card sticky bottom-0 z-10 mt-auto -mb-[max(1rem,env(safe-area-inset-bottom))] -mx-4 flex flex-row-reverse gap-2 border-t px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] [&>*]:flex-1',
+        'border-border bg-card sticky -bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 mt-auto -mb-[max(1rem,env(safe-area-inset-bottom))] -mx-4 flex flex-row-reverse gap-2 border-t px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] [&>*]:flex-1',
         className,
       )}
       {...props}

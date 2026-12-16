@@ -4,12 +4,16 @@ import { queueCount, queueSummary } from '@/domain/ai/queue';
 import { Button } from '@/ui/shadcn/button';
 import { useAi } from './context';
 
+const AiInputSheet = lazy(() =>
+  import('./AiInputSheet').then((m) => ({ default: m.AiInputSheet })),
+);
 const AiReview = lazy(() => import('./AiReview').then((m) => ({ default: m.AiReview })));
 
 /** Leiste über der Tab-Leiste: wie viel vorgemerkt ist, und der Knopf zur Vorschau. */
 export function AiBar() {
   const ai = useAi();
   const [open, setOpen] = useState(false);
+  const [wantReply, setWantReply] = useState(false);
   const count = ai ? queueCount(ai.queue) : 0;
 
   // Die Rückgängig-Meldung sitzt sonst auf dem Handy auf der Leiste.
@@ -43,9 +47,26 @@ export function AiBar() {
           </section>
         </>
       )}
+      {ai.inputOpen && (
+        <Suspense fallback={null}>
+          <AiInputSheet
+            onProcess={(want) => {
+              setWantReply(want);
+              ai.closeInput();
+              setOpen(true);
+            }}
+          />
+        </Suspense>
+      )}
       {open && (
         <Suspense fallback={null}>
-          <AiReview onClose={() => setOpen(false)} />
+          <AiReview
+            initialWantReply={wantReply}
+            onClose={() => {
+              setOpen(false);
+              setWantReply(false);
+            }}
+          />
         </Suspense>
       )}
     </>

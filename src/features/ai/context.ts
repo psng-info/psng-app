@@ -6,8 +6,14 @@ export interface AiApi {
   /** Hängt Text an die Notiz zu einem Eintrag an. */
   add: (kind: QueueKind, id: string, text: string) => void;
   remove: (kind: QueueKind, id: string) => void;
+  /** Hängt einen freien Text (E-Mail, Chat, Notiz) an die Warteschlange an. */
+  addFree: (text: string) => void;
+  removeFree: (index: number) => void;
   /** Ersetzt die ganze Warteschlange (nach dem Übernehmen, Verwerfen, Rückgängig). */
   update: (change: (queue: Queue) => Queue) => void;
+  inputOpen: boolean;
+  openInput: () => void;
+  closeInput: () => void;
 }
 
 /** null = KI aus oder kein Provider: dann zeigt die Oberfläche nichts davon. */

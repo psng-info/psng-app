@@ -10,8 +10,17 @@ const req = (p: Partial<AiRequest>): AiRequest => ({
   talks: [],
   free: [],
   extra: [],
+  wantReply: false,
   previous: null,
-  context: { todos: [], openTodos: [], people: [], talks: [], ziele: [] },
+  context: {
+    todos: [],
+    openTodos: [],
+    people: [],
+    openPeople: [],
+    talks: [],
+    openTalks: [],
+    ziele: [],
+  },
   ...p,
 });
 
@@ -24,7 +33,9 @@ describe('mockPlan (deterministisch)', () => {
           todos: [{ ID: 'T1', Notiz: '20.11.: alt' }],
           openTodos: [],
           people: [],
+          openPeople: [],
           talks: [],
+          openTalks: [],
           ziele: [],
         },
       }),
@@ -41,7 +52,15 @@ describe('mockPlan (deterministisch)', () => {
   it('freie Einträge: neues To-do, per ID zugeordnet, Ergänzungen wirken', () => {
     const base = req({
       free: ['Poster drucken', 'T5 Zusage ist da'],
-      context: { todos: [], openTodos: [{ ID: 'T5' }], people: [], talks: [], ziele: [] },
+      context: {
+        todos: [],
+        openTodos: [{ ID: 'T5' }],
+        people: [],
+        openPeople: [],
+        talks: [],
+        openTalks: [],
+        ziele: [],
+      },
     });
     const plan = mockPlan(base);
     expect(plan.new).toHaveLength(1);
@@ -56,5 +75,12 @@ describe('mockPlan (deterministisch)', () => {
     const plan = mockPlan(req({ talks: [{ key: 'k', note: 'Zoom steht' }] }));
     expect(plan.steps).toHaveLength(1);
     expect(plan.talk[0]?.note).toBe('Zoom steht');
+  });
+  it('Antwort-Entwurf nur bei wantReply oder Wunsch in extra', () => {
+    expect(mockPlan(req({ free: ['Hallo'] })).reply).toBe('');
+    expect(mockPlan(req({ free: ['Hallo'], wantReply: true })).reply).toContain('Danke');
+    expect(mockPlan(req({ free: ['Hallo'], extra: ['Bitte Antwort schreiben'] })).reply).toContain(
+      'Danke',
+    );
   });
 });

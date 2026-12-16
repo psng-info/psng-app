@@ -114,6 +114,63 @@ describe('sanitizeRequest', () => {
     const many = Array.from({ length: 100 }, (_, i) => `T${i}`);
     expect(sanitizeRequest({ ...base, free: many }).free).toHaveLength(20);
   });
+  it('erlaubt wantReply, openTalks und openPeople (nur mit free), filtert fremde Spalten', () => {
+    const r = sanitizeRequest({
+      ...base,
+      wantReply: true,
+      context: {
+        ...base.context,
+        openTalks: [
+          {
+            key: 'L001',
+            Datum: '01.02.2027',
+            Titel: 'Psilocybin https://geheim',
+            Status: 'fix',
+            Ort: 'Hörsaal',
+          },
+        ],
+        openPeople: [
+          {
+            key: 'P2',
+            Vorname: 'Ben',
+            Nachname: 'Geheim',
+            'E-Mail': 'b@x.org',
+            'Pipeline-Status': 'Review',
+          },
+        ],
+      },
+    });
+    expect(r.wantReply).toBe(true);
+    expect(r.context.openTalks).toEqual([
+      {
+        key: 'L001',
+        Datum: '01.02.2027',
+        Titel: 'Psilocybin [Link entfernt]',
+        Status: 'fix',
+      },
+    ]);
+    expect(r.context.openPeople).toEqual([
+      { key: 'P2', Vorname: 'Ben', 'Pipeline-Status': 'Review' },
+    ]);
+    const prompt = buildUserPrompt(r);
+    expect(prompt).toContain('Aktive Talks zum Zuordnen');
+    expect(prompt).toContain('Schritte: Anfrage,');
+    expect(prompt).toContain('Aktive Personen (HR, Vorname + Status) zum Zuordnen');
+    expect(prompt).toContain('Antwort-Entwurf');
+
+    const noFree = sanitizeRequest({
+      ...base,
+      wantReply: 'true',
+      free: [],
+      context: {
+        ...base.context,
+        openPeople: [{ key: 'P2', Vorname: 'Ben', 'Pipeline-Status': 'Review' }],
+      },
+    });
+    expect(noFree.wantReply).toBe(false);
+    expect(noFree.context.openPeople).toEqual([]);
+  });
+
   it('Prompt enthält Notizen, aber keinen Nachnamen', () => {
     const text = buildUserPrompt(sanitizeRequest(base));
     expect(text).toContain('Poster drucken');
@@ -188,8 +245,18 @@ describe('parsePlan', () => {
     expect(plan.hr).toHaveLength(1);
     expect(plan.hr[0]?.note).toMatch(/eins[\s\S]*zwei/);
   });
-  it('Müll ergibt leeren Plan', () => {
-    expect(parsePlan('x')).toEqual({ todo: [], hr: [], new: [], talk: [], steps: [] });
+  it('übernimmt und bereinigt reply, Müll ergibt leeren Plan', () => {
+    expect(parsePlan({ reply: '  Hallo! Mail an a@b.de  ' }).reply).toBe(
+      'Hallo! Mail an [Kontakt entfernt]',
+    );
+    expect(parsePlan('x')).toEqual({
+      todo: [],
+      hr: [],
+      new: [],
+      talk: [],
+      steps: [],
+      reply: '',
+    });
   });
 });
 

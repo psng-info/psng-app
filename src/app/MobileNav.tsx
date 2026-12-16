@@ -1,6 +1,7 @@
-import { Ellipsis, MessageSquareText } from 'lucide-react';
+import { Ellipsis, MessageSquareText, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { AccountRow } from '@/features/access/UserMenu';
+import { useAi } from '@/features/ai/context';
 import { useFeedback } from '@/features/feedback';
 import { cn } from '@/ui/lib/utils';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/ui/shadcn/sheet';
@@ -15,9 +16,28 @@ export function MobileHeader() {
     <header className="glass fx-edge-b border-line sticky top-0 z-40 border-b pt-[env(safe-area-inset-top)] lg:hidden">
       <div className="mx-auto flex max-w-[1280px] items-center px-2 py-1">
         <HomeLink />
-        <UndoButton variant="icon" className="ml-auto" />
+        <div className="ml-auto flex items-center gap-1">
+          <AiMobileButton />
+          <UndoButton variant="icon" />
+        </div>
       </div>
     </header>
+  );
+}
+
+function AiMobileButton() {
+  const ai = useAi();
+  if (!ai) return null;
+  return (
+    <button
+      type="button"
+      onClick={ai.openInput}
+      aria-label="Text verarbeiten"
+      title="Text verarbeiten"
+      className="hover:bg-line/60 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg"
+    >
+      <Sparkles className="size-5" aria-hidden="true" />
+    </button>
   );
 }
 

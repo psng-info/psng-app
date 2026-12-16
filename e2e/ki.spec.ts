@@ -58,3 +58,36 @@ test('Klickpfad: vormerken, Vorschau, abwählen, übernehmen, Rückgängig', asy
   await expect(page.getByText('Änderungen zurückgenommen')).toBeVisible();
   await expect(bar.getByText('2 To-dos')).toBeVisible();
 });
+
+test('Text verarbeiten: freie Eingabe, Antwort-Entwurf, Footer-Position, Nachbessern', async ({
+  page,
+}) => {
+  await page.goto('/#/einstellungen');
+  await page.getByRole('switch', { name: 'KI-Funktionen' }).click();
+  await expect(page.getByRole('switch', { name: 'KI-Funktionen' })).toBeChecked();
+
+  await page.goto('/#/todos/alle');
+  await page.getByRole('button', { name: 'Text verarbeiten' }).click();
+  await page.getByLabel('Nachricht oder Notizen').fill('Flyer für Dezember drucken');
+  await page.getByRole('checkbox', { name: 'Auch Antwort-Entwurf erstellen' }).click();
+  await page.getByRole('button', { name: 'Mit Claude verarbeiten' }).click();
+
+  const review = page.getByRole('dialog', { name: 'Vorschlag von Claude' });
+  await expect(review.getByText('Antwort-Entwurf')).toBeVisible();
+  await expect(review.getByRole('button', { name: 'Kopieren' })).toBeVisible();
+  await expect(review.getByText('Flyer für Dezember drucken', { exact: true })).toBeVisible();
+
+  const footer = review.getByRole('button', { name: 'Abbrechen' }).locator('..');
+  const sheetBox = await review.boundingBox();
+  const footerBox = await footer.boundingBox();
+  expect(sheetBox).not.toBeNull();
+  expect(footerBox).not.toBeNull();
+  expect(
+    Math.abs(footerBox!.y + footerBox!.height - (sheetBox!.y + sheetBox!.height)),
+  ).toBeLessThanOrEqual(2);
+
+  await review.getByLabel('Nachbessern').fill('Prio A');
+  await review.getByRole('button', { name: 'Nachbessern' }).click();
+  await expect(review.getByText('Prio', { exact: true })).toBeVisible();
+  await expect(review.getByText('Neu: A')).toBeVisible();
+});

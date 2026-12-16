@@ -3,7 +3,7 @@ import type { Person } from '@/domain/hr';
 import { cell } from '@/domain/talks/steps';
 import type { Talk } from '@/domain/talks/types';
 import type { Todo } from '@/domain/todos';
-import { type AiMode, type AiPlan, type AiRequest, pickCols, CONTEXT_COLS } from './plan';
+import { type AiMode, type AiPlan, type AiRequest, CONTEXT_COLS, LIMITS, pickCols } from './plan';
 import type { Queue } from './queue';
 
 export interface RequestData {
@@ -45,7 +45,13 @@ export interface BuiltRequest {
 export function buildRequest(
   q: Queue,
   data: RequestData,
-  opts: { mode: AiMode; today: Date; extra?: string[]; previous?: AiPlan | null },
+  opts: {
+    mode: AiMode;
+    today: Date;
+    extra?: string[];
+    previous?: AiPlan | null;
+    wantReply?: boolean;
+  },
 ): BuiltRequest {
   const todoById = new Map(data.todos.map((t) => [t.id, t]));
   const personByKey = new Map(data.people.map((p) => [p.key, p]));
@@ -56,8 +62,20 @@ export function buildRequest(
   const peopleNotes = queued(q.people).filter(([k]) => personByKey.has(k));
   const talkNotes = queued(q.talks).filter(([k]) => talkByKey.has(k));
   const queuedTodoIds = new Set(todoNotes.map(([id]) => id));
+  const queuedPeopleKeys = new Set(peopleNotes.map(([k]) => k));
+  const queuedTalkKeys = new Set(talkNotes.map(([k]) => k));
+  const hasFree = q.free.length > 0;
 
-  const alias = new Map(peopleNotes.map(([key], i) => [key, `P${i + 1}`]));
+  const openPeopleSource = hasFree
+    ? data.people
+        .filter((p) => p.editable && p.active && !queuedPeopleKeys.has(p.key))
+        .slice(0, LIMITS.openPeople)
+    : [];
+
+  const alias = new Map<string, string>();
+  let nextAlias = 1;
+  for (const [key] of peopleNotes) alias.set(key, `P${nextAlias++}`);
+  for (const p of openPeopleSource) alias.set(p.key, `P${nextAlias++}`);
   const real = new Map([...alias].map(([key, a]) => [a, key]));
 
   const request: AiRequest = {
@@ -68,6 +86,7 @@ export function buildRequest(
     talks: talkNotes.map(([key, note]) => ({ key, note })),
     free: q.free,
     extra: opts.extra ?? [],
+    wantReply: Boolean(opts.wantReply),
     previous: opts.previous ? mapPeople(opts.previous, (k) => alias.get(k)) : null,
     context: {
       todos: todoNotes.flatMap(([id]) => {
@@ -92,6 +111,16 @@ export function buildRequest(
             ]
           : [];
       }),
+      openPeople: openPeopleSource.map((p) =>
+        pickCols(
+          {
+            ...p.k,
+            key: alias.get(p.key) ?? '',
+            Vorname: p.k['Vorname'] ?? p.name.split(' ')[0],
+          },
+          CONTEXT_COLS.openPeople,
+        ),
+      ),
       talks: talkNotes.flatMap(([key]) => {
         const t = talkByKey.get(key);
         return t
@@ -103,6 +132,19 @@ export function buildRequest(
             ]
           : [];
       }),
+      openTalks: hasFree
+        ? data.talks
+            .filter(
+              (t) => !queuedTalkKeys.has(t.key) && t.status.trim().toLowerCase() !== 'abgesagt',
+            )
+            .slice(0, LIMITS.openTalks)
+            .map((t) =>
+              pickCols(
+                { ...t.raw, key: t.key, Titel: t.title || cell(t.raw, 'Titel') },
+                CONTEXT_COLS.openTalks,
+              ),
+            )
+        : [],
       ziele: [...new Set(data.todos.map((t) => t.goal).filter(Boolean))],
     },
   };

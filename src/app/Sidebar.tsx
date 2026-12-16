@@ -1,5 +1,6 @@
-import { MessageSquareText } from 'lucide-react';
+import { MessageSquareText, Sparkles } from 'lucide-react';
 import { UserMenu } from '@/features/access/UserMenu';
+import { useAi } from '@/features/ai/context';
 import { useFeedback } from '@/features/feedback';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { LogoMark } from '@/ui/blocks/LogoMark';
@@ -38,6 +39,7 @@ export function Sidebar({
             <SideLink key={item.view} item={item} current={active === item.view} />
           ))}
         </nav>
+        <AiQuickButton />
         <UndoButton variant="bar" />
         <FeedbackButton />
         <div className="px-1">
@@ -94,6 +96,22 @@ export function HomeLink({ className }: { className?: string }) {
       </a>
       <ToastRegion toast={toast} onDismiss={dismiss} />
     </>
+  );
+}
+
+/** Schnelleingabe für freie Texte in der Seitenleiste (nur wenn KI aktiv). */
+function AiQuickButton() {
+  const ai = useAi();
+  if (!ai) return null;
+  return (
+    <button
+      type="button"
+      onClick={ai.openInput}
+      className="text-muted hover:bg-line/60 hover:text-fg flex min-h-11 items-center gap-3 rounded-lg px-3 text-left text-[14px]"
+    >
+      <Sparkles className="size-5 shrink-0" aria-hidden="true" />
+      Text verarbeiten
+    </button>
   );
 }
 

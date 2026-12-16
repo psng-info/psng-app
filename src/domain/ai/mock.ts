@@ -67,6 +67,9 @@ export function mockPlan(req: AiRequest): AiPlan {
       why: 'Freie Eingabe',
     });
   }
+  if (req.wantReply || req.extra.some((e) => /antwort/i.test(e))) {
+    plan.reply = 'Danke für deine Nachricht! Ich kümmere mich darum und melde mich kurzfristig.';
+  }
   // Gleiche Prüfung wie bei einer echten Antwort.
   return parsePlan(plan);
 }

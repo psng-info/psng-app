@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { useAiEnabled } from '@/app/settings';
 import { AI_ENABLED } from '@/data/config';
 import {
+  addFree as addFreeToQueue,
   emptyQueue,
   parseQueue,
   queueCount,
+  removeFree as removeFreeFromQueue,
   serializeQueue,
   setNote,
   STORAGE_KEY,
@@ -38,6 +40,7 @@ export function AiProvider({
 
 function Enabled({ children }: { children: ReactNode }) {
   const [queue, setQueue] = useState(load);
+  const [inputOpen, setInputOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -56,10 +59,28 @@ function Enabled({ children }: { children: ReactNode }) {
   const remove = useCallback<AiApi['remove']>((kind, id) => {
     setQueue((q) => setNote(q, kind, id, ''));
   }, []);
+  const addFree = useCallback<AiApi['addFree']>((text) => {
+    setQueue((q) => addFreeToQueue(q, text));
+  }, []);
+  const removeFree = useCallback<AiApi['removeFree']>((index) => {
+    setQueue((q) => removeFreeFromQueue(q, index));
+  }, []);
+  const openInput = useCallback(() => setInputOpen(true), []);
+  const closeInput = useCallback(() => setInputOpen(false), []);
 
   const api = useMemo<AiApi>(
-    () => ({ queue, add, remove, update: setQueue }),
-    [queue, add, remove],
+    () => ({
+      queue,
+      add,
+      remove,
+      addFree,
+      removeFree,
+      update: setQueue,
+      inputOpen,
+      openInput,
+      closeInput,
+    }),
+    [queue, add, remove, addFree, removeFree, inputOpen, openInput, closeInput],
   );
   return <AiContext.Provider value={api}>{children}</AiContext.Provider>;
 }

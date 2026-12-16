@@ -61,4 +61,59 @@ describe('buildRequest aus Demo-Fixtures', () => {
     const back = restore({ ...emptyPlan(), hr: [change('P1'), change('P7')] });
     expect(back.hr.map((c) => c.key)).toEqual([key]);
   });
+
+  it('ohne freie Eingaben bleiben openTalks und openPeople leer; wantReply Standard false', () => {
+    const q = setNote(emptyQueue(), 'todos', data.todos[0]?.id ?? '', 'läuft');
+    const { request } = buildRequest(q, data, { mode: 'fast', today });
+    expect(request.wantReply).toBe(false);
+    expect(request.context.openTalks).toEqual([]);
+    expect(request.context.openPeople).toEqual([]);
+  });
+
+  it('mit freien Eingaben gehen aktive openTalks und openPeople (mit Decknamen) mit und werden zurück übersetzt', () => {
+    const queuedPerson = data.people.find((p) => p.editable && p.active);
+    const otherActive = data.people.find(
+      (p) => p.editable && p.active && p.key !== queuedPerson?.key,
+    );
+    const closedPerson = data.people.find((p) => p.status === 'Abgesagt');
+    const queuedTalk = data.talks.find((t) => t.status.toLowerCase() !== 'abgesagt');
+    const cancelledTalk = { ...data.talks[0]!, key: 'L999', status: 'abgesagt' };
+    expect(queuedPerson && otherActive && closedPerson && queuedTalk).toBeTruthy();
+
+    let q = setNote(emptyQueue(), 'people', queuedPerson!.key, 'Notiz');
+    q = setNote(q, 'talks', queuedTalk!.key, 'Update');
+    q = { ...q, free: ['Rückmeldung von ' + otherActive!.name.split(' ')[0]] };
+
+    const { request, restore } = buildRequest(
+      q,
+      { ...data, talks: [...data.talks, cancelledTalk] },
+      { mode: 'fast', today, wantReply: true },
+    );
+
+    expect(request.wantReply).toBe(true);
+    expect(request.people[0]?.key).toBe('P1');
+    const openEntry = request.context.openPeople.find(
+      (r) => r['Vorname'] === (otherActive!.k['Vorname'] ?? otherActive!.name.split(' ')[0]),
+    );
+    expect(openEntry).toBeTruthy();
+    expect(Object.keys(openEntry!).sort()).toEqual(['Pipeline-Status', 'Vorname', 'key']);
+    expect(request.context.openPeople.some((r) => r['Pipeline-Status'] === 'Abgesagt')).toBe(false);
+    expect(request.context.openPeople.some((r) => r['Vorname'] === queuedPerson!.k['Vorname'])).toBe(
+      false,
+    );
+    expect(request.context.openTalks.some((t) => t['key'] === queuedTalk!.key)).toBe(false);
+    expect(request.context.openTalks.some((t) => t['key'] === 'L999')).toBe(false);
+    expect(JSON.stringify(request)).not.toContain(queuedPerson!.key);
+    expect(JSON.stringify(request)).not.toContain(otherActive!.key);
+    expect(JSON.stringify(request)).not.toMatch(/@/);
+
+    const restored = restore({
+      ...emptyPlan(),
+      hr: [
+        { key: 'P1', set: {}, note: 'a', why: '' },
+        { key: openEntry!['key']!, set: {}, note: 'b', why: '' },
+      ],
+    });
+    expect(restored.hr.map((c) => c.key)).toEqual([queuedPerson!.key, otherActive!.key]);
+  });
 });

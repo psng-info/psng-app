@@ -1,6 +1,7 @@
 import type { TalksData } from '@/data/repos/talks';
 import { requestPlan } from '@/data/ai';
 import { withDefaultOwner } from '@/domain/ai/apply';
+import type { AiPlan } from '@/domain/ai/plan';
 import { buildPreview, type Lookup, type PreviewItem } from '@/domain/ai/preview';
 import type { Queue } from '@/domain/ai/queue';
 import { buildRequest } from '@/domain/ai/request';
@@ -23,6 +24,8 @@ export interface PlanSources {
 }
 
 export interface Proposal {
+  plan: AiPlan;
+  reply: string;
   items: PreviewItem[];
   /** Überschrift je Eintrag, wo `label` nur ein Schlüssel ist (Talks). */
   titles: Record<string, string>;
@@ -42,6 +45,12 @@ export async function propose(
   queue: Queue,
   src: PlanSources,
   getToken: (forceRefresh?: boolean) => Promise<string>,
+  opts?: {
+    wantReply?: boolean;
+    extra?: string[];
+    previous?: AiPlan | null;
+    prevItems?: PreviewItem[];
+  },
 ): Promise<Proposal | null> {
   const today = new Date();
   const todos = parseTodos(src.todos, today);
@@ -51,7 +60,13 @@ export async function propose(
   const { request, restore } = buildRequest(
     queue,
     { todos, people, talks },
-    { mode: 'thorough', today },
+    {
+      mode: 'thorough',
+      today,
+      wantReply: opts?.wantReply,
+      extra: opts?.extra,
+      previous: opts?.previous,
+    },
   );
   const sent = request.todos.length + request.people.length + request.talks.length;
   if (!sent && !request.free.length) return null;
@@ -66,7 +81,7 @@ export async function propose(
     owner: (name) => kuerzelOf(src.team, name),
   };
   const plan = restore(await requestPlan(request, getToken));
-  const items = buildPreview(withDefaultOwner(plan, src.me), look);
+  const items = buildPreview(withDefaultOwner(plan, src.me), look, opts?.prevItems);
 
   const titles: Record<string, string> = {};
   const handled = new Set<string>();
@@ -87,5 +102,11 @@ export async function propose(
     ...Object.keys(queue.people).map((k) => `people:${k}`),
     ...request.talks.map((t) => `talks:${t.key}`),
   ];
-  return { items, titles, open: asked.filter((k) => !handled.has(k)).length };
+  return {
+    plan,
+    reply: plan.reply,
+    items,
+    titles,
+    open: asked.filter((k) => !handled.has(k)).length,
+  };
 }
