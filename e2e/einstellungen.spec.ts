@@ -166,16 +166,19 @@ test('Einstellungen: PSNG Netz Video-Auswahl wechselt Quelle, bleibt erhalten un
 
   const video = page.locator('video.fx-video');
   await expect(video).toHaveAttribute('src', /\/videos\/psng-net-forward\.mp4$/);
+  await expect(video).toHaveJSProperty('playbackRate', 1);
 
   const videoGroup = page.getByRole('group', { name: 'PSNG Netz Animation' });
   await videoGroup.getByRole('radio', { name: 'Option B: Abwärts' }).check();
   await expect(video).toHaveAttribute('src', /\/videos\/psng-net-downward\.mp4$/);
+  await expect(video).toHaveJSProperty('playbackRate', 0.25);
 
   await page.reload();
   await expect(page.locator('video.fx-video')).toHaveAttribute(
     'src',
     /\/videos\/psng-net-downward\.mp4$/,
   );
+  await expect(page.locator('video.fx-video')).toHaveJSProperty('playbackRate', 0.25);
   await expect(
     page.getByRole('group', { name: 'PSNG Netz Animation' }).getByRole('radio', {
       name: 'Option B: Abwärts',
