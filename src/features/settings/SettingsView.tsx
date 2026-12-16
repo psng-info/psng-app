@@ -1,7 +1,8 @@
 import { Check, Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { useId } from 'react';
-import { useMoodEnabled } from '@/app/settings';
+import { useAiEnabled, useMoodEnabled } from '@/app/settings';
 import { PALETTES, useTheme, type Theme } from '@/app/theme';
+import { AI_ENABLED } from '@/data/config';
 import { useFeedback } from '@/features/feedback';
 import { useIntro } from '@/features/help/useIntro';
 import { Section } from '@/ui/blocks';
@@ -130,15 +131,22 @@ function PaletteChoice() {
   );
 }
 
-function MoodSwitch({ labelId }: { labelId: string }) {
-  const [on, setOn] = useMoodEnabled();
+function ToggleSwitch({
+  on,
+  onToggle,
+  labelId,
+}: {
+  on: boolean;
+  onToggle: () => void;
+  labelId: string;
+}) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
       aria-labelledby={labelId}
-      onClick={() => setOn(!on)}
+      onClick={onToggle}
       className="inline-flex min-h-11 items-center gap-3 rounded-lg px-1"
     >
       <span className="text-muted w-6 text-right text-sm" aria-hidden="true">
@@ -162,11 +170,14 @@ function MoodSwitch({ labelId }: { labelId: string }) {
   );
 }
 
-/** `#/einstellungen`: Design, Mood-Meter und „Kurz erklärt“. Gilt pro Gerät. */
+/** `#/einstellungen`: Design, Mood-Meter, optionale KI-Funktionen und „Kurz erklärt“. Gilt pro Gerät. */
 export function SettingsView() {
   const { openIntro } = useIntro();
   const { openFeedback } = useFeedback();
   const moodLabel = useId();
+  const aiLabel = useId();
+  const [moodOn, setMoodOn] = useMoodEnabled();
+  const [aiOn, setAiOn] = useAiEnabled();
   return (
     <section aria-labelledby="einstellungen-title" className="flex max-w-3xl flex-col gap-8">
       <div>
@@ -191,9 +202,21 @@ export function SettingsView() {
           hint="Zeigt auf den Seiten To-dos, Talks und Kandidat:innen die Stimmung als Tacho von 0 bis 100."
           labelId={moodLabel}
         >
-          <MoodSwitch labelId={moodLabel} />
+          <ToggleSwitch on={moodOn} onToggle={() => setMoodOn(!moodOn)} labelId={moodLabel} />
         </Row>
       </Section>
+
+      {AI_ENABLED && (
+        <Section title="KI">
+          <Row
+            title="KI-Funktionen"
+            hint="Schaltet „Mit Claude verarbeiten“ auf diesem Gerät ein. Daten gehen erst dann an Claude, wenn du eine Verarbeitung ausdrücklich auslöst."
+            labelId={aiLabel}
+          >
+            <ToggleSwitch on={aiOn} onToggle={() => setAiOn(!aiOn)} labelId={aiLabel} />
+          </Row>
+        </Section>
+      )}
 
       <Section title="Kurz erklärt">
         <Row title="Geführte Tour" hint="Zeigt in zwei Minuten, wo was in der App liegt.">

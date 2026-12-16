@@ -130,12 +130,12 @@ Wenn nach dem Deploy die Anmeldeseite „Anmeldung gerade nicht möglich.“ zei
 Nach einem Deploy prüft die App beim Start und jedes Mal, wenn sie wieder in den Vordergrund kommt, ob es eine neue Version gibt, und lädt dann einmal neu (`src/main.tsx`). Im Vordergrund wird nie neu geladen. Bleibt eine alte Version hängen: Tab schließen und neu öffnen, notfalls Websitedaten der Domain löschen (siehe „Cache löschen“).
 
 ## KI: „Claude ist noch nicht eingerichtet.“, „Tageslimit erreicht.“, „Claude ist gerade nicht erreichbar.“
-Nur relevant, wenn `VITE_AI=on` ist (ADR 0010).
+Nur relevant, wenn `VITE_AI=on` ist (ADR 0010) und die Person „KI-Funktionen“ unter **Einstellungen** eingeschaltet hat (Standard: aus).
 - **Nicht eingerichtet (503):** In Vercel fehlt `ANTHROPIC_API_KEY` oder `GOOGLE_CLIENT_ID`. Eintragen, neu deployen.
 - **Tageslimit (429):** Gilt pro Person. `AI_DAILY_LIMIT` in Vercel erhöhen oder am nächsten Tag nochmal.
 - **Nicht erreichbar (502):** Ausgabenlimit erreicht, Schlüssel ungültig oder Claude gestört. Claude Console prüfen.
-- **Kein Zugang (403):** Person steht nicht im Tab `Zugang`. Für Personen aus dem HR-Sheet braucht sie die Rolle `hr`.
-- **Ausschalten:** `VITE_AI` auf `off`, neu deployen.
+- **Kein Zugang (403):** Person steht nicht im Tab `Zugang`, für Personen aus dem HR-Sheet fehlt die Rolle `hr`, oder `AI_ALLOWED_EMAILS` beschränkt den Zugriff auf einzelne E-Mail-Adressen.
+- **Ausschalten:** `VITE_AI` auf `off`, neu deployen (oder pro Gerät unter Einstellungen ausschalten).
 
 ## Übergabe (Koordination wechselt)
 

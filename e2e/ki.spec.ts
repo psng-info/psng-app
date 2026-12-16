@@ -8,6 +8,19 @@ test.beforeEach(async ({ page }) => {
 test('Klickpfad: vormerken, Vorschau, abwählen, übernehmen, Rückgängig', async ({ page }) => {
   await page.goto('/#/todos/alle');
   const detail = page.getByRole('complementary', { name: 'Detail' });
+  await page.locator('[data-todo-id="T116"] [data-todo-open]').click();
+  await expect(detail.getByText('T116', { exact: true })).toBeVisible();
+  await expect(detail.getByRole('button', { name: 'Für Claude vormerken' })).toHaveCount(0);
+
+  await page.goto('/#/einstellungen');
+  const aiSwitch = page.getByRole('switch', { name: 'KI-Funktionen' });
+  await expect(aiSwitch).not.toBeChecked();
+  await aiSwitch.click();
+  await expect(aiSwitch).toBeChecked();
+  await page.reload();
+  await expect(page.getByRole('switch', { name: 'KI-Funktionen' })).toBeChecked();
+
+  await page.goto('/#/todos/alle');
   const bar = page.getByRole('region', { name: 'Vorgemerkt für Claude' });
   await expect(bar).toHaveCount(0);
 

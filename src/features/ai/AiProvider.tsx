@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useAiEnabled } from '@/app/settings';
 import { AI_ENABLED } from '@/data/config';
 import {
   emptyQueue,
@@ -25,12 +26,14 @@ const load = (): Queue => {
  */
 export function AiProvider({
   children,
-  enabled = AI_ENABLED,
+  enabled,
 }: {
   children: ReactNode;
   enabled?: boolean;
 }) {
-  return enabled ? <Enabled>{children}</Enabled> : children;
+  const [aiOn] = useAiEnabled();
+  const active = enabled ?? (AI_ENABLED && aiOn);
+  return active ? <Enabled>{children}</Enabled> : children;
 }
 
 function Enabled({ children }: { children: ReactNode }) {

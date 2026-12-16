@@ -227,6 +227,21 @@ describe('POST /api/claude', () => {
     expect(calls.some((c) => c.url === URL_ANTHROPIC)).toBe(false);
   });
 
+  it('AI_ALLOWED_EMAILS leer: ganzes Kernteam erlaubt; gesetzt: nur gelistete Adressen', async () => {
+    vi.stubEnv('AI_ALLOWED_EMAILS', '');
+    expect((await call()).status).toBe(200);
+
+    mockFetch();
+    vi.stubEnv('AI_ALLOWED_EMAILS', 'Hanna@Example.org, zweite@example.org');
+    const denied = await call();
+    expect(denied.status).toBe(403);
+    expect((await out(denied)).error).toBe('forbidden');
+    expect(calls.some((c) => c.url === URL_ANTHROPIC)).toBe(false);
+
+    mockFetch({ info: { ...tokenInfo, email: 'hanna@example.org' } });
+    expect((await call()).status).toBe(200);
+  });
+
   it('Tageslimit pro Person (best effort), „Gründlich“ zählt dreifach', async () => {
     expect((await call()).status).toBe(200);
     expect((await call()).status).toBe(200);

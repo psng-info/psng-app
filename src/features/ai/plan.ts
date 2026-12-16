@@ -51,7 +51,7 @@ export async function propose(
   const { request, restore } = buildRequest(
     queue,
     { todos, people, talks },
-    { mode: 'fast', today },
+    { mode: 'thorough', today },
   );
   const sent = request.todos.length + request.people.length + request.talks.length;
   if (!sent && !request.free.length) return null;
