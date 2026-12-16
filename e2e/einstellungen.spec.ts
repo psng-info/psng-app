@@ -110,19 +110,19 @@ test('Einstellungen: Theme wählen setzt data-palette und bleibt nach dem Neulad
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'psng');
   const group = page.getByRole('group', { name: 'Theme' });
   for (const [label, value] of [
-    ['PSNG Netz', 'netz'],
     ['Psychedelic', 'psychedelic'],
     ['Medieval', 'medieval'],
     ['Arcane', 'arcane'],
     ['Kosmos', 'kosmos'],
     ['Love', 'love'],
+    ['Net of PSNG', 'netz'],
   ] as const) {
     await group.getByRole('radio', { name: label }).check();
     await expect(page.locator('html')).toHaveAttribute('data-palette', value);
   }
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'love');
-  await expect(group.getByRole('radio', { name: 'Love' })).toBeChecked();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'netz');
+  await expect(group.getByRole('radio', { name: 'Net of PSNG' })).toBeChecked();
   // Die Browserleiste folgt dem Hintergrund der Palette.
   const meta = await page.locator('meta[name="theme-color"]').getAttribute('content');
   const bg = await page.evaluate<string>(
@@ -157,33 +157,42 @@ test('Effekt-Ebenen: aus beim Standard, an in einem Theme, still bei reduzierter
   await page.evaluate(`localStorage.removeItem('psng-palette')`);
 });
 
-test('Einstellungen: PSNG Netz Video-Auswahl wechselt Quelle, bleibt erhalten und respektiert reduzierte Bewegung', async ({
+test('Einstellungen: Net of PSNG Video-Auswahl wechselt Quelle, bleibt erhalten und respektiert reduzierte Bewegung', async ({
   page,
 }) => {
   await page.goto('/#/einstellungen');
   const themeGroup = page.getByRole('group', { name: 'Theme' });
-  await themeGroup.getByRole('radio', { name: 'PSNG Netz' }).check();
+  await themeGroup.getByRole('radio', { name: 'Net of PSNG' }).check();
+
+  await expect(page.getByText('PSNG Netz Animation')).toHaveCount(0);
 
   const video = page.locator('video.fx-video');
   await expect(video).toHaveAttribute('src', /\/videos\/psng-net-forward\.mp4$/);
   await expect(video).toHaveJSProperty('playbackRate', 1);
 
-  const videoGroup = page.getByRole('group', { name: 'PSNG Netz Animation' });
-  await videoGroup.getByRole('radio', { name: 'Option B: Abwärts' }).check();
+  const videoGroup = themeGroup.getByRole('group', { name: 'Net of PSNG Animation' });
+  const btnA = videoGroup.getByRole('button', { name: 'Animation A: Vorwärts' });
+  const btnB = videoGroup.getByRole('button', { name: 'Animation B: Abwärts' });
+  await expect(btnA).toHaveAttribute('aria-pressed', 'true');
+  await expect(btnB).toHaveAttribute('aria-pressed', 'false');
+
+  await btnB.click();
   await expect(video).toHaveAttribute('src', /\/videos\/psng-net-downward\.mp4$/);
-  await expect(video).toHaveJSProperty('playbackRate', 0.25);
+  await expect(video).toHaveJSProperty('playbackRate', 1);
+  await expect(btnB).toHaveAttribute('aria-pressed', 'true');
 
   await page.reload();
   await expect(page.locator('video.fx-video')).toHaveAttribute(
     'src',
     /\/videos\/psng-net-downward\.mp4$/,
   );
-  await expect(page.locator('video.fx-video')).toHaveJSProperty('playbackRate', 0.25);
+  await expect(page.locator('video.fx-video')).toHaveJSProperty('playbackRate', 1);
   await expect(
-    page.getByRole('group', { name: 'PSNG Netz Animation' }).getByRole('radio', {
-      name: 'Option B: Abwärts',
-    }),
-  ).toBeChecked();
+    page
+      .getByRole('group', { name: 'Theme' })
+      .getByRole('group', { name: 'Net of PSNG Animation' })
+      .getByRole('button', { name: 'Animation B: Abwärts' }),
+  ).toHaveAttribute('aria-pressed', 'true');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('video.fx-video')).toHaveCount(0);

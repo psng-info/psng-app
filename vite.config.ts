@@ -51,6 +51,7 @@ export default defineConfig({
         // Browser laden sie nur beim Installieren und brauchen sie nicht offline.
         globIgnores: [
           '**/*.woff',
+          '**/netof-team.html',
           '**/icons/icon-512.png',
           '**/icons/maskable-512.png',
           '**/icons/apple-touch-icon.png',

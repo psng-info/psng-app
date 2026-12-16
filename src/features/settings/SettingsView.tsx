@@ -73,43 +73,6 @@ function ThemeChoice() {
   );
 }
 
-const PSNG_VIDEOS: { value: PsngVideo; label: string }[] = [
-  { value: 'forward', label: 'Option A: Vorwärts' },
-  { value: 'downward', label: 'Option B: Abwärts' },
-];
-
-function PsngVideoChoice() {
-  const [video, setVideo] = usePsngVideo();
-  const name = useId();
-  return (
-    <fieldset className="m-0 flex min-w-0 border-0 p-0">
-      <legend className="sr-only">PSNG Netz Animation</legend>
-      <div className="bg-surface-2 flex gap-1 rounded-lg p-1">
-        {PSNG_VIDEOS.map(({ value, label }) => (
-          <label
-            key={value}
-            className={cn(
-              'relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm',
-              'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent-brand)]',
-              video === value ? 'bg-surface font-bold shadow-sm' : 'text-muted hover:text-fg',
-            )}
-          >
-            <input
-              type="radio"
-              name={name}
-              value={value}
-              checked={video === value}
-              onChange={() => setVideo(value)}
-              className="absolute inset-0 cursor-pointer opacity-0"
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
 /** Kleine Vorschau einer Palette. `data-palette` am Element gibt ihm die Tokens dieser Palette. */
 function PaletteSwatch({ value }: { value: (typeof PALETTES)[number]['value'] }) {
   return (
@@ -132,37 +95,89 @@ function PaletteSwatch({ value }: { value: (typeof PALETTES)[number]['value'] })
 
 function PaletteChoice() {
   const { palette, setPalette } = useTheme();
+  const [video, setVideo] = usePsngVideo();
   const name = useId();
   return (
     <fieldset className="m-0 w-full min-w-0 border-0 p-0">
       <legend className="sr-only">Theme</legend>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {PALETTES.map(({ value, label }) => (
-          <label
-            key={value}
-            className={cn(
-              'relative flex min-h-11 cursor-pointer flex-col gap-2 rounded-lg border p-2 text-sm',
-              'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent-brand)]',
-              palette === value
-                ? 'border-accent bg-surface font-bold'
-                : 'border-line text-muted hover:text-fg',
-            )}
-          >
+        {PALETTES.map(({ value, label }) => {
+          const selected = palette === value;
+          const cardClass = cn(
+            'relative flex min-h-11 cursor-pointer flex-col gap-2 rounded-lg border p-2 text-sm',
+            'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent-brand)]',
+            selected ? 'border-accent bg-surface font-bold' : 'border-line text-muted hover:text-fg',
+          );
+          const radio = (
             <input
               type="radio"
               name={name}
               value={value}
-              checked={palette === value}
+              checked={selected}
+              aria-label={value === 'netz' ? label : undefined}
               onChange={() => setPalette(value)}
               className="absolute inset-0 cursor-pointer opacity-0"
             />
-            <PaletteSwatch value={value} />
-            <span className="flex items-center gap-1.5">
-              {palette === value && <Check className="size-4 shrink-0" aria-hidden="true" />}
-              {label}
-            </span>
-          </label>
-        ))}
+          );
+          if (value !== 'netz') {
+            return (
+              <label key={value} className={cardClass}>
+                {radio}
+                <PaletteSwatch value={value} />
+                <span className="flex items-center gap-1.5">
+                  {selected && <Check className="size-4 shrink-0" aria-hidden="true" />}
+                  {label}
+                </span>
+              </label>
+            );
+          }
+          return (
+            <div key={value} className={cardClass}>
+              {radio}
+              <PaletteSwatch value={value} />
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="pointer-events-none flex items-center gap-1.5" aria-hidden="true">
+                  {selected && <Check className="size-4 shrink-0" aria-hidden="true" />}
+                  {label}
+                </span>
+                <div
+                  role="group"
+                  aria-label="Net of PSNG Animation"
+                  className="bg-surface-2 relative z-10 inline-flex gap-0.5 rounded-md p-0.5 font-normal"
+                >
+                  {(
+                    [
+                      ['forward', 'A', 'Animation A: Vorwärts'],
+                      ['downward', 'B', 'Animation B: Abwärts'],
+                    ] as [PsngVideo, string, string][]
+                  ).map(([opt, shortLabel, fullLabel]) => {
+                    const active = selected && video === opt;
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        aria-label={fullLabel}
+                        aria-pressed={active}
+                        onClick={() => {
+                          setPalette('netz');
+                          setVideo(opt);
+                        }}
+                        className={cn(
+                          'inline-flex min-h-7 cursor-pointer items-center gap-1 rounded px-2 text-xs',
+                          'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-brand)]',
+                          active ? 'bg-surface text-fg font-bold shadow-xs' : 'text-muted hover:text-fg',
+                        )}
+                      >
+                        {active && <Check className="size-3 shrink-0" aria-hidden="true" />}
+                        {shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </fieldset>
   );
@@ -211,7 +226,6 @@ function ToggleSwitch({
 export function SettingsView() {
   const { openIntro } = useIntro();
   const { openFeedback } = useFeedback();
-  const { palette } = useTheme();
   const moodLabel = useId();
   const aiLabel = useId();
   const [moodOn, setMoodOn] = useMoodEnabled();
@@ -235,14 +249,6 @@ export function SettingsView() {
         >
           <PaletteChoice />
         </Row>
-        {palette === 'netz' && (
-          <Row
-            title="PSNG Netz Animation"
-            hint="Dezenter Video-Hintergrund mit hoher Transparenz. Bei reduzierter Bewegung automatisch aus."
-          >
-            <PsngVideoChoice />
-          </Row>
-        )}
         <Row
           title="Mood-Meter"
           hint="Zeigt auf den Seiten To-dos, Talks und Kandidat:innen die Stimmung als Tacho von 0 bis 100."

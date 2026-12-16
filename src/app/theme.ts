@@ -10,12 +10,12 @@ const PALETTE_KEY = 'psng-palette';
 /** Alle Paletten, Standard zuerst. Die Farben stehen in src/ui/tokens.css und src/ui/themes.css. */
 export const PALETTES: { value: Palette; label: string }[] = [
   { value: 'psng', label: 'PSNG (Standard)' },
-  { value: 'netz', label: 'PSNG Netz' },
   { value: 'psychedelic', label: 'Psychedelic' },
   { value: 'medieval', label: 'Medieval' },
   { value: 'arcane', label: 'Arcane' },
   { value: 'love', label: 'Love' },
   { value: 'kosmos', label: 'Kosmos' },
+  { value: 'netz', label: 'Net of PSNG' },
 ];
 
 const isTheme = (v: string): v is Theme => v === 'light' || v === 'dark' || v === 'system';

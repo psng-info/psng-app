@@ -28,11 +28,10 @@ export function FxLayer() {
     getReducedMotion,
     () => false,
   );
-  const rate = video === 'downward' ? 0.25 : 1;
   const applyRate = (el: HTMLVideoElement | null) => {
     if (!el) return;
-    el.defaultPlaybackRate = rate;
-    el.playbackRate = rate;
+    el.defaultPlaybackRate = 1;
+    el.playbackRate = 1;
   };
 
   return (

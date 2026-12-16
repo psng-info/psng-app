@@ -109,7 +109,7 @@ export type PsngVideo = 'forward' | 'downward';
 
 const isPsngVideo = (v: string): v is PsngVideo => v === 'forward' || v === 'downward';
 
-/** Hintergrundvideo der Palette „PSNG Netz“. Standard: Option A (forward). */
+/** Hintergrundvideo der Palette „Net of PSNG“. Standard: Option A (forward). */
 export function usePsngVideo(): [PsngVideo, (next: PsngVideo) => void] {
   return useSetting<PsngVideo>('psng-video', 'forward', isPsngVideo);
 }
