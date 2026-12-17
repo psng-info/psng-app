@@ -340,11 +340,17 @@ export function HelpView() {
         <Main title="Net of PSNG">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-2">
             <p className="text-muted max-w-[55ch] text-[13px] leading-[18px]">
-              Interaktive 3D-Welt des PSNG inklusive Partner- und Team-Ansicht (interner Link).
+              Interaktive 3D-Welt aus PSNG- und Partner-Logos. Die öffentliche Version liegt extern,
+              die interne enthält zusätzlich die Team-Ansicht.
             </p>
-            <Ext href="/netof/" icon className="font-medium">
-              Net of PSNG öffnen
-            </Ext>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Ext href="https://netofpsng.psychedelicscience.eu" icon className="font-medium">
+                Net of PSNG öffnen
+              </Ext>
+              <Ext href="/netof/" icon className="text-muted">
+                Interne Team-Ansicht öffnen
+              </Ext>
+            </div>
           </div>
         </Main>
       </div>

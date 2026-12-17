@@ -125,13 +125,16 @@ describe('PSNG intern', () => {
     expect(screen.getByRole('button', { name: 'Feedback geben' })).toBeInTheDocument();
   });
 
-  it('zeigt unter Quellen den Bereich „Net of PSNG“ mit internem Link', () => {
+  it('zeigt unter Quellen den Bereich „Net of PSNG“ mit externem und internem Link', () => {
     setup(['kern']);
     expect(screen.getByRole('heading', { level: 2, name: 'Net of PSNG' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Net of PSNG öffnen (neuer Tab)' })).toHaveAttribute(
       'href',
-      '/netof/',
+      'https://netofpsng.psychedelicscience.eu',
     );
+    expect(
+      screen.getByRole('link', { name: 'Interne Team-Ansicht öffnen (neuer Tab)' }),
+    ).toHaveAttribute('href', '/netof/');
   });
 });
 
