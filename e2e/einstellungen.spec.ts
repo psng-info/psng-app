@@ -170,6 +170,11 @@ test('Einstellungen: Net of PSNG Video-Auswahl wechselt Quelle, bleibt erhalten 
   await expect(video).toHaveAttribute('src', /\/videos\/psng-net-forward\.mp4$/);
   await expect(video).toHaveJSProperty('playbackRate', 1);
 
+  const box = await video.boundingBox();
+  expect(box).not.toBeNull();
+  expect(Math.round(box!.x)).toBe(232);
+  expect(Math.round(box!.width)).toBe(1280 - 232);
+
   const videoGroup = themeGroup.getByRole('group', { name: 'Net of PSNG Animation' });
   const btnA = videoGroup.getByRole('button', { name: 'Animation A: Vorwärts' });
   const btnB = videoGroup.getByRole('button', { name: 'Animation B: Abwärts' });

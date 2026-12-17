@@ -337,6 +337,16 @@ export function HelpView() {
             </List>
           </Group>
         </Main>
+        <Main title="Net of PSNG">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-2">
+            <p className="text-muted max-w-[55ch] text-[13px] leading-[18px]">
+              Interaktive 3D-Welt des PSNG inklusive Partner- und Team-Ansicht (interner Link).
+            </p>
+            <Ext href="/netof/" icon className="font-medium">
+              Net of PSNG öffnen
+            </Ext>
+          </div>
+        </Main>
       </div>
     </section>
   );

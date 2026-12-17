@@ -51,13 +51,14 @@ export default defineConfig({
         // Browser laden sie nur beim Installieren und brauchen sie nicht offline.
         globIgnores: [
           '**/*.woff',
+          '**/netof/**',
           '**/netof-team.html',
           '**/icons/icon-512.png',
           '**/icons/maskable-512.png',
           '**/icons/apple-touch-icon.png',
         ],
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/netof(\/|$)/],
         // Neue Version sofort übernehmen. Ohne das wartet der neue Service Worker, bis alle Tabs
         // der App geschlossen sind, und die App zeigt so lange die alte Version (beobachtet am 06.12.2026).
         skipWaiting: true,

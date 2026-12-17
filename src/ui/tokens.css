@@ -352,8 +352,17 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   opacity: var(--fx-video-opacity, 0.14);
   pointer-events: none;
+}
+
+/* Desktop mit linker Seitenleiste (w-58 = 14.5rem ab lg / 64rem): Video auf die Inhaltsfläche zentrieren. */
+@media (min-width: 64rem) {
+  body:has(aside.fx-edge-r) .fx-video {
+    left: 14.5rem;
+    width: calc(100% - 14.5rem);
+  }
 }
 
 /* Leuchten: Hauptknöpfe, aktives Symbol in der Navigation. */
