@@ -35,8 +35,9 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px
 #theme option{background:#2b0a20;color:#fff8f1}
 .idle nav,.idle #hint,.idle #modebar,.idle #beam-btn{opacity:0;visibility:hidden}
 .idle canvas{cursor:none}
-.embed nav,.embed #panel,.embed #hint,.embed #modebar,.embed #info,.embed #beam-btn,.embed #beam-flash,.embed #jet-toasts{display:none}
-#jet-toasts{position:fixed;top:max(74px,calc(env(safe-area-inset-top) + 58px));left:50%;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.embed nav,.embed #panel,.embed #hint,.embed #modebar,.embed #info,.embed #beam-btn,.embed #beam-flash,.embed #jet-toasts,.embed #jet-anxiety{display:none}
+#jet-anxiety{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,transparent 38%,#2b0316aa 76%,#090008ee 100%);transition:opacity .12s}
+#jet-toasts{position:fixed;top:max(104px,calc(env(safe-area-inset-top) + 88px));left:50%;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 .jet-toast{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:#2b0a20eb;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid #ff9ad570;box-shadow:0 8px 28px #14031077,0 0 20px #ff78dc40;color:#fff8f1;font:600 .86rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.02em;white-space:nowrap;animation:jtIn .28s ease-out forwards;transition:opacity .45s,transform .45s}
 .jet-toast .jt-mark{color:#ffd86b;font-size:.95rem}
 .jet-toast.out{opacity:0;transform:translateY(-6px) scale(.97)}
