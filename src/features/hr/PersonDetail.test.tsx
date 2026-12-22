@@ -31,7 +31,7 @@ function renderDetail(online: boolean) {
 
 afterEach(() => vi.restoreAllMocks());
 
-function withNotes(n: number) {
+function withNotes(n: number, extra: Record<string, string> = {}) {
   const rows = Array.from({ length: n }, (_, i) => [
     `0${i + 1}.11.2026`,
     'Mia Beispiel',
@@ -40,7 +40,7 @@ function withNotes(n: number) {
     'Lennert',
   ]);
   const p = buildPeople(
-    raw([{ Vorname: 'Mia', Nachname: 'Beispiel' }], {
+    raw([{ Vorname: 'Mia', Nachname: 'Beispiel', ...extra }], {
       notizen: [['Datum', 'Person', 'Quelle', 'Notiz', 'Von'], ...rows],
     }),
     TODAY,
@@ -49,10 +49,14 @@ function withNotes(n: number) {
   return p;
 }
 
-function renderNotes(n: number, onAdd = vi.fn(() => Promise.resolve())) {
+function renderNotes(
+  n: number,
+  onAdd = vi.fn(() => Promise.resolve()),
+  extra: Record<string, string> = {},
+) {
   render(
     <PersonDetail
-      person={withNotes(n)}
+      person={withNotes(n, extra)}
       today={TODAY}
       onEdit={() => undefined}
       onStatus={() => undefined}
@@ -80,6 +84,13 @@ describe('PersonDetail', () => {
     expect(screen.getByRole('button', { name: /Status ändern/ })).toBeDisabled();
   });
 
+  it('Kommentar steht ungekürzt da, auch neben Notizen', () => {
+    const text = '01.11.: Start. 05.11.: Treffen. 07.12.: Pausiert, meldet sich wieder.';
+    renderNotes(1, undefined, { Kommentar: text });
+    expect(screen.getByText('Text 1')).toBeInTheDocument();
+    expect(screen.getByText(text)).not.toHaveClass('line-clamp-4');
+    expect(screen.queryByText('Noch keine Notizen.')).toBeNull();
+  });
   it('Notizen: neueste zuerst, nach 3 Einträgen „Alle n Notizen zeigen“', () => {
     renderNotes(5);
     expect(screen.getAllByText(/^Text \d$/).map((e) => e.textContent)).toEqual([

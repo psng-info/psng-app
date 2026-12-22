@@ -21,7 +21,7 @@ const errorText = (err: unknown): string =>
     err instanceof SheetsError ? err.message : 'Bitte neu laden und nochmal versuchen.'
   }`;
 
-/** Notizen einer Person (neueste zuerst) und ein Feld für eine neue Notiz. Ohne Notizen zeigt es den Kommentar. */
+/** Notizen einer Person (neueste zuerst) und ein Feld für eine neue Notiz. Der Kommentar aus Kandidaten steht immer ganz darunter, dort endet er oft mit dem neuesten Stand. */
 export function Notes({ person: p, onAdd }: Props) {
   const online = useOnline();
   const [all, setAll] = useState(false);
@@ -64,13 +64,8 @@ export function Notes({ person: p, onAdd }: Props) {
             </li>
           ))}
         </ul>
-      ) : comment ? (
-        <div className="bg-surface-2 rounded-lg p-3">
-          <p className="text-muted text-xs">Kommentar</p>
-          <p className="mt-1 line-clamp-4 text-sm whitespace-pre-wrap">{comment}</p>
-        </div>
       ) : (
-        <p className="text-muted text-sm">Noch keine Notizen.</p>
+        !comment && <p className="text-muted text-sm">Noch keine Notizen.</p>
       )}
       {p.notes.length > NOTES_SHOWN && (
         <Button
@@ -83,6 +78,12 @@ export function Notes({ person: p, onAdd }: Props) {
         >
           {all ? 'Weniger zeigen' : `Alle ${p.notes.length} Notizen zeigen`}
         </Button>
+      )}
+      {comment && (
+        <div className="bg-surface-2 rounded-lg p-3">
+          <p className="text-muted text-xs">Kommentar</p>
+          <p className="mt-1 text-sm break-words whitespace-pre-wrap">{comment}</p>
+        </div>
       )}
       <form onSubmit={submit} className="mt-1 flex flex-col gap-2">
         <TextArea

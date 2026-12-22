@@ -13,6 +13,7 @@ const KHEAD = [
   '1:1 am',
   'Deadline',
   'Review / Ergebnis',
+  'Kommentar',
   'Letzter Kontakt',
   'Wiedervorlage',
   'Formular gesendet',
