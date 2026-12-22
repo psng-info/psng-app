@@ -1,9 +1,11 @@
 import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
+import { LIMITS } from '@/domain/ai/plan';
 import type { QueueKind } from '@/domain/ai/queue';
 import { TextArea } from '@/ui/blocks';
 import { Button } from '@/ui/shadcn/button';
 import { useAi } from './context';
+import { QueueItem } from './QueueItem';
 
 export const AI_HINT =
   'Dein Text geht so an Claude (Anthropic), auch Namen, Links und Kontaktdaten.';
@@ -47,15 +49,14 @@ export function QueuedNote({ kind, id }: { kind: QueueKind; id: string }) {
     <>
       <p className="text-muted text-sm">{AI_HINT}</p>
       {queued && (
-        <div className="border-line flex items-start gap-3 rounded-md border p-3">
-          <p className="min-w-0 flex-1 text-sm break-words whitespace-pre-wrap">
-            <span className="text-muted block font-medium">Vorgemerkt für Claude</span>
-            {queued}
-          </p>
-          <Button type="button" variant="ghost" onClick={() => ai.remove(kind, id)}>
-            Entfernen
-          </Button>
-        </div>
+        <QueueItem
+          key={`${kind}:${id}`}
+          label="Vorgemerkt für Claude"
+          text={queued}
+          max={LIMITS.noteChars}
+          onSave={(next) => ai.edit(kind, id, next)}
+          onRemove={() => ai.remove(kind, id)}
+        />
       )}
     </>
   );

@@ -80,3 +80,61 @@ export function removeHandled(
   }
   return next;
 }
+
+const KINDS = ['todos', 'people', 'talks'] as const;
+
+/**
+ * Wie `removeHandled`, aber gemessen an dem, was wirklich an Claude ging (`sent`). Was während der
+ * Verarbeitung dazukam, bleibt vorgemerkt: neue Einträge ganz, angehängte Zeilen als Rest.
+ * `removed` = die entfernten Notizen, für „Rückgängig“.
+ */
+export function removeSent(
+  queue: Queue,
+  sent: Queue,
+  items: PreviewItem[],
+  done: ReadonlySet<string>,
+): { queue: Queue; removed: Queue } {
+  const left = removeHandled(sent, items, done);
+  const removed: Queue = { todos: {}, people: {}, talks: {}, free: [] };
+  const next: Queue = {
+    todos: { ...queue.todos },
+    people: { ...queue.people },
+    talks: { ...queue.talks },
+    free: [...queue.free],
+  };
+  for (const kind of KINDS) {
+    for (const [id, text] of Object.entries(sent[kind])) {
+      const now = next[kind][id];
+      if (id in left[kind] || now === undefined) continue;
+      if (now === text) delete next[kind][id];
+      else if (now.startsWith(`${text}\n`)) next[kind][id] = now.slice(text.length + 1);
+      else continue;
+      removed[kind][id] = text;
+    }
+  }
+  if (!left.free.length) {
+    for (const text of sent.free) {
+      const at = next.free.indexOf(text);
+      if (at < 0) continue;
+      next.free.splice(at, 1);
+      removed.free.push(text);
+    }
+  }
+  return { queue: next, removed };
+}
+
+/** Legt entfernte Notizen zurück. Steht zum selben Eintrag inzwischen eine neue, bleiben beide. */
+export function restoreRemoved(queue: Queue, removed: Queue): Queue {
+  const join = (now: Record<string, string>, old: Record<string, string>) => ({
+    ...now,
+    ...Object.fromEntries(
+      Object.entries(old).map(([id, text]) => [id, now[id] ? `${text}\n${now[id]}` : text]),
+    ),
+  });
+  return {
+    todos: join(queue.todos, removed.todos),
+    people: join(queue.people, removed.people),
+    talks: join(queue.talks, removed.talks),
+    free: [...removed.free, ...queue.free],
+  };
+}
