@@ -24,7 +24,7 @@ export function LogoMark({
         'inline-block shrink-0 overflow-hidden rounded-full bg-[var(--logo-plate)]',
         className,
       )}
-      style={{ width: size, height: size }}
+      style={{ width: `${size / 16}rem`, height: `${size / 16}rem` }}
     >
       <img
         src={`/${org}-logo.png`}

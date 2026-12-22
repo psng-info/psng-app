@@ -27,7 +27,11 @@ export function Avatar({
   return (
     <span
       aria-hidden="true"
-      style={{ width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.4)) }}
+      style={{
+        width: `${size / 16}rem`,
+        height: `${size / 16}rem`,
+        fontSize: `${Math.max(10, Math.round(size * 0.4)) / 16}rem`,
+      }}
       className={cn(
         'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full leading-none font-bold',
         member || src ? 'bg-accent-soft text-accent' : 'bg-line text-muted',

@@ -17,8 +17,8 @@ export function ItemShape({ item }: { item: Pick<TimelineItem, 'status' | 'size'
   return (
     <svg
       aria-hidden="true"
-      width={SHAPE_BOX}
-      height={SHAPE_BOX}
+      width={`${SHAPE_BOX / 16}rem`}
+      height={`${SHAPE_BOX / 16}rem`}
       viewBox={`0 0 ${SHAPE_BOX} ${SHAPE_BOX}`}
       className="shrink-0"
     >

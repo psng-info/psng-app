@@ -2,11 +2,13 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from '@/app/App';
+import { fixDesktopSite } from '@/app/desktopSite';
 import { Providers } from '@/app/providers';
 import { initAppearance } from '@/app/theme';
 import '@/ui/tokens.css';
 
 initAppearance();
+fixDesktopSite();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Wurzelelement #root fehlt');
