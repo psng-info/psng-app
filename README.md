@@ -100,7 +100,7 @@ Im Sheets-Modus speichert die App To-dos, Talks und die Zugangsliste bis zu 7 Ta
 
 ## Weiterlesen
 
-- `CLAUDE.md`: Regeln und Arbeitsweise für Claude Code
+- `AGENTS.md`: Regeln und Arbeitsweise für Claude Code und andere KI-Werkzeuge (`CLAUDE.md` und `GEMINI.md` verweisen darauf)
 - `docs/spec.md`: fachliche Spezifikation
 - `docs/runbook.md`: Was tun, wenn etwas nicht läuft
 - `docs/decisions/`: Entscheidungen mit Begründung (ADRs)

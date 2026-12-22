@@ -157,9 +157,9 @@ Nur für die Rolle `koordination`. Ansicht `#/timeline`, Sheet „PSNG Timeline�
 - **Willkommen:** nach einem echten Login (nicht beim Neuladen) Foto und „Willkommen, Vorname“, dann Zoom durch das Foto in die App (`src/features/access/Welcome.tsx`). Überspringen mit Klick oder Esc, bei reduzierter Bewegung nur Überblendung. Demo nur mit `?welcome`.
 - **Leere Liste feiern:** fällt die Zahl eigener offener To-dos durch Abhaken auf 0, kurzes Konfetti und ein wechselnder Satz (`src/domain/todos/celebrate.ts`).
 - **Logo:** 7 Klicks in 3 Sekunden drehen das Logo („Gut gefunden“).
-- **Über die App:** Credits auf `#/hilfe`. Die App nutzt keine KI.
+- **Über die App:** Credits auf `#/hilfe`. Ist die KI eingebaut (`VITE_AI=on`), steht dort, dass sie standardmäßig aus ist und pro Gerät eingeschaltet wird.
 
-## KI v2: „Mit Claude verarbeiten“ (in Arbeit, aus)
+## KI v2: KI-Chat und „Mit Claude verarbeiten“ (live, pro Gerät standardmäßig aus)
 Entscheidung und Datenschutz: `docs/decisions/0010-ki-function.md`. Stand: Kern, Function und Oberfläche fertig, geprüft nur im Demo-Modus. Mit echtem Schlüssel noch nicht getestet. Schalter `VITE_AI`, ausgeliefert `off`: dann ist nichts davon sichtbar.
 
 **Neue To-dos:** Claude bekommt die Bereiche aus dem Sheet und die Vornamen des Teams und setzt immer Bereich, Status, Ebene und Prio. Mehrere Owner sind möglich („Anna, Ben“), wer nicht im Team ist, fällt einzeln weg. Fehlt der Bereich doch, steht das als Hinweis in der Vorschau.
