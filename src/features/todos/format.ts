@@ -1,7 +1,6 @@
 import { formatShort } from '@/domain/dates';
-import type { Person } from '@/domain/people';
+import { sameName, type Person } from '@/domain/people';
 import { tokensOf, type ConflictFn, type Todo } from '@/domain/todos';
-import { initialsOf } from '@/ui/blocks/initials';
 
 /** „31.12. · in 35 T.“, „20.11. · 6 T. drüber“, „26.11. · heute“. */
 export function dueLabel(t: Todo, today: Date): string {
@@ -28,12 +27,19 @@ function firstNameOf(kuerzel: string, team: readonly Person[]): string {
   return p?.name.split(/\s+/)[0] || kuerzel;
 }
 
-/** Team-Personen hinter den Kürzeln im Feld Owner (für Avatare). Unbekannte Kürzel fehlen. */
+/** Verantwortliche ohne Klammerzusatz, für To-dos mit leerer Spalte Owner. */
+const plainOwners = (t: Todo): string[] =>
+  t.owners.map((o) => o.replace(/\s*\(.*?\)/g, '').trim()).filter(Boolean);
+
+/** Team-Personen hinter dem Feld Owner, sonst hinter den Verantwortlichen (für Avatare). Unbekannte fehlen. */
 export function ownerPeople(t: Todo, team: readonly Person[]): Person[] {
-  return tokensOf(t.owner).flatMap((k) => {
-    const p = team.find((x) => x.kuerzel.toLowerCase() === k.toLowerCase());
-    return p ? [p] : [];
-  });
+  const tokens = tokensOf(t.owner);
+  const found = tokens.length
+    ? tokens.map((k) => team.find((x) => x.kuerzel.toLowerCase() === k.toLowerCase()))
+    : plainOwners(t).map((o) =>
+        team.find((x) => [x.name, ...x.aliases].some((n) => sameName(n, o))),
+      );
+  return found.filter((p) => p !== undefined);
 }
 
 /** Kürzel für Maus und Screenreader, z. B. „Kürzel: AB“. Leer, wenn nichts im Feld Owner steht. */
@@ -46,11 +52,11 @@ export function ownerTitle(t: Todo): string | undefined {
 export const hasNoOwner = (t: Todo): boolean =>
   tokensOf(t.owner).length === 0 && t.owners.length === 0;
 
-/** Owner für die Meta-Zeile: Vornamen aus der Spalte Owner (über das Team aufgelöst), sonst Initialen der Verantwortlichen, sonst „Ohne Owner“. */
+/** Owner für die Meta-Zeile: Vornamen aus der Spalte Owner (über das Team aufgelöst), sonst die Namen der Verantwortlichen, sonst „Ohne Owner“. */
 export function ownerLabel(t: Todo, team: readonly Person[] = []): string {
   const tokens = tokensOf(t.owner);
   if (tokens.length) return tokens.map((k) => firstNameOf(k, team)).join(', ');
-  if (t.owners.length) return t.owners.map(initialsOf).join(', ');
+  if (t.owners.length) return plainOwners(t).join(', ');
   return 'Ohne Owner';
 }
 
@@ -67,5 +73,15 @@ export const isClosedDone = (t: Todo): boolean =>
 
 /** Nur https-Links werden Links, alles andere bleibt Text. */
 export const isSafeLink = (s: string): boolean => /^https:\/\//.test(s);
+
+/** Zu welcher Organisation gehört eine To-do-ID? BPSA-IDs beginnen mit B, PSNG-IDs mit T. */
+export const orgOf = (id: string): 'psng' | 'bpsa' => (/^b/i.test(id.trim()) ? 'bpsa' : 'psng');
+
+/** Verknüpfte IDs je Organisation, damit die Zeile ein Logo statt mehrerer IDs zeigt. */
+export function linksByOrg(ids: readonly string[]): { org: 'psng' | 'bpsa'; ids: string[] }[] {
+  return (['psng', 'bpsa'] as const)
+    .map((org) => ({ org, ids: ids.filter((id) => orgOf(id) === org) }))
+    .filter((g) => g.ids.length > 0);
+}
 
 export type { ConflictFn };

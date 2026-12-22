@@ -20,11 +20,12 @@ import type { Person } from '@/domain/people';
 import { tokensOf, type ConflictInfo, type LinkTarget, type Todo } from '@/domain/todos';
 import { QueueButton, QueuedNote } from '@/features/ai/QueueNote';
 import { controlClass } from '@/ui/blocks/fields';
+import { LogoMark } from '@/ui/blocks/LogoMark';
 import { NativeSelect } from '@/ui/blocks/NativeSelect';
 import { cn } from '@/ui/lib/utils';
 import { Button } from '@/ui/shadcn/button';
 import { SheetTitle } from '@/ui/shadcn/sheet';
-import { dueLabel, isClosedDone, isSafeLink, ownerOptions } from './format';
+import { dueLabel, isClosedDone, isSafeLink, orgOf, ownerLabel, ownerOptions } from './format';
 
 const STATUS_ICON: Record<string, LucideIcon> = {
   offen: Circle,
@@ -72,8 +73,9 @@ function OwnerSelect({
       : undefined;
   const value = tokens.length === 0 ? '' : (known?.value ?? todo.owner);
   const all = [
-    { value: '', label: 'Ohne Owner' },
-    ...(tokens.length > 0 && !known ? [{ value: todo.owner, label: todo.owner }] : []),
+    // Spalte Owner leer: dieselbe Person zeigen wie die Zeile (aus „Delegiert an“ oder Koordination).
+    { value: '', label: tokens.length ? 'Ohne Owner' : ownerLabel(todo, team) },
+    ...(tokens.length > 0 && !known ? [{ value: todo.owner, label: ownerLabel(todo, team) }] : []),
     ...options,
   ];
   return (
@@ -302,6 +304,7 @@ export function TodoDetail({
                       title={`${l.title} (${l.status})`}
                       className="text-accent inline-flex min-h-11 items-baseline gap-2 py-2.5 text-left underline underline-offset-2"
                     >
+                      <LogoMark org={orgOf(l.id)} size={18} className="self-center" />
                       <span className="font-mono text-[13px]">{l.id}</span>
                       <span className="line-clamp-2 min-w-0">{l.title}</span>
                     </button>

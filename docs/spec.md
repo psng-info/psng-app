@@ -91,7 +91,7 @@ Tab `Zugang` im Lecture-Sheet: E-Mail, Name, Rollen (kommagetrennt: kern, hr, ad
 ## BPSA-Tab (nur lesen, ADR 0006)
 Nur für die Rolle `bpsa`. Sheet `1avCLBCcHPuVjUGJbWeNXFikxHw9cHQzM6aQhsij8ueE`, Bereich `'To-dos'!A1:U1000`, Refetch 5 Minuten, IDs `B01` ff. Spalten wie PSNG-To-dos plus `Owner` (Kürzel, kommagetrennt), `Kontext` (BPSA, PSNG, Beide), `Verknüpft` (kommagetrennte IDs, auch T-IDs). Fehlende Spalten oder gekürzte Zeilen sind leer. Ansicht `#/bpsa`: gleiche Zeilenliste und Detailspalte wie bei den To-dos, aber ohne Abhaken, Notiz und Anlegen. Filter: Status (Standard offen und läuft), Prio, Kontext, Bereich, Suche. Link „Im Sheet bearbeiten“. Fehler (403, 404, Netz) zeigen „BPSA-Sheet nicht erreichbar“, PSNG läuft weiter. „Neu laden“ lädt BPSA und PSNG neu.
 
-**Verknüpfungen:** Badge „↔ T52“ pro ID in beiden Tabs (im PSNG-Tab nur, wenn BPSA-Daten geladen sind). Klick zeigt Titel und Status, unbekannte IDs sind grau („ID nicht gefunden“). Gepflegt wird nur `Verknüpft` im BPSA-Sheet, die Rückrichtung erzeugt die App.
+**Verknüpfungen:** In der Zeile Logo und Name der Organisation („BPSA“, „PSNG“), im Detail Logo und ID je Verknüpfung, in beiden Tabs (im PSNG-Tab nur, wenn BPSA-Daten geladen sind). Klick zeigt Titel und Status, unbekannte IDs sind grau („ID nicht gefunden“). Gepflegt wird nur `Verknüpft` im BPSA-Sheet, die Rückrichtung erzeugt die App.
 
 **Koordination als Rolle:** Nur als Übergangsregel: wo weder Owner noch „Delegiert an“ stehen und der Modus selbst, koordinieren oder entscheiden ist, zählen die Vornamen aller Personen mit Rolle `koordination` (nur PSNG). Ohne Rolleninhaber bleibt die Anzeige leer („Ohne Owner“).
 

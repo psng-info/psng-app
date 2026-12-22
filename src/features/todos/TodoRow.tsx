@@ -3,9 +3,17 @@ import type { ConflictInfo, Todo } from '@/domain/todos';
 import { cn } from '@/ui/lib/utils';
 import { Checkbox } from '@/ui/shadcn/checkbox';
 import type { Person } from '@/domain/people';
-import { Avatar } from '@/ui/blocks';
+import { Avatar, LogoMark } from '@/ui/blocks';
 import { teamPhoto } from '@/domain/photos';
-import { dueShort, hasNoOwner, isClosedDone, ownerLabel, ownerPeople, ownerTitle } from './format';
+import {
+  dueShort,
+  hasNoOwner,
+  isClosedDone,
+  linksByOrg,
+  ownerLabel,
+  ownerPeople,
+  ownerTitle,
+} from './format';
 
 /**
  * Eine Zeile der To-do-Liste: Checkbox zum Abhaken, ID, Titel mit einer Meta-Zeile, rechts die Fälligkeit.
@@ -127,7 +135,13 @@ export function TodoRow({
                 {prioA && ' · Prio A'}
                 {' · '}
               </span>
-              {t.source === 'bpsa' && <span className="text-fg font-medium">BPSA · </span>}
+              {/* Nur unter einer PSNG-Zeile: im Tab BPSA gehört ohnehin alles dazu. */}
+              {child && t.source === 'bpsa' && (
+                <span className="text-fg font-medium">
+                  <LogoMark org="bpsa" size={16} className="mr-1 align-text-bottom" />
+                  BPSA ·{' '}
+                </span>
+              )}
               <span
                 title={ownerTitle(t)}
                 className={cn(noOwner && !t.isDone && 'text-fg font-medium')}
@@ -141,20 +155,22 @@ export function TodoRow({
                       member
                       size={16}
                       src={teamPhoto(p.name)}
-                      className="mr-1 align-[-3px]"
+                      className="mr-1 align-text-bottom"
                     />
                   ))}
                 {ownerLabel(t, team)}
               </span>
               {meta.map((m) => ` · ${m}`).join('')}
             </span>
-            {linked.length > 0 && (
-              <span className="shrink-0 font-mono text-xs">
-                <span aria-hidden="true">↔ </span>
+            {linksByOrg(linked).map(({ org, ids }) => (
+              <span key={org} title={`Verknüpft mit ${ids.join(', ')}`} className="shrink-0">
+                <LogoMark org={org} size={16} className="mr-1 align-text-bottom" />
                 <span className="sr-only">Verknüpft mit </span>
-                {linked.join(' ')}
+                {ids.length > 1 && `${ids.length} × `}
+                {org.toUpperCase()}
+                <span className="sr-only"> {ids.join(', ')}</span>
               </span>
-            )}
+            ))}
           </span>
           {conflict && (
             <span
