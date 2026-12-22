@@ -22,8 +22,9 @@ Im alten Dashboard konnte das Team Notizen vormerken und Claude daraus Sheet-Än
 **Datenschutz**
 
 - Von Personen gehen nur Deckname (P1, P2 …), Vorname und Pipeline-Felder mit. Der echte Schlüssel bleibt im Browser (`buildRequest`, `restore`).
-- Nur Zeilen und Spalten, die für die vorgemerkten Einträge nötig sind. Browser und Function filtern beide, E-Mail, Telefon und Links werden auch aus freiem Text entfernt.
-- **Grenze:** Namen, die jemand selbst in eine Notiz tippt, werden nicht erkannt. Das Eingabefeld muss darauf hinweisen (Schritt 2).
+- Nur Zeilen und Spalten, die für die vorgemerkten Einträge nötig sind. Browser und Function filtern beide, E-Mail, Telefon und Links werden aus den Zellwerten entfernt.
+- **Selbst eingegebener Text geht unverändert mit** (geändert am 22.12.2026), auch Namen, Links und Kontaktdaten. Vorher filterte die App ihn, damit waren eingefügte Mails kaum nutzbar. Statt des Filters steht ein Hinweis am Eingabefeld. In Notizen zu Personen soll Claude keine Kontaktdaten übernehmen (Prompt).
+- Bei freier Eingabe gehen mit Rolle `hr` Vorname und Pipeline-Status der aktiven Kandidat:innen zum Zuordnen mit.
 - Personen nur mit Rolle `hr`. Konten, die nur die Rolle `bpsa` haben, sind ausgeschlossen.
 - Kein Log von Inhalten, SDK-Log aus. Das Google-Token geht nie an Anthropic.
 
@@ -47,5 +48,6 @@ Im alten Dashboard konnte das Team Notizen vormerken und Claude daraus Sheet-Än
 ## Offen, vor dem Einschalten
 
 - Test mit echtem Schlüssel in einer Vorschau. Bisher laufen nur Tests mit nachgebauten Antworten, auch der Bau der Function auf Vercel ist ungeprüft.
-- Datenschutzhinweis und Auftragsverarbeitung mit Anthropic klären.
+- Datenschutzhinweis: ein Satz zur KI im Anmeldeformular. Er erreicht nur neue Kandidat:innen.
+- Auftragsverarbeitung: Der DPA ist laut Commercial Terms von Anthropic automatisch Teil des Vertrags, Kundendaten werden nicht zum Training genutzt (gelesen am 22.12.2026). Offen ist, ob das für das vorläufige private Konto genauso gilt. Mit dem Umzug auf das PSNG-Konto prüfen.
 - Zwei Admins für die Claude Console auf dem PSNG-Konto.

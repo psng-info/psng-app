@@ -59,7 +59,7 @@ test('Klickpfad: vormerken, Vorschau, abwählen, übernehmen, Rückgängig', asy
   await expect(bar.getByText('2 To-dos')).toBeVisible();
 });
 
-test('Text verarbeiten: freie Eingabe, Antwort-Entwurf, Footer-Position, Nachbessern', async ({
+test('KI-Chat: freie Eingabe, Antwort-Entwurf, Footer-Position, Nachbessern', async ({
   page,
 }) => {
   await page.goto('/#/einstellungen');
@@ -67,7 +67,7 @@ test('Text verarbeiten: freie Eingabe, Antwort-Entwurf, Footer-Position, Nachbes
   await expect(page.getByRole('switch', { name: 'KI-Funktionen' })).toBeChecked();
 
   await page.goto('/#/todos/alle');
-  await page.getByRole('button', { name: 'Text verarbeiten' }).click();
+  await page.getByRole('button', { name: 'KI-Chat' }).click();
   await page.getByLabel('Nachricht oder Notizen').fill('Flyer für Dezember drucken');
   await page.getByRole('checkbox', { name: 'Auch Antwort-Entwurf erstellen' }).click();
   await page.getByRole('button', { name: 'Mit Claude verarbeiten' }).click();

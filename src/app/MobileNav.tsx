@@ -32,8 +32,8 @@ function AiMobileButton() {
     <button
       type="button"
       onClick={ai.openInput}
-      aria-label="Text verarbeiten"
-      title="Text verarbeiten"
+      aria-label="KI-Chat"
+      title="KI-Chat"
       className="hover:bg-line/60 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg"
     >
       <Sparkles className="size-5" aria-hidden="true" />

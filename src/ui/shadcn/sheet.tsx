@@ -84,7 +84,7 @@ function SheetContent({
         {children}
         {/* Eigene Kopfleiste, klebt oben im scrollenden Sheet (visuell zuerst, im DOM zuletzt). Sie hat
             eine deckende Fläche und eigene Höhe, damit „Schließen“ nie Inhalte überdeckt. */}
-        <div className="bg-card sticky top-0 z-20 order-first -mx-4 -mb-3 flex h-12 shrink-0 items-center justify-end px-2">
+        <div className="bg-card sticky top-0 z-20 order-first -mx-4 -mb-3 flex h-13 shrink-0 items-end justify-end px-2">
           <SheetPrimitive.Close className="border-border bg-secondary hover:bg-surface-2 inline-flex size-11 items-center justify-center rounded-md border">
             <XIcon className="size-4" />
             <span className="sr-only">Schließen</span>

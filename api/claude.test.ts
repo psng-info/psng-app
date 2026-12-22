@@ -145,7 +145,7 @@ afterEach(() => {
 });
 
 describe('POST /api/claude', () => {
-  it('Happy Path: gültiger Plan, Haiku, strukturierte Ausgabe, keine Kontaktdaten', async () => {
+  it('Happy Path: gültiger Plan, Haiku, strukturierte Ausgabe, keine Links aus dem Sheet', async () => {
     const res = await call();
     expect(res.status).toBe(200);
     const j = await out(res);
@@ -164,7 +164,8 @@ describe('POST /api/claude', () => {
     expect(sent.output_config.format.type).toBe('json_schema');
     expect(sent.tool_choice).toBeUndefined();
     expect(sent.messages[0]?.content).toContain('Poster');
-    expect(sent.messages[0]?.content).not.toMatch(/geheim|x@y\.de/);
+    expect(sent.messages[0]?.content).toContain('x@y.de');
+    expect(sent.messages[0]?.content).not.toContain('geheim');
     // Token kommt nie in die URL, Google-Token geht nie an Anthropic.
     expect(calls.every((c) => !c.url.includes('access_token'))).toBe(true);
     expect(JSON.stringify(sentBody(a))).not.toContain('Bearer tok');

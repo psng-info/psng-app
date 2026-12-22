@@ -2,7 +2,7 @@
  * „Mit Claude verarbeiten“ (v2). Vercel Function, Node-Runtime, Web-Standard-Handler.
  *
  * Ablauf: Google-Token prüfen (tokeninfo) → E-Mail im Tab Zugang suchen (mit dem Token der Person
- * gelesen) → Tageslimit → Anfrage bereinigen (keine Kontaktdaten) → Anthropic Messages API (offizielles SDK)
+ * gelesen) → Tageslimit → Anfrage bereinigen (Sheet-Daten ohne Kontaktdaten) → Anthropic Messages API (offizielles SDK)
  * mit strukturierter Ausgabe → geprüften Plan zurückgeben. Geschrieben wird hier nie.
  *
  * Umgebungsvariablen (nur bei Vercel, nie im Repo):
