@@ -3,6 +3,7 @@ import hr from '../../../tests/fixtures/hr.json';
 import talks from '../../../tests/fixtures/talks.json';
 import todos from '../../../tests/fixtures/todos.json';
 import { buildPeople } from '@/domain/hr';
+import { makePerson } from '@/domain/people';
 import { buildTalksModel } from '@/domain/talks/model';
 import { parseTodos } from '@/domain/todos';
 import { emptyQueue, setNote } from './queue';
@@ -16,6 +17,11 @@ describe('buildRequest aus Demo-Fixtures', () => {
     todos: parseTodos(todos.todos, today),
     people: buildPeople(hr, today),
     talks: buildTalksModel(talks, today).talks,
+    team: [
+      makePerson({ name: 'Anna Alt', kuerzel: 'AA', emails: ['anna@example.org'] }),
+      makePerson({ name: 'Ben Beispiel', kuerzel: 'BB' }),
+      makePerson({ name: 'Ben Muster', kuerzel: 'BM' }),
+    ],
   };
   const person = data.people.find((p) => p.editable);
   const talk = data.talks[0];
@@ -37,6 +43,16 @@ describe('buildRequest aus Demo-Fixtures', () => {
     const again = sanitizeRequest(JSON.parse(JSON.stringify(req)));
     expect(again.people).toEqual(req.people);
     expect(JSON.stringify(req)).not.toMatch(/@/);
+  });
+
+  it('gibt Bereiche und das Team mit, vom Team nur Vornamen', () => {
+    const { request } = buildRequest({ ...emptyQueue(), free: ['Neu'] }, data, {
+      mode: 'fast',
+      today,
+    });
+    expect(request.context.team).toEqual(['Anna', 'BB', 'BM']);
+    expect(request.context.bereiche).toContain('Lectures');
+    expect(sanitizeRequest(request).context.bereiche).toEqual(request.context.bereiche);
   });
 
   it('ignoriert vorgemerkte IDs, die es nicht mehr gibt', () => {
@@ -98,9 +114,9 @@ describe('buildRequest aus Demo-Fixtures', () => {
     expect(openEntry).toBeTruthy();
     expect(Object.keys(openEntry!).sort()).toEqual(['Pipeline-Status', 'Vorname', 'key']);
     expect(request.context.openPeople.some((r) => r['Pipeline-Status'] === 'Abgesagt')).toBe(false);
-    expect(request.context.openPeople.some((r) => r['Vorname'] === queuedPerson!.k['Vorname'])).toBe(
-      false,
-    );
+    expect(
+      request.context.openPeople.some((r) => r['Vorname'] === queuedPerson!.k['Vorname']),
+    ).toBe(false);
     expect(request.context.openTalks.some((t) => t['key'] === queuedTalk!.key)).toBe(false);
     expect(request.context.openTalks.some((t) => t['key'] === 'L999')).toBe(false);
     expect(JSON.stringify(request)).not.toContain(queuedPerson!.key);

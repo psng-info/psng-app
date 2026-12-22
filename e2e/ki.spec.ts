@@ -59,9 +59,7 @@ test('Klickpfad: vormerken, Vorschau, abwählen, übernehmen, Rückgängig', asy
   await expect(bar.getByText('2 To-dos')).toBeVisible();
 });
 
-test('KI-Chat: freie Eingabe, Antwort-Entwurf, Footer-Position, Nachbessern', async ({
-  page,
-}) => {
+test('KI-Chat: freie Eingabe, Antwort-Entwurf, Footer-Position, Nachbessern', async ({ page }) => {
   await page.goto('/#/einstellungen');
   await page.getByRole('switch', { name: 'KI-Funktionen' }).click();
   await expect(page.getByRole('switch', { name: 'KI-Funktionen' })).toBeChecked();
@@ -76,6 +74,8 @@ test('KI-Chat: freie Eingabe, Antwort-Entwurf, Footer-Position, Nachbessern', as
   await expect(review.getByText('Antwort-Entwurf')).toBeVisible();
   await expect(review.getByRole('button', { name: 'Kopieren' })).toBeVisible();
   await expect(review.getByText('Flyer für Dezember drucken', { exact: true })).toBeVisible();
+  // Ein neues To-do hat immer einen Bereich, sonst fehlt es im Bereichsfilter.
+  await expect(review.getByText('Bereich', { exact: true })).toBeVisible();
 
   const footer = review.getByRole('button', { name: 'Abbrechen' }).locator('..');
   const sheetBox = await review.boundingBox();

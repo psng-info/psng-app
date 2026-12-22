@@ -41,7 +41,7 @@ describe('Whitelists bleiben gleich zur App', () => {
     expect(row).toHaveLength(NEW_TODO_COLS.length);
   });
   it('Modelle: Haiku Standard, Sonnet gründlich', () => {
-    expect(AI_MODELS).toEqual({ fast: 'claude-haiku-5-5', thorough: 'claude-sonnet-5-5' });
+    expect(AI_MODELS).toEqual({ fast: 'claude-haiku-5-5', thorough: 'claude-sonnet-5-6' });
   });
 });
 
@@ -92,8 +92,16 @@ describe('sanitizeRequest', () => {
       talks: [],
       openTodos: [],
       ziele: [],
+      bereiche: [],
+      team: [],
     },
   };
+  it('Bereiche und Team stehen im Prompt', () => {
+    const context = { ...base.context, bereiche: ['Verein', 'Team'], team: ['Anna', 'Ben'] };
+    const text = buildUserPrompt(sanitizeRequest({ ...base, context }));
+    expect(text).toContain('Bereiche für To-dos: Verein | Team');
+    expect(text).toContain('Owner von To-dos): Anna | Ben');
+  });
   it('lässt eigene Texte unverändert', () => {
     const mail = `Von a@b.de, Tel 0170 1234567, https://x.de ${'x'.repeat(5000)}`;
     const r = sanitizeRequest({ ...base, free: [mail], extra: ['an a@b.de'] });
@@ -255,9 +263,7 @@ describe('parsePlan', () => {
     expect(plan.hr[0]?.note).toMatch(/eins[\s\S]*zwei/);
   });
   it('übernimmt reply, Müll ergibt leeren Plan', () => {
-    expect(parsePlan({ reply: '  Hallo! Mail an a@b.de  ' }).reply).toBe(
-      'Hallo! Mail an a@b.de',
-    );
+    expect(parsePlan({ reply: '  Hallo! Mail an a@b.de  ' }).reply).toBe('Hallo! Mail an a@b.de');
     expect(parsePlan('x')).toEqual({
       todo: [],
       hr: [],

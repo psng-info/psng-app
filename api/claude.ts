@@ -201,6 +201,14 @@ export async function POST(request: Request): Promise<Response> {
     if (msg.stop_reason === 'max_tokens') {
       return fail(502, 'too_long', 'Die Antwort wurde zu lang. Weniger auf einmal verarbeiten.');
     }
+    // Sonnet 5.6 meldet so eine Antwort, die nicht zum Schema passt. Das SDK kennt den Wert noch nicht.
+    if ((msg.stop_reason as string) === 'schema_enforcement_failed') {
+      return fail(
+        502,
+        'invalid_json',
+        'Claude hat keine verwertbare Antwort geliefert. Nochmal versuchen.',
+      );
+    }
     const text = msg.content.find((b) => b.type === 'text')?.text ?? '';
     let parsed: unknown;
     try {

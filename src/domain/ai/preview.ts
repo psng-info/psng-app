@@ -23,6 +23,8 @@ interface Base {
   ok: boolean;
   /** Was nicht übernommen wird und warum, damit nichts still verloren geht. */
   skipped: string[];
+  /** Etwas fehlt, geschrieben werden kann trotzdem. */
+  hint?: string;
   /** Gesetzt = nicht schreibbar (Grund steht hier), Haken ist aus und gesperrt. */
   blocked?: string;
 }
@@ -48,6 +50,8 @@ export interface Lookup {
   talk: (key: string) => { raw: Rec } | undefined;
   /** Vorname oder Kürzel → Kürzel für die Spalte Owner. undefined = niemand im Team. */
   owner: (name: string) => string | undefined;
+  /** Bereiche, die es im Sheet schon gibt. */
+  areas: readonly string[];
 }
 
 const TODO_ENUMS: Record<string, readonly string[]> = {
@@ -131,14 +135,31 @@ export function buildPreview(
 ): PreviewItem[] {
   const items: PreviewItem[] = [];
 
-  const ownerOf = (v: string): string => {
-    if (!v.trim()) return '';
-    const kuerzel = look.owner(v);
-    if (!kuerzel) throw new Error(`„${v}“ ist nicht im Team.`);
-    return kuerzel;
+  /** „Anna, Ben“ oder „Anna und Ben“ → Kürzel mit Komma, dazu wer nicht im Team ist. */
+  const ownersOf = (v: string): { owner: string; unknown: string[] } => {
+    const whole = look.owner(v);
+    if (whole) return { owner: whole, unknown: [] };
+    const known = new Set<string>();
+    const unknown: string[] = [];
+    for (const name of v.split(/[,;/&+]|\sund\s/).map((n) => n.trim())) {
+      if (!name) continue;
+      const kuerzel = look.owner(name);
+      if (kuerzel) known.add(kuerzel);
+      else unknown.push(name);
+    }
+    return { owner: [...known].join(', '), unknown };
   };
+  const notInTeam = (names: string[]): string =>
+    `${names.map((n) => `„${n}“`).join(', ')} ${names.length > 1 ? 'sind' : 'ist'} nicht im Team.`;
+  /** Schreibweise wie im Sheet („verein“ → „Verein“), sonst fehlt das To-do im Filter. */
+  const areaOf = (v: string): string => look.areas.find((a) => norm(a) === norm(v)) ?? v.trim();
   const checkTodo = (col: string, v: string): string => {
-    if (col === 'Owner') return ownerOf(v);
+    if (col === 'Owner') {
+      const { owner, unknown } = ownersOf(v);
+      if (unknown.length) throw new Error(notInTeam(unknown));
+      return owner;
+    }
+    if (col === 'Bereich') return areaOf(v);
     const allowed = TODO_ENUMS[col];
     if (allowed && !allowed.includes(v)) throw new Error(`„${v}“ ist nicht erlaubt.`);
     if (!TODO_DATES.has(col) || !v.trim()) return v;
@@ -242,12 +263,13 @@ export function buildPreview(
   for (const c of plan.new) {
     const skipped: string[] = [];
     const fields: Rec = { ...c.set };
-    try {
-      if (fields['Owner']) fields['Owner'] = ownerOf(fields['Owner']);
-    } catch (e) {
-      delete fields['Owner'];
-      skipped.push(`Owner: ${e instanceof Error ? e.message : ''}`);
+    if (fields['Owner']) {
+      const { owner, unknown } = ownersOf(fields['Owner']);
+      if (owner) fields['Owner'] = owner;
+      else delete fields['Owner'];
+      if (unknown.length) skipped.push(`Owner: ${notInTeam(unknown)}`);
     }
+    if (fields['Bereich']?.trim()) fields['Bereich'] = areaOf(fields['Bereich']);
     const errs = Object.values(validateNewTodo(fields as NewTodoInput));
     const lines = Object.entries(fields)
       .filter(([, v]) => v.trim())
@@ -261,6 +283,9 @@ export function buildPreview(
       skipped,
       ok: errs.length === 0,
       fields,
+      ...(fields['Bereich']
+        ? {}
+        : { hint: 'Bereich fehlt. So taucht das To-do in keinem Bereich auf.' }),
       ...(errs[0] ? { blocked: errs[0] } : {}),
     };
     items.push(item);

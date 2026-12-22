@@ -1,7 +1,9 @@
 import { formatDate } from '@/domain/dates';
 import type { Person } from '@/domain/hr';
+import type { Person as Member } from '@/domain/people';
 import { cell } from '@/domain/talks/steps';
 import type { Talk } from '@/domain/talks/types';
+import { norm } from '@/domain/text';
 import type { Todo } from '@/domain/todos';
 import { type AiMode, type AiPlan, type AiRequest, CONTEXT_COLS, LIMITS, pickCols } from './plan';
 import type { Queue } from './queue';
@@ -11,6 +13,16 @@ export interface RequestData {
   /** Nur mit Rolle hr befüllen. */
   people: Person[];
   talks: Talk[];
+  /** Kernteam aus dem Tab Zugang. Es gehen nur Vornamen mit. */
+  team: Member[];
+}
+
+/** So heißt jemand gegenüber Claude: Vorname, bei zwei gleichen das Kürzel. */
+function teamNames(team: Member[]): string[] {
+  const first = (p: Member): string => p.aliases[0] ?? p.name;
+  return team.map((p) =>
+    team.some((o) => o !== p && norm(first(o)) === norm(first(p))) ? p.kuerzel : first(p),
+  );
 }
 
 /** Schritt-Stand eines Talks als eine Zeile Text, z. B. „Anfrage: erledigt (Polina); Zusage: offen“. */
@@ -146,6 +158,8 @@ export function buildRequest(
             )
         : [],
       ziele: [...new Set(data.todos.map((t) => t.goal).filter(Boolean))],
+      bereiche: [...new Set(data.todos.map((t) => t.area).filter(Boolean))],
+      team: teamNames(data.team),
     },
   };
   return { request, restore: (plan) => mapPeople(plan, (a) => real.get(a)) };

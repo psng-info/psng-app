@@ -18,6 +18,7 @@ const look: Lookup = {
       : undefined,
   talk: (key) => (key === 'k' ? { raw: { Status: 'angefragt', Ort: 'Aula' } } : undefined),
   owner: (name) => ({ anna: 'AB', ab: 'AB', ben: 'BC' })[name.toLowerCase()],
+  areas: ['Verein', 'Team'],
 };
 
 describe('buildPreview', () => {
@@ -100,6 +101,38 @@ describe('buildPreview', () => {
     const [item] = buildPreview(plan, look);
     expect(item && 'set' in item ? item.set : null).toEqual({ Status: 'läuft' });
     expect(item?.skipped[0]).toContain('Bitte direkt ändern');
+  });
+
+  it('Owner: mehrere werden einzeln aufgelöst, Unbekannte fallen einzeln weg', () => {
+    const add = (Owner: string) =>
+      buildPreview({ ...emptyPlan(), new: [{ set: { 'To-do': 'Neu', Owner }, why: '' }] }, look)[0];
+    expect(add('Anna, Ben')).toMatchObject({ fields: { Owner: 'AB, BC' }, skipped: [] });
+    expect(add('Anna und Ben')).toMatchObject({ fields: { Owner: 'AB, BC' }, skipped: [] });
+    expect(add('Ben, Niemand')).toMatchObject({
+      fields: { Owner: 'BC' },
+      skipped: ['Owner: „Niemand“ ist nicht im Team.'],
+    });
+    const plan = {
+      ...emptyPlan(),
+      todo: [{ id: 'T1', set: { Owner: 'Anna, Ben' }, note: '', why: '' }],
+    };
+    expect(buildPreview(plan, look)[0]?.lines).toEqual([
+      { col: 'Owner', old: 'AB', next: 'AB, BC' },
+    ]);
+  });
+
+  it('Bereich: Schreibweise wie im Sheet, ohne Bereich ein Hinweis', () => {
+    const add = (set: Rec) =>
+      buildPreview(
+        { ...emptyPlan(), new: [{ set: { 'To-do': 'Neu', ...set }, why: '' }] },
+        look,
+      )[0];
+    expect(add({ Bereich: 'verein' })).toMatchObject({ fields: { Bereich: 'Verein' } });
+    expect(add({ Bereich: 'verein' })?.hint).toBeUndefined();
+    expect(add({})).toMatchObject({
+      ok: true,
+      hint: expect.stringContaining('Bereich fehlt') as string,
+    });
   });
 
   it('Owner: Vorname wird Kürzel, Unbekannte werden gemeldet statt geschrieben', () => {

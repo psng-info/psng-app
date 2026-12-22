@@ -59,7 +59,7 @@ export async function propose(
 
   const { request, restore } = buildRequest(
     queue,
-    { todos, people, talks },
+    { todos, people, talks, team: src.team },
     {
       mode: 'thorough',
       today,
@@ -79,6 +79,7 @@ export async function propose(
     person: (key) => personByKey.get(key),
     talk: (key) => talkByKey.get(key),
     owner: (name) => kuerzelOf(src.team, name),
+    areas: [...new Set(todos.map((t) => t.area).filter(Boolean))],
   };
   const plan = restore(await requestPlan(request, getToken));
   const items = buildPreview(withDefaultOwner(plan, src.me), look, opts?.prevItems);

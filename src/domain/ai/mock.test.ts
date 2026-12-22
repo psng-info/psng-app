@@ -20,6 +20,8 @@ const req = (p: Partial<AiRequest>): AiRequest => ({
     talks: [],
     openTalks: [],
     ziele: [],
+    bereiche: [],
+    team: [],
   },
   ...p,
 });
@@ -37,6 +39,8 @@ describe('mockPlan (deterministisch)', () => {
           talks: [],
           openTalks: [],
           ziele: [],
+          bereiche: [],
+          team: [],
         },
       }),
     );
@@ -60,6 +64,8 @@ describe('mockPlan (deterministisch)', () => {
         talks: [],
         openTalks: [],
         ziele: [],
+        bereiche: [],
+        team: [],
       },
     });
     const plan = mockPlan(base);
