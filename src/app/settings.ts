@@ -91,9 +91,9 @@ export function resetSettingsMemory(): void {
 
 const isOnOff = (v: string): v is 'on' | 'off' => v === 'on' || v === 'off';
 
-/** Mood-Meter anzeigen? Standard: an. */
+/** Mood-Meter anzeigen? Standard: aus. */
 export function useMoodEnabled(): [boolean, (on: boolean) => void] {
-  const [value, set] = useSetting<'on' | 'off'>('psng-mood', 'on', isOnOff);
+  const [value, set] = useSetting<'on' | 'off'>('psng-mood', 'off', isOnOff);
   const setOn = useCallback((on: boolean) => set(on ? 'on' : 'off'), [set]);
   return [value === 'on', setOn];
 }

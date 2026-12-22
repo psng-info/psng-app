@@ -65,12 +65,12 @@ describe('useSetting', () => {
 });
 
 describe('Einstellungen der App', () => {
-  it('Mood-Meter ist standardmäßig an und lässt sich ausschalten', () => {
+  it('Mood-Meter ist standardmäßig aus und lässt sich einschalten', () => {
     const { result } = renderHook(() => useMoodEnabled());
-    expect(result.current[0]).toBe(true);
-    act(() => result.current[1](false));
     expect(result.current[0]).toBe(false);
-    expect(localStorage.getItem('psng-mood')).toBe('off');
+    act(() => result.current[1](true));
+    expect(result.current[0]).toBe(true);
+    expect(localStorage.getItem('psng-mood')).toBe('on');
   });
 
   it('KI-Funktionen sind standardmäßig aus und lassen sich einschalten', () => {
