@@ -59,7 +59,7 @@ Regeln:
 4. **KI (v2, ADR 0010, `VITE_AI=on`, pro Gerät in den Einstellungen einschaltbar):** „KI-Chat“ für freien Text und „Mit Claude verarbeiten“ für Vorgemerktes: Notizen rein, Vorschlag für Sheet-Änderungen raus, Vorschau, erst nach Klick schreiben. Als Vercel Function (`api/claude.ts`), API-Schlüssel nur als Umgebungsvariable bei Vercel. Die Function prüft das Google-Token (nur Leute aus `Zugang`), begrenzt Anfragen pro Person und Tag und schickt aus den Sheets keine Kontaktdaten. Selbst eingegebener Text geht unverändert mit, das steht als Hinweis am Feld. Modell ist Sonnet (`claude-sonnet-5-6`, Modus `thorough`), Haiku (`claude-haiku-5-5`) ist als sparsamer Modus vorbereitet. Ausgabenlimit in der Claude Console.
 
 ## Design
-- **Richtung:** ruhig, wissenschaftlich, seriös. Kein Counterculture- oder Esoterik-Look. Marke PSNG: Rosé/Pink (`#c94a6e`, `#dc776b`). Schriften selbst gehostet (fontsource): Space Grotesk (Überschriften), Atkinson Hyperlegible (Text), IBM Plex Mono (Zahlen, IDs).
+- **Richtung:** ruhig, wissenschaftlich, seriös. Kein Counterculture- oder Esoterik-Look. Marke PSNG: Rosé/Pink (`#c94a6e`, `#dc776b`). Schriften selbst gehostet (fontsource): Space Grotesk (Überschriften), Atkinson Hyperlegible (Text, nur die 0 aus Space Grotesk, damit sie keinen Strich hat), IBM Plex Mono (Zahlen, IDs).
 - **Frosted Glass, dosiert:** halbtransparente Flächen mit `backdrop-filter: blur(16px) saturate(140%)` über einem weichen Farbverlauf. Nur für Rahmen-Elemente (Kopfzeile, Tab-Leiste, Bottom-Sheet, Aktionsleiste). Listen und Text auf fast deckenden Flächen.
   - Fallback `@supports not (backdrop-filter: blur(1px))`: deckend.
   - `prefers-reduced-transparency: reduce` und `prefers-contrast: more`: deckend.
