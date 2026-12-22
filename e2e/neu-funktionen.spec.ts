@@ -22,7 +22,7 @@ test('Feedback: aus der Seitenleiste öffnen, ausfüllen, absenden', async ({ pa
 
 test('Logo: sieben schnelle Klicks zeigen die Überraschung', async ({ page }) => {
   await page.goto('/#/todos');
-  const logo = page.getByRole('link', { name: 'Zur Startseite' }).first();
+  const logo = page.getByRole('link', { name: /Willkommensseite/ }).first();
   for (let i = 0; i < 7; i++) await logo.click();
   await expect(page.getByRole('status').filter({ hasText: 'Gut gefunden' })).toBeVisible();
 });

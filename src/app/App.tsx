@@ -7,6 +7,7 @@ import { AiProvider } from '@/features/ai/AiProvider';
 import { AccessGate } from '@/features/access/AccessGate';
 import { useHasRole } from '@/features/access/CurrentUser';
 import { Welcome } from '@/features/access/Welcome';
+import { StartView } from '@/features/start/StartView';
 import { BpsaView } from '@/features/bpsa';
 import { FeedbackBanner, FeedbackProvider } from '@/features/feedback';
 import { HelpView, IntroBanner, IntroProvider } from '@/features/help';
@@ -94,6 +95,7 @@ function Shell() {
       >
         <IntroBanner />
         <FeedbackBanner />
+        {route.view === 'start' && <StartView />}
         {route.view === 'talks' && <TalksView param={route.param} />}
         {route.view === 'todos' && (
           <TodosRoute

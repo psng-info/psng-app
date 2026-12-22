@@ -27,6 +27,9 @@ describe('parseHash', () => {
     expect(parseHash('#/todos')).toEqual({ view: 'todos' });
     expect(parseHash('#/kandidaten')).toEqual({ view: 'kandidaten' });
   });
+  it('erkennt start', () => {
+    expect(parseHash('#/start')).toEqual({ view: 'start' });
+  });
   it('erkennt bpsa', () => {
     expect(parseHash('#/bpsa')).toEqual({ view: 'bpsa' });
   });

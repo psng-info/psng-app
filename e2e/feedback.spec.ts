@@ -22,9 +22,18 @@ test('Feedback: aus der Hilfe öffnen, prüfen, absenden, Dank-Hinweis', async (
   ).toBeVisible();
 });
 
-test('Logo führt zur Startseite', async ({ page }) => {
+test('Logo führt zur Willkommensseite, von dort zu den To-dos', async ({ page }) => {
   await page.goto('/#/hilfe');
-  await page.getByRole('link', { name: 'Zur Startseite' }).first().click();
+  await page
+    .getByRole('link', { name: /Willkommensseite/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/#\/start$/);
+  await expect(page.getByRole('heading', { name: /^Schön, dass du da bist/ })).toBeVisible();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /^To-dos/ })
+    .click();
   await expect(page).toHaveURL(/#\/todos$/);
 });
 

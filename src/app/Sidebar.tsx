@@ -52,7 +52,7 @@ export function Sidebar({
   );
 }
 
-/** Logo und Name, führt zur Startseite. 7 Klicks in 3 Sekunden lösen eine kleine Überraschung aus. */
+/** Logo und Name, führt zur Willkommensseite. 7 Klicks in 3 Sekunden lösen eine kleine Überraschung aus. */
 export function HomeLink({ className }: { className?: string }) {
   const [toast, setToast] = useState<ToastData | null>(null);
   const [bloom, setBloom] = useState(0);
@@ -72,12 +72,12 @@ export function HomeLink({ className }: { className?: string }) {
   return (
     <>
       <a
-        href="#/todos"
-        aria-label="Zur Startseite"
+        href="#/start"
+        aria-label="PSNG Orga, zur Willkommensseite"
         onClick={(e) => {
           e.preventDefault();
           onSecret();
-          navigate('todos');
+          navigate('start');
         }}
         className={cn(
           'hover:bg-line/60 flex min-h-11 items-center gap-3 rounded-lg px-2 py-1 transition-colors',

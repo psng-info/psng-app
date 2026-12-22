@@ -150,7 +150,7 @@ Nur für die Rolle `koordination`. Ansicht `#/timeline`, Sheet „PSNG Timeline�
 - **Feedback:** Eigenes Sheet „PSNG Orga-App Feedback“ im Drive-Ordner IT, Tab `Feedback`, Spalten Zeitstempel, Name, E-Mail, Bewertung, Was hilft, Was stört oder fehlt, Idee, Ansicht (über die Kopfzeile gefunden, nur anhängen, nie lesen außer der Kopfzeile). Formular als Sheet (rechts am Desktop, unten mobil): Name (aus Zugang vorausgefüllt, Pflicht), Bewertung 1 bis 5 (freiwillig), drei Textfelder (mindestens eines gefüllt). E-Mail kommt automatisch aus der Anmeldung, Ansicht ist nur der Bereich (`todos`, `todos/alle`, `talks` …), nie eine ID. Formel-Schutz über `safeRow`. Einstiege: `#/hilfe` (oben), `#/einstellungen`, Seitenleiste unten, „Mehr“-Sheet.
 - **Einladung:** Streifen wie der Intro-Streifen, nie gleichzeitig mit ihm, ab der 3. Sitzung (Zähler in localStorage `psng-feedback`), nicht für Rolle `admin`. „Später“ fragt nach 3 weiteren Sitzungen wieder, „Nicht mehr fragen“ ist dauerhaft, nach abgeschicktem Feedback 30 Tage Ruhe. Logik in `src/domain/feedback.ts`.
 - **PSNG intern (`#/hilfe`, dritter Hauptbereich):** Wissen und Beschlüsse, Ablagen im Drive, Prozesse (SOPs). Daten in `src/app/sources.ts` (`INTERN`). HR-Ordner und HR-SOP nur Rolle `hr`.
-- **Logo:** Logo und „PSNG Orga“ in Seitenleiste und Kopfzeile führen zur Startseite `#/todos`.
+- **Logo:** Logo und „PSNG Orga“ in Seitenleiste und Kopfzeile führen zur Willkommensseite `#/start`: Gruß mit Foto, Datum, die sichtbaren Bereiche als Zeilen (eigene überfällige und diese Woche fällige To-dos, nächster Talk) und die Tour. Startseite beim Öffnen bleibt `#/todos`.
 
 ## Kleine Extras
 

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 export type View =
-  'talks' | 'todos' | 'kandidaten' | 'bpsa' | 'timeline' | 'einstellungen' | 'hilfe';
+  'start' | 'talks' | 'todos' | 'kandidaten' | 'bpsa' | 'timeline' | 'einstellungen' | 'hilfe';
 /** Ansicht der To-dos: ohne Angabe „Meine“, mit `alle` die Liste aller To-dos. */
 export type TodoScope = 'meine' | 'alle';
 export interface Route {
@@ -24,6 +24,7 @@ const decode = (s: string | undefined): string | undefined => {
 /**
  * Wandelt einen Hash in eine Route um.
  * `#/todos` (Meine, Startseite), `#/todos/alle`, `#/todos/<ID>`, `#/todos/alle/<ID>`, `#/talks/<Schlüssel>`.
+ * `#/start` ist die Willkommensseite hinter dem Logo.
  * `#/meine` (alter Link) und Unbekanntes führen zu `todos`.
  */
 export function parseHash(hash: string): Route {
@@ -36,6 +37,7 @@ export function parseHash(hash: string): Route {
     const param = decode(second);
     return param ? { view: 'todos', param } : { view: 'todos' };
   }
+  if (first === 'start') return { view: 'start' };
   if (first === 'kandidaten') return { view: 'kandidaten' };
   if (first === 'bpsa') return { view: 'bpsa' };
   if (first === 'timeline') return { view: 'timeline' };
