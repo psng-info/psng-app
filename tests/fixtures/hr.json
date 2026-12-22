@@ -1065,5 +1065,6 @@
    "Recruiting: Soft-Pause. Neuer Pipeline-Status „Pool“.",
    "Lennert"
   ]
- ]
+ ],
+ "members": [[], ["Vorname", "Nachname"], ["Ida", "Brunner"], ["Lasse", "Moritz"]]
 }

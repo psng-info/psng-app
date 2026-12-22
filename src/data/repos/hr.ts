@@ -15,7 +15,7 @@ export const HR_QUERY_KEY = ['hr'] as const;
 /** HR-Daten sind personenbezogen: nie offline speichern, auch nicht über Persister. */
 export const HR_META = { persist: false } as const;
 
-/** Ein batchGet für die vier HR-Tabs. Das Modell baut `buildPeople` in der Domain. */
+/** Ein batchGet für die fünf HR-Tabs. Das Modell baut `buildPeople` in der Domain. */
 export function useHrData() {
   const sheets = useSheets();
   return useQuery({
@@ -25,17 +25,16 @@ export function useHrData() {
     refetchInterval: REFETCH.hr,
     queryFn: async (): Promise<HrRaw> => {
       const r = RANGES.hr;
-      const [kandidaten, abbrueche, formular, notizen] = await sheets.batchGet(SHEET_IDS.hr, [
-        r.kandidaten,
-        r.abbrueche,
-        r.formular,
-        r.notizen,
-      ]);
+      const [kandidaten, abbrueche, formular, notizen, members] = await sheets.batchGet(
+        SHEET_IDS.hr,
+        [r.kandidaten, r.abbrueche, r.formular, r.notizen, r.members],
+      );
       return {
         kandidaten: kandidaten ?? [],
         abbrueche: abbrueche ?? [],
         formular: formular ?? [],
         notizen: notizen ?? [],
+        members: members ?? [],
       };
     },
   });

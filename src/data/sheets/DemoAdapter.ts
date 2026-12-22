@@ -25,6 +25,7 @@ interface HrFixture {
   abbrueche: Values;
   formular: Values;
   notizen: Values;
+  members: Values;
 }
 
 export const DEMO_EMAIL = 'demo@example.org';
@@ -78,6 +79,7 @@ async function loadFixtures(): Promise<Map<string, Values>> {
     [key(SHEET_IDS.hr, TABS.abbrueche), h.abbrueche],
     [key(SHEET_IDS.hr, TABS.formular), h.formular],
     [key(SHEET_IDS.hr, TABS.notizen), h.notizen],
+    [key(SHEET_IDS.hr, TABS.members), h.members],
   ]);
 }
 

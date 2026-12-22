@@ -2,6 +2,7 @@ import { parseDate } from '@/domain/dates';
 import { rowsOf, type Row } from '@/domain/rows';
 import { norm } from '@/domain/text';
 import { flagsOf } from './flags';
+import { isMember, memberNames } from './members';
 import { CLOSED, ONLY_FORM } from './stages';
 import type { HrRaw, Person, Rec } from './types';
 
@@ -51,6 +52,7 @@ export function buildPeople(raw: HrRaw, today: Date): Person[] {
   const abbr = rowsOf(raw.abbrueche).filter((k) => k['Vorname'] || k['Nachname']);
   const form = rowsOf(raw.formular);
   const notes = notesByPerson(rowsOf(raw.notizen));
+  const members = memberNames(raw.members);
 
   const formByMail = new Map<string, Row>();
   const formByName = new Map<string, Row>();
@@ -72,6 +74,7 @@ export function buildPeople(raw: HrRaw, today: Date): Person[] {
     const fa =
       (mail ? formByMail.get(norm(mail)) : undefined) ?? formByName.get(norm(name)) ?? null;
     const active = !CLOSED.has(status);
+    const member = isMember(members, name);
     const stage =
       status === 'Neu eingegangen' ? (fa ? 'Bereit für 1:1' : 'Formular fehlt') : status;
     return {
@@ -88,8 +91,9 @@ export function buildPeople(raw: HrRaw, today: Date): Person[] {
       wv,
       note: notes.get(norm(name))?.[0] ?? null,
       notes: notes.get(norm(name)) ?? [],
-      flags: flagsOf({ k, status, isAbbruch, active, last, dl, wv }, today),
+      flags: flagsOf({ k, status, isAbbruch, active, member, last, dl, wv }, today),
       active,
+      member,
       closed: CLOSED.has(stage),
       form: fa,
       formOnly: false,
@@ -142,6 +146,7 @@ export function buildPeople(raw: HrRaw, today: Date): Person[] {
       notes: notes.get(norm(name)) ?? [],
       flags: [{ lvl: 'new', tag: 'Neu', why: 'Formular da, noch keine Zeile im Tab Kandidaten' }],
       active: true,
+      member: isMember(members, name),
       closed: false,
       form: f,
       formOnly: true,

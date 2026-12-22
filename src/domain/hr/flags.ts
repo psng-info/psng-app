@@ -7,6 +7,8 @@ export interface FlagInput {
   status: string;
   isAbbruch: boolean;
   active: boolean;
+  /** Steht im Tab Members. */
+  member: boolean;
   last: Date | null;
   dl: Date | null;
   wv: Date | null;
@@ -20,6 +22,19 @@ export function flagsOf(p: FlagInput, today: Date): Flag[] {
   const { k, status } = p;
   const flags: Flag[] = [];
   const fmt = (d: Date) => formatShort(d, today);
+  const inTeam = status === 'Core' || status === 'Helper';
+
+  // Members ist der letzte Schritt: Wer dort steht, braucht aus der Bewerbung nichts mehr.
+  if (p.member && inTeam) return [];
+  if (p.member && p.active) {
+    return [
+      {
+        lvl: 'warn',
+        tag: 'Status',
+        why: 'Steht schon in Members, Status auf Core oder Helper setzen',
+      },
+    ];
+  }
 
   if (p.active) {
     if (p.dl) {
@@ -86,14 +101,15 @@ export function flagsOf(p: FlagInput, today: Date): Flag[] {
       why: 'Team hat entschieden, innerhalb von 48 h benachrichtigen',
     });
   }
-  if ((status === 'Core' || status === 'Helper') && !yes(k['Integriert'])) {
+  if (inTeam && !yes(k['Integriert'])) {
     flags.push({
       lvl: 'warn',
       tag: 'Integration',
-      why: 'Integrations-Checkliste offen, danach nach Members verschieben',
+      why: 'Integrations-Checkliste offen, danach in Members eintragen',
     });
   }
-  if (p.wv) {
+  // Aufgenommen heißt: Die Wiedervorlage aus der Bewerbung ist erledigt.
+  if (p.wv && !inTeam) {
     const dd = daysFrom(p.wv, today);
     if (dd <= 7) {
       flags.push({

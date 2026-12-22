@@ -35,6 +35,7 @@ export function raw(kandidaten: Record<string, string>[] = [], extra: Partial<Hr
     abbrueche: [[...KHEAD, 'Grund', 'Vorgehen']],
     formular: [['Zeitstempel', 'Vor- und Nachname', 'E-Mail', 'Handynummer', 'Einverständnis']],
     notizen: [['Datum', 'Person', 'Quelle', 'Notiz', 'Von']],
+    members: [],
     ...extra,
   };
 }

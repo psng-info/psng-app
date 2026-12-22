@@ -8,6 +8,7 @@ const base = (o: Partial<FlagInput> = {}): FlagInput => ({
   status: 'Warte auf Termin',
   isAbbruch: false,
   active: true,
+  member: false,
   last: D(25),
   dl: null,
   wv: null,
