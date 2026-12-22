@@ -34,7 +34,7 @@ const COLS = 'sm:grid-cols-[minmax(0,1fr)_8rem_3.5rem_6rem_4.5rem]';
 
 /**
  * Schlüsselziele als schmale Zeilen mit Fortschritt, einklappbar. Der Zustand bleibt im Browser (localStorage).
- * Standard: ausgeklappt. Ein Klick auf ein Ziel zeigt darunter seine To-dos, ein Klick darauf öffnet das Detail.
+ * Standard: zugeklappt, damit die To-dos oben stehen. Ein Klick auf ein Ziel zeigt darunter seine To-dos, ein Klick darauf öffnet das Detail.
  */
 export function GoalsSection({
   goals,
@@ -50,7 +50,7 @@ export function GoalsSection({
   today: Date;
   onOpenTodo: (t: Todo) => void;
 }) {
-  const [open, setOpen] = useStoredFlag('psng-goals-open-v2', true);
+  const [open, setOpen] = useStoredFlag('psng-goals-open-v3', false);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const panelId = useId();
   const left =
@@ -60,7 +60,6 @@ export function GoalsSection({
         ? `noch ${period.daysLeft} Tage`
         : 'Zeitraum vorbei';
   const title = goalsTitle(period.end, today);
-  const late = goals.reduce((n, g) => n + g.late, 0);
   const toggle = (name: string): void =>
     setExpanded((cur) => {
       const next = new Set(cur);
@@ -85,9 +84,6 @@ export function GoalsSection({
           <span className="whitespace-nowrap">{title}</span>
           <span className="text-muted font-body ml-auto flex shrink-0 items-center gap-3 text-[13px] leading-[18px] font-normal whitespace-nowrap">
             {goals.length > 0 && <span className="font-mono tabular-nums">{goals.length}</span>}
-            {late > 0 && (
-              <span className="text-crit font-medium tabular-nums">{late} überfällig</span>
-            )}
             {left && <span className="hidden sm:inline">{left}</span>}
           </span>
         </button>
@@ -169,11 +165,8 @@ export function GoalsSection({
                             <button
                               type="button"
                               onClick={() => onOpenTodo(t)}
-                              className="hover:bg-surface-2 flex min-h-9 w-full items-center gap-3 px-4 py-1.5 pl-10 text-left text-[13px] leading-[18px] transition-colors md:min-h-8"
+                              className="hover:bg-surface-2 flex min-h-11 w-full items-center gap-3 px-4 py-1.5 pl-10 text-left text-[13px] leading-[18px] transition-colors md:min-h-8"
                             >
-                              <span className="text-muted w-10 shrink-0 font-mono whitespace-nowrap">
-                                {t.id}
-                              </span>
                               <span
                                 className={cn(
                                   'min-w-0 flex-1 truncate text-[15px] sm:text-[13px]',

@@ -5,18 +5,10 @@ import { Checkbox } from '@/ui/shadcn/checkbox';
 import type { Person } from '@/domain/people';
 import { Avatar, LogoMark } from '@/ui/blocks';
 import { teamPhoto } from '@/domain/photos';
-import {
-  dueShort,
-  hasNoOwner,
-  isClosedDone,
-  linksByOrg,
-  ownerLabel,
-  ownerPeople,
-  ownerTitle,
-} from './format';
+import { dueShort, hasNoOwner, isClosedDone, ownerLabel, ownerPeople, ownerTitle } from './format';
 
 /**
- * Eine Zeile der To-do-Liste: Checkbox zum Abhaken, ID, Titel mit einer Meta-Zeile, rechts die Fälligkeit.
+ * Eine Zeile der To-do-Liste: Checkbox zum Abhaken, Titel, Person und Fälligkeit. Alles andere steht im Detail.
  * Die ganze Zeile öffnet das Detail, nur die Checkbox ist ein eigener Knopf.
  * Pro Zeile höchstens ein farbiges Merkmal: überfällig (rot, mit Symbol und Text).
  */
@@ -28,7 +20,7 @@ export function TodoRow({
   justDone,
   writable,
   child = false,
-  linked,
+  markBpsa = false,
   conflict,
   offlineHint,
   team = [],
@@ -45,8 +37,8 @@ export function TodoRow({
   writable: boolean;
   /** Verknüpftes BPSA-To-do unter einer PSNG-Zeile. */
   child?: boolean;
-  /** IDs verknüpfter To-dos. */
-  linked: string[];
+  /** BPSA-Zeilen kennzeichnen (Tab To-dos). Im Tab BPSA gehört ohnehin alles dazu. */
+  markBpsa?: boolean;
   conflict?: ConflictInfo | null | undefined;
   offlineHint?: string | undefined;
   /** Das Team aus dem Tab Zugang, löst Kürzel in Vornamen auf. */
@@ -56,11 +48,7 @@ export function TodoRow({
 }) {
   const done = isClosedDone(t);
   const due = dueShort(t, today);
-  const prioA = t.prio === 'A' && !t.isDone;
   const noOwner = hasNoOwner(t);
-  const meta: string[] = [];
-  if (t.area) meta.push(t.area);
-  if (t.waitingFor) meta.push(`wartet auf ${t.waitingFor}`);
   const showCheck = t.source === 'psng';
 
   return (
@@ -69,7 +57,7 @@ export function TodoRow({
       className={cn(
         'border-line hover:bg-surface-2 flex items-center border-t transition-colors first:border-t-0',
         selected && 'bg-surface-2 shadow-[inset_2px_0_0_var(--accent-brand)]',
-        // Ohne Checkbox (BPSA, nur lesen) bleibt die Spalte frei, damit IDs und Titel fluchten. Kinder rücken weiter ein.
+        // Ohne Checkbox (BPSA, nur lesen) bleibt die Spalte frei, damit die Titel fluchten. Kinder rücken weiter ein.
         !showCheck && (child ? 'pl-14 sm:pl-[60px]' : 'pl-11'),
         justDone && 'row-settle',
         t.isDone && !justDone && 'text-muted',
@@ -101,9 +89,6 @@ export function TodoRow({
           'flex min-w-0 flex-1 items-center gap-3 py-[9px] pr-3 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2',
         )}
       >
-        <span className="text-muted hidden w-12 shrink-0 font-mono text-[13px] sm:block lg:max-xl:hidden">
-          {t.id}
-        </span>
         <span className="block min-w-0 flex-1">
           <span
             className={cn(
@@ -113,84 +98,57 @@ export function TodoRow({
           >
             {t.title}
           </span>
-          {/* Unter 640 px steht die Verknüpfung in einer eigenen Zeile, damit die Meta-Zeile nicht gequetscht wird. */}
-          <span className="text-muted mt-0.5 flex min-w-0 flex-col text-[13px] leading-[18px] sm:flex-row sm:items-center sm:gap-x-2">
-            <span className="min-w-0 sm:truncate lg:max-xl:whitespace-normal">
-              {/* Unter 640 px fehlen die Spalten rechts: ID, Fälligkeit und Prio stehen vorn in der Meta-Zeile. */}
-              <span className="sm:hidden lg:max-xl:inline">
-                <span className="font-mono">{t.id}</span>
-                {due.text && (
-                  <span className={cn('font-mono', due.late && 'text-crit font-medium')}>
-                    {' · '}
-                    {due.late && (
-                      <CircleAlert
-                        className="mr-0.5 inline size-3.5 align-[-2px]"
-                        aria-hidden="true"
-                      />
-                    )}
-                    {due.text}
-                    {due.late && <span className="sr-only"> (überfällig)</span>}
-                  </span>
-                )}
-                {prioA && ' · Prio A'}
-                {' · '}
+          <span className="text-muted mt-0.5 block text-[13px] leading-[18px] sm:truncate lg:max-xl:whitespace-normal">
+            {markBpsa && t.source === 'bpsa' && (
+              <span className="text-fg font-medium">
+                <LogoMark org="bpsa" size={16} className="mr-1 align-text-bottom" />
+                BPSA ·{' '}
               </span>
-              {/* Nur unter einer PSNG-Zeile: im Tab BPSA gehört ohnehin alles dazu. */}
-              {child && t.source === 'bpsa' && (
-                <span className="text-fg font-medium">
-                  <LogoMark org="bpsa" size={16} className="mr-1 align-text-bottom" />
-                  BPSA ·{' '}
-                </span>
-              )}
-              <span
-                title={ownerTitle(t)}
-                className={cn(noOwner && !t.isDone && 'text-fg font-medium')}
-              >
-                {ownerPeople(t, team)
-                  .slice(0, 2)
-                  .map((p) => (
-                    <Avatar
-                      key={p.kuerzel}
-                      name={p.name}
-                      member
-                      size={16}
-                      src={teamPhoto(p.name)}
-                      className="mr-1 align-text-bottom"
-                    />
-                  ))}
-                {ownerLabel(t, team)}
-              </span>
-              {meta.map((m) => ` · ${m}`).join('')}
+            )}
+            <span
+              title={ownerTitle(t)}
+              className={cn(noOwner && !t.isDone && 'text-fg font-medium')}
+            >
+              {ownerPeople(t, team)
+                .slice(0, 2)
+                .map((p) => (
+                  <Avatar
+                    key={p.kuerzel}
+                    name={p.name}
+                    member
+                    size={16}
+                    src={teamPhoto(p.name)}
+                    className="mr-1 align-text-bottom"
+                  />
+                ))}
+              {ownerLabel(t, team)}
             </span>
-            {linksByOrg(linked).map(({ org, ids }) => (
-              <span key={org} title={`Verknüpft mit ${ids.join(', ')}`} className="shrink-0">
-                <LogoMark org={org} size={16} className="mr-1 align-text-bottom" />
-                <span className="sr-only">Verknüpft mit </span>
-                {ids.length > 1 && `${ids.length} × `}
-                {org.toUpperCase()}
-                <span className="sr-only"> {ids.join(', ')}</span>
+            {/* Auf schmalen Listen fehlt die Spalte rechts, dann steht die Fälligkeit hinter der Person. */}
+            {due.text && (
+              <span className="sm:hidden lg:max-xl:inline">
+                {' · '}
+                <span
+                  className={cn('font-mono whitespace-nowrap', due.late && 'text-crit font-medium')}
+                >
+                  {due.late && (
+                    <CircleAlert
+                      className="mr-0.5 inline size-3.5 align-[-2px]"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {due.text}
+                  {due.late && <span className="sr-only"> (überfällig)</span>}
+                </span>
               </span>
-            ))}
+            )}
           </span>
           {conflict && (
             <span
               title={conflict.reason}
-              className="text-crit mt-0.5 flex items-center gap-1 text-[13px] leading-[18px]"
+              className="text-muted mt-0.5 flex items-center gap-1 text-[13px] leading-[18px]"
             >
               <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
               {conflict.label}
-            </span>
-          )}
-        </span>
-        {/* Feste Spalte, damit die Kennzeichen untereinander stehen. */}
-        <span className="hidden size-5 shrink-0 sm:block lg:max-xl:hidden">
-          {prioA && (
-            <span
-              title="Prio A"
-              className="border-line-strong text-fg inline-flex size-5 items-center justify-center rounded-[4px] border font-mono text-[11px] font-medium"
-            >
-              <span aria-hidden="true">A</span>
-              <span className="sr-only">Prio A</span>
             </span>
           )}
         </span>

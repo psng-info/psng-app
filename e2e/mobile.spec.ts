@@ -83,6 +83,11 @@ test('Handy: Tastaturhinweise sind ausgeblendet', async ({ page }) => {
   await expect(page.locator('kbd:visible')).toHaveCount(0);
 });
 
+test('Handy: die ersten To-dos stehen ohne Scrollen im Bild', async ({ page }) => {
+  await page.goto('/#/todos');
+  await expect(page.locator('[data-todo-id]').nth(1)).toBeInViewport({ ratio: 1 });
+});
+
 test('Handy: Filter öffnet das Panel direkt unter dem Knopf', async ({ page }) => {
   await page.goto('/#/todos');
   const button = page.getByRole('button', { name: /^Filter/ });
@@ -128,6 +133,7 @@ test.describe('Touch', () => {
   }) => {
     await page.goto('/#/todos');
     const goals = page.locator('[data-tour="goals"]');
+    await goals.getByRole('button', { name: /Schlüsselziele/ }).tap();
     const segment = goals.locator('[data-segment]').first();
     await segment.scrollIntoViewIfNeeded();
     await segment.tap();

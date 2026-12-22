@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UndoProvider } from '@/app/undo';
 import { AuthContext, type AuthState } from '@/auth/useAuth';
@@ -53,16 +53,17 @@ afterEach(() => {
 describe('BpsaView', () => {
   it('zeigt Zeilen ohne Schreibaktionen und mit Verknüpfung', async () => {
     setup(['kern', 'bpsa'], 'bpsa');
-    await screen.findAllByText('B01');
-    const card = document.querySelector('[data-todo-id="B01"]') as HTMLElement;
+    await waitFor(() => expect(document.querySelector('[data-todo-id="B01"]')).not.toBeNull());
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('button', { name: /Notiz/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Neues To-do' })).toBeNull();
-    await waitFor(() => expect(card).toHaveTextContent('T52'));
     expect(screen.getByRole('link', { name: /Im Sheet bearbeiten/ })).toHaveAttribute(
       'rel',
       'noopener noreferrer',
     );
+    // Verknüpfungen stehen im Detail, nicht in der Zeile.
+    fireEvent.click(document.querySelector('[data-todo-id="B01"] [data-todo-open]') as Element);
+    expect(await within(await screen.findByRole('dialog')).findByText('T52')).toBeInTheDocument();
   });
 
   it('ohne Rolle bpsa wird das BPSA-Sheet nie gelesen', async () => {

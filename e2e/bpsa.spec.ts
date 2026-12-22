@@ -14,7 +14,6 @@ const rows = (page: Page) => page.locator('li[data-todo-id]');
 test('Zeilen mit Verknüpfung öffnen das Detail und führen zum PSNG-To-do', async ({ page }) => {
   const row = page.locator('li[data-todo-id="B01"]');
   await expect(row).toBeVisible();
-  await expect(row).toContainText('T52');
   await row.getByRole('button').click();
   const detail = page.getByRole('complementary', { name: 'Detail' });
   await expect(detail.getByRole('heading', { level: 3 })).toBeVisible();
@@ -49,7 +48,8 @@ test('PSNG-To-dos zeigen die Verknüpfung zurück (Rolle bpsa)', async ({ page }
   await page.goto('/#/todos/alle/T52');
   const detail = page.getByRole('complementary', { name: 'Detail' });
   await expect(detail.getByRole('button', { name: /B01/ })).toBeVisible();
-  await expect(page.locator('[data-todo-id="T52"]')).toContainText('B01');
+  // In der Zeile steht sie nicht, damit die Liste ruhig bleibt.
+  await expect(page.locator('[data-todo-id="T52"]')).not.toContainText('BPSA');
 });
 
 test('Einstellungen: BPSA ausblenden entfernt Tab, To-dos und Verknüpfungen, auch nach Neuladen', async ({

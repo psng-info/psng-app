@@ -226,7 +226,7 @@ export function TodoDetail({
       )}
 
       {conflict && (
-        <p className="text-crit flex items-start gap-2 text-[15px]" title={conflict.reason}>
+        <p className="flex items-start gap-2 text-[15px]" title={conflict.reason}>
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {conflict.reason ?? conflict.label}
         </p>

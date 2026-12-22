@@ -110,13 +110,13 @@ Nur für die Rolle `bpsa`. Sheet `1avCLBCcHPuVjUGJbWeNXFikxHw9cHQzM6aQhsij8ueE`,
 ## To-dos: Meine und Alle (Startseite, ADR 0007)
 Ein Tab „To-dos“ mit Umschalter „Meine (n) | Alle (n)“ (n = offene). Routen: `#/todos` (Meine, Startseite und Fallback für unbekannte Routen), `#/todos/alle`, `#/todos/<ID>` und `#/todos/alle/<ID>` (Detail offen). `#/meine` (alter Link) leitet auf `#/todos` um. Logik: `src/domain/todos/list.ts` (`buildList`), `mine.ts`, `view.ts`.
 
-**Kopf:** Titel, Umschalter, Suche, „Neues To-do“. Darunter die Schlüsselziele, dann eine Filterzeile mit Status, Bereich, Bearbeitet (unter 1024 px hinter dem Knopf „Filter“).
+**Kopf:** Titel, Umschalter, Suche, „Neues To-do“. Die Filter (Status, Bereich, Bearbeitet) liegen auf allen Größen hinter dem Knopf „Filter“, eine Zahl am Knopf zeigt, wie viele aktiv sind. Darunter die Schlüsselziele, zugeklappt eine Zeile, damit die Liste oben beginnt.
 
 **Meine:** Auswahl `belongsTo(todo, person, koordinationHolders)` über PSNG und (mit Rolle `bpsa`) BPSA. Status: Standard offen, leer, läuft und wartet, Schalter „auch geparkt“. Ist eine BPSA-Zeile mit einer ausgewählten PSNG-Zeile verknüpft (beide Richtungen), steht sie eingerückt darunter und nicht noch einmal separat. BPSA-Zeilen haben keine Checkbox (nur lesen). Filter: Bereich, Bearbeitet. „Ansicht als“ gibt es nicht mehr.
 
-**Alle:** alle PSNG-To-dos. Oben die Ziele als schmale Zeilen mit Fortschritt, einklappbar (Zustand im Browser, `localStorage`, Standard offen, in „Meine“ und „Alle“ gleich, Kinder immer vollständig, Fortschritt bezieht sich aufs ganze Ziel). Filter: Person (über `belongsTo`), Bereich, Bearbeitet, Erledigte zeigen.
+**Alle:** alle PSNG-To-dos. Oben die Ziele als schmale Zeilen mit Fortschritt, einklappbar (Zustand im Browser, `localStorage`, Standard zugeklappt, in „Meine“ und „Alle“ gleich, Kinder immer vollständig, Fortschritt bezieht sich aufs ganze Ziel). Filter: Person (über `belongsTo`), Bereich, Bearbeitet, Erledigte zeigen.
 
-**Liste:** Gruppen nach Fälligkeit (Überfällig, Diese Woche, Später, Ohne Deadline, Geparkt, Erledigt), leere fehlen. Eine Zeile pro To-do: Checkbox, ID, Titel mit Meta-Zeile (Owner-Kürzel oder „Ohne Owner“, Bereich, „wartet auf X“, Verknüpfungen), rechts Prio-A-Kennzeichen und Fälligkeit (überfällig mit Symbol und Text „14 T. drüber“). Ganze Zeile öffnet das Detail, die Checkbox hakt ab.
+**Liste:** Gruppen nach Fälligkeit (Überfällig, Diese Woche, Später, Ohne Deadline, Geparkt, Erledigt), leere fehlen. Eine Zeile pro To-do: Checkbox, Titel, Person (oder „Ohne Owner“) und Fälligkeit (überfällig mit Symbol und Text „14 T. drüber“). ID, Bereich, Prio, „wartet auf“ und Verknüpfungen stehen nur im Detail. Ausnahmen: „BPSA“ an BPSA-Zeilen (sie haben keine Checkbox) und der Widerspruch zum HR-Sheet (Rolle `hr`). Ganze Zeile öffnet das Detail, die Checkbox hakt ab.
 
 **Detail:** ab 1024 px rechte Spalte (sticky, eigener Scroll), darunter Bottom-Sheet. Inhalt: Abhaken (oder „Wieder öffnen“), Owner (Auswahl aus dem Team mit Kürzel, schreibt in die Spalte `Owner`; fehlt die Spalte: Text und Hinweis „Spalte Owner fehlt noch im Sheet“), Deadline, Prio, Bereich, Ziel, Nächster Schritt, Wartet auf, Delegiert an, Kontext, Link, Verknüpft, Notiz (anhängen, wie bisher mit Datum), erfasst und bearbeitet, „Im Sheet öffnen“. BPSA-Zeilen sind nur lesbar.
 

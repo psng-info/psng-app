@@ -77,11 +77,4 @@ export const isSafeLink = (s: string): boolean => /^https:\/\//.test(s);
 /** Zu welcher Organisation gehört eine To-do-ID? BPSA-IDs beginnen mit B, PSNG-IDs mit T. */
 export const orgOf = (id: string): 'psng' | 'bpsa' => (/^b/i.test(id.trim()) ? 'bpsa' : 'psng');
 
-/** Verknüpfte IDs je Organisation, damit die Zeile ein Logo statt mehrerer IDs zeigt. */
-export function linksByOrg(ids: readonly string[]): { org: 'psng' | 'bpsa'; ids: string[] }[] {
-  return (['psng', 'bpsa'] as const)
-    .map((org) => ({ org, ids: ids.filter((id) => orgOf(id) === org) }))
-    .filter((g) => g.ids.length > 0);
-}
-
 export type { ConflictFn };

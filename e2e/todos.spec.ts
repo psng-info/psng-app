@@ -24,7 +24,8 @@ test('Klickpfad: Meine, Alle, Status, Detail, Abhaken mit Rückgängig, Owner', 
   await expect(page.locator('[data-todo-id="T104"]')).toBeVisible();
   await expect(page.locator('[data-todo-id]')).toHaveCount(28);
 
-  // Status „Überfällig“.
+  // Status „Überfällig“, die Filter liegen hinter dem Knopf.
+  await page.getByRole('button', { name: /^Filter/ }).click();
   const status = page
     .getByRole('group', { name: 'Filter' })
     .getByRole('combobox', { name: 'Status' });
@@ -128,6 +129,7 @@ test('BPSA-Zeile steht eingerückt unter der verknüpften PSNG-Zeile; auch gepar
   await expect(page.locator('[data-todo-id="B02"]').getByRole('checkbox')).toHaveCount(0);
 
   await expect(page.locator('[data-todo-id="T18"]')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Filter/ }).click();
   await page.getByLabel('auch geparkt').check();
   await expect(page.locator('[data-todo-id="T18"]')).toBeVisible();
 });

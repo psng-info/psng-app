@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makePerson } from '@/domain/people';
 import { parseTodos } from '@/domain/todos';
 import { TODAY, TODO_HEADER } from '@/domain/todos/test-helpers';
-import { hasNoOwner, linksByOrg, ownerLabel, ownerPeople, ownerTitle } from './format';
+import { hasNoOwner, ownerLabel, ownerPeople, ownerTitle } from './format';
 
 const HEADER = [...TODO_HEADER, 'Owner'];
 const todo = (row: Record<string, string>) =>
@@ -20,14 +20,6 @@ describe('Owner-Anzeige', () => {
     const t = todo({ ID: 'T3', Status: 'offen', 'Delegiert an': 'Anna' });
     expect(ownerLabel(t, team)).toBe('Anna');
     expect(ownerPeople(t, team).map((p) => p.name)).toEqual(['Anna Beispiel']);
-  });
-
-  it('Verknüpfungen nach Organisation', () => {
-    expect(linksByOrg(['B12', 'T52', 'B3'])).toEqual([
-      { org: 'psng', ids: ['T52'] },
-      { org: 'bpsa', ids: ['B12', 'B3'] },
-    ]);
-    expect(linksByOrg([])).toEqual([]);
   });
 
   it('unbekannte Kürzel bleiben, ohne Owner heißt es „Ohne Owner“', () => {

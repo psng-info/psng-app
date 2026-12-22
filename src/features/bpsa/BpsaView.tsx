@@ -277,7 +277,6 @@ export function BpsaView() {
                         pending={false}
                         justDone={false}
                         writable={false}
-                        linked={(links.get(t.id.toUpperCase()) ?? []).map((l) => l.id)}
                         team={team}
                         onOpen={open}
                         onToggle={noop}
