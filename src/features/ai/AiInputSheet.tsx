@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { LIMITS } from '@/domain/ai/plan';
 import { queueCount } from '@/domain/ai/queue';
 import { controlClass } from '@/ui/blocks/fields';
 import { cn } from '@/ui/lib/utils';
@@ -26,7 +27,8 @@ export function AiInputSheet({ onProcess }: { onProcess: (wantReply: boolean) =>
   if (!ai) return null;
 
   const trimmed = text.trim();
-  const canProcess = Boolean(trimmed || queueCount(ai.queue) > 0);
+  const tooLong = trimmed.length > LIMITS.freeChars;
+  const canProcess = !tooLong && Boolean(trimmed || queueCount(ai.queue) > 0);
 
   const handleProcess = (): void => {
     if (!canProcess) return;
@@ -38,7 +40,7 @@ export function AiInputSheet({ onProcess }: { onProcess: (wantReply: boolean) =>
   };
 
   const handleQueue = (): void => {
-    if (!trimmed) return;
+    if (!trimmed || tooLong) return;
     ai.addFree(trimmed);
     setText('');
     ai.closeInput();
@@ -46,10 +48,10 @@ export function AiInputSheet({ onProcess }: { onProcess: (wantReply: boolean) =>
 
   return (
     <Sheet open={ai.inputOpen} onOpenChange={(open) => !open && ai.closeInput()}>
-      <SheetContent className="max-h-[92dvh]">
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      <SheetContent className="mx-auto max-h-[92dvh] w-full max-w-3xl">
+        <div className="flex flex-col gap-4">
           <SheetHeader>
-            <SheetTitle>Text mit Claude verarbeiten</SheetTitle>
+            <SheetTitle>KI-Chat</SheetTitle>
             <SheetDescription>
               Füge eine E-Mail, Chat-Nachricht oder Notizen ein. Claude schlägt passende Änderungen
               vor.
@@ -70,6 +72,12 @@ export function AiInputSheet({ onProcess }: { onProcess: (wantReply: boolean) =>
             />
           </div>
 
+          {tooLong && (
+            <p role="alert" className="text-crit text-sm">
+              Zu lang: höchstens {LIMITS.freeChars.toLocaleString('de-DE')} Zeichen, gerade{' '}
+              {trimmed.length.toLocaleString('de-DE')}. Bitte kürzen oder aufteilen.
+            </p>
+          )}
           <p className="text-muted text-sm">{AI_HINT}</p>
 
           <label htmlFor={replyId} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
@@ -105,7 +113,7 @@ export function AiInputSheet({ onProcess }: { onProcess: (wantReply: boolean) =>
             Mit Claude verarbeiten
           </Button>
           {trimmed ? (
-            <Button type="button" variant="outline" onClick={handleQueue}>
+            <Button type="button" variant="outline" disabled={tooLong} onClick={handleQueue}>
               Nur vormerken
             </Button>
           ) : (

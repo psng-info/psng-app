@@ -154,7 +154,7 @@ Ein Tab „To-dos“ mit Umschalter „Meine (n) | Alle (n)“ (n = offene). Rou
 ## KI v2: „Mit Claude verarbeiten“ (in Arbeit, aus)
 Entscheidung und Datenschutz: `docs/decisions/0010-ki-function.md`. Stand: Kern, Function und Oberfläche fertig, geprüft nur im Demo-Modus. Mit echtem Schlüssel noch nicht getestet. Schalter `VITE_AI`, ausgeliefert `off`: dann ist nichts davon sichtbar.
 
-**Vormerken:** Knopf „Für Claude vormerken“ im Detail von To-do, Person (nur Rolle `hr`) und Talk. Mehrmals Vormerken hängt neue Zeilen an, „Entfernen“ nimmt den Eintrag heraus. Am Feld steht der Hinweis, keine Namen, Links oder Kontaktdaten zu schreiben. Notizen zu To-dos und Talks überleben ein Neuladen (localStorage), Notizen zu Personen bleiben nur im Speicher. Abmelden leert alles.
+**Vormerken:** Knopf „Für Claude vormerken“ im Detail von To-do, Person (nur Rolle `hr`) und Talk. Mehrmals Vormerken hängt neue Zeilen an, „Entfernen“ nimmt den Eintrag heraus. Am Feld steht der Hinweis, dass der Text so an Claude geht, auch Namen, Links und Kontaktdaten. Freie Texte gibt man über „KI-Chat“ ein (Seitenleiste, am Handy das Symbol oben). Notizen zu To-dos und Talks überleben ein Neuladen (localStorage), Notizen zu Personen bleiben nur im Speicher. Abmelden leert alles.
 
 **Leiste und Vorschau:** Sobald etwas vorgemerkt ist, zeigt eine Leiste die Anzahl und „Mit Claude verarbeiten“. Die Vorschau („Vorschlag von Claude“) hat je Änderung einen Haken, „Bisher“ und „Neu“, den angehängten Text, den Grund und Hinweise, was nicht übernommen oder nicht schreibbar ist. Geschrieben wird erst mit „Übernehmen“.
 
@@ -162,6 +162,6 @@ Entscheidung und Datenschutz: `docs/decisions/0010-ki-function.md`. Stand: Kern,
 
 **Plan:** `{ todo: [{id, set, note, why}], hr: [{key, set, note, why}], new: [{set, why}], talk: [{key, set, note, why}], steps: [{key, step, status, owner, note, why}] }`. `set` = Spalte → neuer Wert, `note` = nur der neue Text, den die App anhängt (To-do: Spalte `Notiz`, Person: neue Zeile im Tab `Notizen`, Talk: Spalte `Notizen`). Erlaubte Spalten stehen in `src/domain/ai/plan.ts`.
 
-**Grenzen:** höchstens 30 Einträge je Art, 20 freie, 2000 Zeichen je Notiz, 80 offene To-dos zum Zuordnen.
+**Grenzen:** höchstens 30 Einträge je Art, 20 freie (je 10.000 Zeichen, darüber eine Meldung), 2000 Zeichen je Notiz, 80 offene To-dos zum Zuordnen.
 
 **Demo:** Mock-Planer ohne Netzwerk (`mockPlan`).

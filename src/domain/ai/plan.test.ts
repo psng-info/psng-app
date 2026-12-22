@@ -53,6 +53,9 @@ describe('redactContact', () => {
     expect(out).not.toMatch(/@|1234567|https/);
     expect(out).toContain('30.10.2026');
   });
+  it('entfernt auch Links ohne https', () => {
+    expect(redactContact('siehe www.x.org/y und HTTPS://x.org')).not.toMatch(/x\.org/i);
+  });
   it('hält Datum mit Uhrzeit nicht für eine Telefonnummer', () => {
     const text = 'Treffen 26.11.2026 14:00, dann 03.12.2026 18:30';
     expect(redactContact(text)).toBe(text);
@@ -91,10 +94,16 @@ describe('sanitizeRequest', () => {
       ziele: [],
     },
   };
-  it('wirft Kontaktdaten und fremde Spalten serverseitig raus', () => {
+  it('lässt eigene Texte unverändert', () => {
+    const mail = `Von a@b.de, Tel 0170 1234567, https://x.de ${'x'.repeat(5000)}`;
+    const r = sanitizeRequest({ ...base, free: [mail], extra: ['an a@b.de'] });
+    expect(r.people[0]?.note).toBe('ruft an: 0170 12345678');
+    expect(r.todos[0]?.note).toBe('Mail an x@y.de schreiben');
+    expect(r.free).toEqual([mail]);
+    expect(r.extra).toEqual(['an a@b.de']);
+  });
+  it('wirft Kontaktdaten und fremde Spalten aus den Sheets serverseitig raus', () => {
     const r = sanitizeRequest(base);
-    expect(r.people[0]?.note).not.toMatch(/0170/);
-    expect(r.todos[0]?.note).not.toContain('@');
     const p = r.context.people[0] ?? {};
     expect(Object.keys(p).sort()).toEqual(['Pipeline-Status', 'Vorname', 'key']);
     expect(r.context.todos[0]).not.toHaveProperty('Link');
@@ -245,9 +254,9 @@ describe('parsePlan', () => {
     expect(plan.hr).toHaveLength(1);
     expect(plan.hr[0]?.note).toMatch(/eins[\s\S]*zwei/);
   });
-  it('übernimmt und bereinigt reply, Müll ergibt leeren Plan', () => {
+  it('übernimmt reply, Müll ergibt leeren Plan', () => {
     expect(parsePlan({ reply: '  Hallo! Mail an a@b.de  ' }).reply).toBe(
-      'Hallo! Mail an [Kontakt entfernt]',
+      'Hallo! Mail an a@b.de',
     );
     expect(parsePlan('x')).toEqual({
       todo: [],

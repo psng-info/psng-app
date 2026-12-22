@@ -259,8 +259,8 @@ function Review({
 
   return (
     <Sheet open onOpenChange={(open) => !open && !applying && onClose()}>
-      <SheetContent className="max-h-[92dvh]">
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      <SheetContent className="mx-auto max-h-[92dvh] w-full max-w-3xl">
+        <div className="flex flex-col gap-4">
           <SheetHeader>
             <SheetTitle>Vorschlag von Claude</SheetTitle>
             <SheetDescription>

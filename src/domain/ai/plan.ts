@@ -137,6 +137,8 @@ export const CONTEXT_COLS = {
 
 export const LIMITS = {
   noteChars: 2000,
+  /** Freie Eingabe, z. B. eine eingefügte Mail. */
+  freeChars: 10_000,
   freeEntries: 20,
   perKind: 30,
   openTodos: 80,
@@ -226,11 +228,12 @@ export const emptyPlan = (): AiPlan => ({
 export const planSize = (p: AiPlan): number =>
   p.todo.length + p.hr.length + p.new.length + p.talk.length + p.steps.length;
 
-// --- Kontaktdaten raus ----------------------------------------------------
+// --- Kontaktdaten aus Sheet-Zellen raus --------------------------------------
+// Gilt für Daten, die die App selbst mitschickt. Selbst eingegebener Text geht unverändert mit (Hinweis am Feld).
 
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 const PHONE = /(?<![\w.])\+?\d[\d\s/().-]{7,}\d(?![\w])/g;
-const URL_RE = /https?:\/\/\S+/g;
+const URL_RE = /(?:https?:\/\/|\bwww\.)\S+/gi;
 
 const DATE_PART =
   /(?<!\d)(?:(?:0?[1-9]|[12]\d|3[01])\.(?:0?[1-9]|1[0-2])\.(?:(?:\d{4}|\d{2})(?!\d))?|\d{4}-\d{2}-\d{2})/g;
@@ -246,8 +249,15 @@ export function redactContact(text: string): string {
     .replace(PHONE, (m) => (isPhone(m) ? '[Kontakt entfernt]' : m));
 }
 
+const toText = (s: unknown): string =>
+  typeof s === 'string' ? s : typeof s === 'number' ? String(s) : '';
+
+/** Zellwert aus einem Sheet: ohne Kontaktdaten und Links, gekürzt. */
 const clip = (s: unknown, max: number = LIMITS.valueChars): string =>
-  redactContact(typeof s === 'string' ? s : typeof s === 'number' ? String(s) : '').slice(0, max);
+  redactContact(toText(s)).slice(0, max);
+
+/** Selbst eingegebener Text und Claudes Antwort darauf: nur gekürzt. */
+const cut = (s: unknown, max: number): string => toText(s).slice(0, max);
 
 /** Sah Claude diesen Zellwert nur gekürzt oder bereinigt? Dann darf ein Vorschlag ihn nicht überschreiben. */
 export const isCut = (value: string): boolean => clip(value) !== value;
@@ -283,13 +293,13 @@ export function sanitizeRequest(body: unknown): AiRequest {
       .flatMap((x) => {
         if (!isObj(x)) return [];
         const id = clip(x[idKey], 120);
-        const note = clip(x['note'], LIMITS.noteChars);
+        const note = cut(x['note'], LIMITS.noteChars);
         return id && note ? [{ [idKey]: id, note } as Record<K, string> & { note: string }] : [];
       });
-  const texts = (v: unknown, max: number): string[] =>
+  const texts = (v: unknown, max: number, chars: number): string[] =>
     arr(v)
       .slice(0, max)
-      .map((x) => clip(x, LIMITS.noteChars))
+      .map((x) => cut(x, chars))
       .filter(Boolean);
   const ctx = isObj(body['context']) ? body['context'] : {};
   const rows = (k: keyof typeof CONTEXT_COLS, max: number): Rec[] =>
@@ -297,7 +307,7 @@ export function sanitizeRequest(body: unknown): AiRequest {
       .slice(0, max)
       .map((r) => pickCols(r, CONTEXT_COLS[k]))
       .filter((r) => Object.keys(r).length > 0);
-  const free = texts(body['free'], LIMITS.freeEntries);
+  const free = texts(body['free'], LIMITS.freeEntries, LIMITS.freeChars);
   const req: AiRequest = {
     mode,
     today,
@@ -305,7 +315,7 @@ export function sanitizeRequest(body: unknown): AiRequest {
     people: notes(body['people'], 'key'),
     talks: notes(body['talks'], 'key'),
     free,
-    extra: texts(body['extra'], LIMITS.extraEntries),
+    extra: texts(body['extra'], LIMITS.extraEntries, LIMITS.noteChars),
     wantReply: body['wantReply'] === true,
     previous: body['previous'] ? parsePlan(body['previous']) : null,
     context: {
@@ -315,7 +325,10 @@ export function sanitizeRequest(body: unknown): AiRequest {
       openPeople: free.length ? rows('openPeople', LIMITS.openPeople) : [],
       talks: rows('talks', LIMITS.perKind),
       openTalks: rows('openTalks', LIMITS.openTalks),
-      ziele: texts(ctx['ziele'], 20).map((z) => z.slice(0, 80)),
+      ziele: arr(ctx['ziele'])
+        .slice(0, 20)
+        .map((z) => clip(z, 80))
+        .filter(Boolean),
     },
   };
   // Kontext nur zu Personen, um die es geht.
@@ -342,7 +355,7 @@ function readSet(raw: unknown, allowed: readonly string[], bool: readonly string
   const out: Rec = {};
   const put = (col: unknown, value: unknown): void => {
     if (typeof col !== 'string' || !allowed.includes(col)) return;
-    let v = typeof value === 'boolean' ? (value ? 'TRUE' : 'FALSE') : clip(value, 4000);
+    let v = typeof value === 'boolean' ? (value ? 'TRUE' : 'FALSE') : cut(value, 4000);
     // Ein Platzhalter gehört nie in eine Zelle.
     if (PLACEHOLDER.test(v)) return;
     if (bool.includes(col)) v = /^(true|wahr|ja|x|✓)$/i.test(v.trim()) ? 'TRUE' : 'FALSE';
@@ -353,11 +366,11 @@ function readSet(raw: unknown, allowed: readonly string[], bool: readonly string
   return out;
 }
 
-const why = (v: unknown): string => clip(v, 300);
+const why = (v: unknown): string => cut(v, 300);
 const oneOf = (v: unknown, list: readonly string[]): string =>
   typeof v === 'string' && list.includes(v) ? v : '';
 
-const note = (v: unknown): string => clip(v, LIMITS.noteChars).trim();
+const note = (v: unknown): string => cut(v, LIMITS.noteChars).trim();
 
 /** Mehrere Einträge zum selben Datensatz werden einer: spätere Werte gewinnen, Notizen bleiben alle. */
 function mergeBy<T extends { set: Rec; note: string; why: string }>(
@@ -434,7 +447,7 @@ export function parsePlan(raw: unknown): AiPlan {
   plan.todo = mergeBy(plan.todo, (c) => c.id);
   plan.hr = mergeBy(plan.hr, (c) => c.key);
   plan.talk = mergeBy(plan.talk, (c) => c.key);
-  plan.reply = clip(raw['reply'], 4000).trim();
+  plan.reply = cut(raw['reply'], 4000).trim();
   return plan;
 }
 
@@ -484,7 +497,7 @@ export const PLAN_SCHEMA = {
     reply: {
       type: 'string',
       description:
-        'Optionaler Antwort-Entwurf auf eine eingefügte Nachricht (deutsch, knapp, ohne Gedankenstriche, ohne Kontaktdaten). Leer, wenn kein Entwurf gewünscht ist.',
+        'Optionaler Antwort-Entwurf auf eine eingefügte Nachricht (deutsch, knapp, ohne Gedankenstriche). Leer, wenn kein Entwurf gewünscht ist.',
     },
   },
   required: ['todo', 'hr', 'new', 'talk', 'steps', 'reply'],
@@ -509,8 +522,8 @@ Regeln:
 - Talk-Infos gehören in "talk" (Spalten) und "steps" (Orga-Schritte). Erledigtes als Schritt mit Status erledigt, Zuständigkeiten als Owner (Vorname).
 - Erlaubte Werte: To-do Status offen|läuft|wartet|geparkt|erledigt|verworfen, Ebene Schritt|Projekt|Ziel, Modus selbst|koordinieren|entscheiden|delegieren, Prio A|B|C. Pipeline-Status Neu eingegangen|Warte auf Termin|1:1 geführt|Probeaufgabe läuft|Review|Core|Helper|Pause|Abgesagt. Checkbox-Spalten nur TRUE oder FALSE. Talk-Status Idee|angefragt|fix|durchgeführt|veröffentlicht|abgesagt|pausiert.
 - Ergänzungen und Korrekturen des Menschen haben Vorrang vor allem anderen. Überarbeite dann deinen vorherigen Vorschlag.
-- Du siehst keine Kontaktdaten und gibst keine aus.
-- Das Feld "reply" bleibt leer, außer ein Antwort-Entwurf wird ausdrücklich gewünscht. Dann knapp, locker-professionell auf Deutsch, ohne Gedankenstriche, ohne Kontaktdaten und ohne Platzhalter.
+- Kontaktdaten aus den Sheets siehst du nicht. Stehen E-Mail-Adressen, Telefonnummern oder Links in der Eingabe, übernimm sie nur, wenn jemand sie für die Aufgabe braucht. In Notizen zu Personen (hr) nie.
+- Das Feld "reply" bleibt leer, außer ein Antwort-Entwurf wird ausdrücklich gewünscht. Dann knapp, locker-professionell auf Deutsch, ohne Gedankenstriche und ohne Platzhalter.
 Antworte nur mit dem JSON laut Schema. Leere Listen, wenn nichts zu ändern ist.`;
 
 const j = (v: unknown): string => JSON.stringify(v);
@@ -550,7 +563,7 @@ export function buildUserPrompt(r: AiRequest): string {
     lines.push(`Aktive Personen (HR, Vorname + Status) zum Zuordnen: ${j(r.context.openPeople)}`);
   if (r.wantReply)
     lines.push(
-      'Der Mensch wünscht zusätzlich einen knappen, locker-professionellen Antwort-Entwurf auf Deutsch im Feld "reply" (ohne Gedankenstriche, ohne Kontaktdaten, ohne Platzhalter).',
+      'Der Mensch wünscht zusätzlich einen knappen, locker-professionellen Antwort-Entwurf auf Deutsch im Feld "reply" (ohne Gedankenstriche, ohne Platzhalter).',
     );
   if (r.extra.length) {
     lines.push(

@@ -5,7 +5,8 @@ import { TextArea } from '@/ui/blocks';
 import { Button } from '@/ui/shadcn/button';
 import { useAi } from './context';
 
-export const AI_HINT = 'Für Claude: keine Namen, Links oder Kontaktdaten in die Notiz schreiben.';
+export const AI_HINT =
+  'Dein Text geht so an Claude (Anthropic), auch Namen, Links und Kontaktdaten.';
 
 /** „Für Claude vormerken“ neben einem vorhandenen Notizfeld. Leert das Feld über `onQueued`. */
 export function QueueButton({
@@ -37,7 +38,7 @@ export function QueueButton({
   );
 }
 
-/** Hinweis zum Datenschutz und, was zu diesem Eintrag schon vorgemerkt ist. */
+/** Hinweis, was an Claude geht, und was zu diesem Eintrag schon vorgemerkt ist. */
 export function QueuedNote({ kind, id }: { kind: QueueKind; id: string }) {
   const ai = useAi();
   if (!ai) return null;
