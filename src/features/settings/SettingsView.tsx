@@ -251,7 +251,7 @@ export function SettingsView() {
         </Row>
         <Row
           title="Mood-Meter"
-          hint="Zeigt auf den Seiten To-dos, Talks und Kandidat:innen die Stimmung als Tacho von 0 bis 100."
+          hint="Zeigt auf den Seiten To-dos, Talks und Kandidat:innen die Stimmung als Bogen von 0 bis 100."
           labelId={moodLabel}
         >
           <ToggleSwitch on={moodOn} onToggle={() => setMoodOn(!moodOn)} labelId={moodLabel} />
