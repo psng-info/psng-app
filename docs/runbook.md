@@ -143,5 +143,5 @@ Damit die App ohne die bisherige Koordination weiterläuft:
 
 - **Konten:** GitHub-Organisation `psng-info`, Vercel-Team, Google-Cloud-Projekt „PSNG Orga“ und später die Claude Console gehören dem PSNG-Konto, nicht Privatkonten. Überall mindestens zwei Personen mit Admin-Zugang.
 - **Rollen im Tab „Zugang“:** `admin` und `koordination` an die neue Koordination geben. To-dos ohne Owner landen bei `koordination`.
-- **Pflege mit Claude Code:** Repo klonen, `CLAUDE.md` lesen lassen, Aufgabe beschreiben. Für jede größere Änderung zuerst einen Plan verlangen. CI (typecheck, lint, test, build, e2e, audit) muss grün sein, bevor gemergt wird.
+- **Pflege mit Claude Code:** Repo klonen, Claude Code darin starten (liest `AGENTS.md` über `CLAUDE.md` von selbst), Aufgabe beschreiben. Schlägt `src/test/agents.test.ts` an, passt `AGENTS.md` nicht mehr zum Code: Datei anpassen, nicht den Test. Für jede größere Änderung zuerst einen Plan verlangen. CI (typecheck, lint, test, build, e2e, audit) muss grün sein, bevor gemergt wird.
 - **Wo was steht:** fachlich `docs/spec.md`, Entscheidungen `docs/decisions/`, Fehlerbilder oben in diesem Runbook, Daten nur in den Google Sheets (Spaltennamen nie umbenennen, Apps Scripts hängen daran).
