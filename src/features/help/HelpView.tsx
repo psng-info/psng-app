@@ -184,14 +184,15 @@ function Overview({ isHr }: { isHr: boolean }) {
       <Part title="Meine und Alle">
         <p>
           Die Startseite zeigt unter „Meine“ nur deine To-dos, nach Fälligkeit gruppiert:
-          überfällig, diese Woche, später, ohne Deadline. „Alle“ zeigt das ganze Team, mit
-          Fortschritt der Ziele und Filtern. Der Filter Status zeigt mit Zahl, was überfällig ist,
-          diese Woche fällig ist oder wartet. Abhaken geht mit dem Kreis vor der Zeile. Notiz und
-          Owner stehen im Detail. Mit „Rückgängig“ (Knopf links unten oder am Handy oben,
-          Strg/Cmd+Z) nimmst du die letzten Änderungen zurück: bei To-dos auch ein neu angelegtes
-          To-do, bei Talks Schritte, Eckdaten und Berichte, bei Kandidat:innen Status, Haken und
-          Notizen. Das gilt nur in dieser Sitzung. Hat inzwischen jemand dieselbe Zelle im Sheet
-          geändert, bleibt alles wie es ist. Geleerte Zeilen bleiben im Sheet stehen.
+          überfällig, diese Woche, später, ohne Deadline. „Alle“ zeigt das ganze Team, auch nach
+          Person gefiltert. Oben liegen zugeklappt die Schlüsselziele mit Fortschritt. Der Knopf
+          „Filter“ zeigt unter Status mit Zahl, was überfällig ist, diese Woche fällig ist oder
+          wartet. Abhaken geht mit dem Kreis vor der Zeile. Die Zeile zeigt Titel, Person und
+          Fälligkeit, alles andere steht im Detail. Mit „Rückgängig“ (Knopf links unten oder am
+          Handy oben, Strg/Cmd+Z) nimmst du die letzten Änderungen zurück: bei To-dos auch ein neu
+          angelegtes To-do, bei Talks Schritte, Eckdaten und Berichte, bei Kandidat:innen Status,
+          Haken und Notizen. Das gilt nur in dieser Sitzung. Hat inzwischen jemand dieselbe Zelle im
+          Sheet geändert, bleibt alles wie es ist. Geleerte Zeilen bleiben im Sheet stehen.
         </p>
       </Part>
       <Part title="Talks">

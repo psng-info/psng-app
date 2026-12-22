@@ -53,6 +53,9 @@ function setup(opts: { scope?: TodoScope; param?: string } = {}) {
 
 const rows = (): NodeListOf<Element> => document.querySelectorAll('[data-todo-id]');
 const loaded = () => screen.findByRole('button', { name: /Schlüsselziele/ });
+/** Filter liegen hinter dem Knopf „Filter“. */
+const openFilters = (): void =>
+  void fireEvent.click(screen.getByRole('button', { name: /^Filter( \d+ aktiv)?$/ }));
 
 /** Desktop: die Detailspalte steht neben der Liste, nicht im Bottom-Sheet. */
 function desktop(): void {
@@ -72,6 +75,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2026, 10, 26, 10));
 });
 afterEach(() => {
+  window.localStorage.clear();
   vi.useRealTimers();
   vi.restoreAllMocks();
   window.location.hash = '';
@@ -94,27 +98,35 @@ describe('TodosView', () => {
     expect(document.querySelectorAll('[data-todo-id="B02"]')).toHaveLength(1);
   });
 
-  it('Alle: Zahlenzeile, Gruppen nach Fälligkeit; Schnellfilter schaltet um', async () => {
+  it('Alle: Gruppen nach Fälligkeit; Filter hinter dem Knopf, der die Zahl aktiver zeigt', async () => {
     desktop();
     setup({ scope: 'alle' });
-    const status = within(await screen.findByRole('group', { name: 'Filter' })).getByRole(
-      'combobox',
-      { name: 'Status' },
-    );
+    await loaded();
+    expect(screen.queryByRole('group', { name: 'Filter' })).toBeNull();
+    openFilters();
+    const status = within(screen.getByRole('group', { name: 'Filter' })).getByRole('combobox', {
+      name: 'Status',
+    });
     expect(within(status).getByRole('option', { name: 'Überfällig (3)' })).toBeInTheDocument();
     expect(rows()).toHaveLength(28);
     expect(screen.getByRole('heading', { name: /Überfällig/, level: 2 })).toBeInTheDocument();
 
     fireEvent.change(status, { target: { value: 'late' } });
     expect(rows()).toHaveLength(3);
-    fireEvent.change(status, { target: { value: '' } });
+    // Zugeklappt bleibt sichtbar, dass ein Filter aktiv ist.
+    openFilters();
+    expect(screen.getByRole('button', { name: 'Filter 1 aktiv' })).toBeInTheDocument();
+    openFilters();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: '' } });
     expect(rows()).toHaveLength(28);
   });
 
-  it('Schlüsselziele sind standardmäßig offen, einklappbar und klappen ihre To-dos auf', async () => {
+  it('Schlüsselziele sind standardmäßig zu, merken sich den Zustand und klappen ihre To-dos auf', async () => {
     setup({ scope: 'alle' });
     const toggle = await screen.findByRole('button', { name: /Schlüsselziele Q4/ });
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(window.localStorage.getItem('psng-goals-open-v3')).toBe('1');
     expect(screen.getByRole('img', { name: 'Onboarding: 5 von 12 erledigt' })).toBeInTheDocument();
     // Zielzeile klappt die zugehörigen To-dos auf, Klick darauf öffnet das Detail.
     const goal = screen.getByRole('button', { name: /Onboarding.*Beispiel-To-do T02/ });
@@ -126,13 +138,12 @@ describe('TodosView', () => {
     fireEvent.click(within(children).getAllByRole('button')[0] as HTMLElement);
     expect(window.location.hash).toMatch(/^#\/todos\/alle\/T\d+/);
     fireEvent.click(toggle);
-    expect(window.localStorage.getItem('psng-goals-open-v2')).toBe('0');
+    expect(window.localStorage.getItem('psng-goals-open-v3')).toBe('0');
   });
 
   it('Schlüsselziele stehen auch in „Meine“, mit allen To-dos des Ziels', async () => {
-    window.localStorage.removeItem('psng-goals-open-v2');
     setup({ scope: 'meine' });
-    await screen.findByRole('button', { name: /Schlüsselziele Q4/ });
+    fireEvent.click(await screen.findByRole('button', { name: /Schlüsselziele Q4/ }));
     expect(screen.getByRole('img', { name: 'Onboarding: 5 von 12 erledigt' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Onboarding.*Beispiel-To-do T02/ }));
     expect(screen.getByRole('list', { name: 'To-dos zu Onboarding' })).toBeInTheDocument();
@@ -140,8 +151,19 @@ describe('TodosView', () => {
 
   it('Klick auf eine Zeile öffnet das Detail über die URL', async () => {
     setup({ scope: 'alle' });
-    fireEvent.click(await screen.findByRole('button', { name: /T104/ }));
+    await loaded();
+    fireEvent.click(document.querySelector('[data-todo-id="T104"] [data-todo-open]') as Element);
     expect(window.location.hash).toBe('#/todos/alle/T104');
+  });
+
+  it('Zeile zeigt Titel, Person und Fälligkeit, keine ID und keinen Bereich', async () => {
+    setup({ scope: 'alle' });
+    await loaded();
+    const row = document.querySelector('[data-todo-id="T116"] [data-todo-open]');
+    expect(row).toHaveTextContent('Heute fälliges Beispiel-To-do');
+    expect(row).toHaveTextContent('Demo, Meta');
+    expect(row).toHaveTextContent('heute');
+    expect(row).not.toHaveTextContent(/T116|B02|BPSA|Prio/);
   });
 
   it('Detail (Desktop) zeigt Felder, Owner-Auswahl und Notiz', async () => {
@@ -227,6 +249,7 @@ describe('TodosView', () => {
     fireEvent.change(search, { target: { value: 'Marquardt' } });
     expect(rows()).toHaveLength(1);
     fireEvent.change(search, { target: { value: '' } });
+    openFilters();
     fireEvent.click(screen.getByLabelText('Erledigte zeigen'));
     expect(rows().length).toBeGreaterThan(24);
   });
@@ -236,6 +259,7 @@ describe('TodosView', () => {
     setup();
     await loaded();
     expect(document.querySelector('[data-todo-id="T18"]')).toBeNull();
+    openFilters();
     fireEvent.click(screen.getByLabelText('auch geparkt'));
     expect(document.querySelector('[data-todo-id="T18"]')).not.toBeNull();
   });

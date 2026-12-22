@@ -104,7 +104,7 @@ export function TodosView({
   const [parked, setParked] = useState(false);
   const [creating, setCreating] = useState(false);
   const [help, setHelp] = useState(false);
-  /** Unter 1024 px sind die Filter hinter dem Knopf „Filter“. */
+  /** Die Filter liegen hinter dem Knopf „Filter“, damit die Liste oben beginnt. */
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [problem, setProblem] = useState('');
   /** In dieser Sitzung abgehakt: ID → Stand davor. Diese Zeilen bleiben sichtbar, in „Erledigt“. */
@@ -223,10 +223,6 @@ export function TodosView({
     // BPSA ausgeblendet: auch Verweise weglassen, die im PSNG-Sheet selbst stehen.
     return new Map([...targets].map(([id, ts]) => [id, ts.filter((l) => orgOf(l.id) !== 'bpsa')]));
   }, [bpsaOn, psng.data, all]);
-  const linkIds = useMemo(
-    () => new Map([...links].map(([id, ts]) => [id, ts.map((l) => l.id)])),
-    [links],
-  );
   const newGoals = useMemo(
     () =>
       [...new Set(todos.map((t) => t.goal).filter(Boolean))].sort((a, b) =>
@@ -248,6 +244,15 @@ export function TodosView({
     !!filters.area ||
     !!filters.since ||
     (scope === 'alle' && filters.showDone);
+  /** Aktive Filter hinter dem Knopf (ohne Suche), als Zahl am Knopf. */
+  const activeFilters = [
+    filters.tile,
+    filters.area,
+    filters.since,
+    scope === 'alle' && filters.person,
+    scope === 'alle' && filters.showDone,
+    scope === 'meine' && parked,
+  ].filter(Boolean).length;
 
   const detailRef = useRef<HTMLElement>(null);
   const openId = (id: string): void => {
@@ -458,19 +463,21 @@ export function TodosView({
             inputRef={searchRef}
             placeholder={isDesktop ? 'Suchen (Taste /)' : 'Suchen'}
           />
-          {!isDesktop && (
-            <Button
-              type="button"
-              variant="outline"
-              aria-expanded={filtersOpen}
-              aria-controls="todo-filter"
-              onClick={() => setFiltersOpen((v) => !v)}
-            >
-              <SlidersHorizontal aria-hidden="true" />
-              Filter
-              {dirty && <span className="bg-accent size-2 rounded-full" aria-label="aktiv" />}
-            </Button>
-          )}
+          <Button
+            type="button"
+            variant="outline"
+            aria-expanded={filtersOpen}
+            aria-controls="todo-filter"
+            onClick={() => setFiltersOpen((v) => !v)}
+          >
+            <SlidersHorizontal aria-hidden="true" />
+            Filter{' '}
+            {activeFilters > 0 && (
+              <span className="font-mono text-[13px] tabular-nums">
+                {activeFilters} <span className="sr-only">aktiv</span>
+              </span>
+            )}
+          </Button>
         </div>
         <button
           type="button"
@@ -542,8 +549,7 @@ export function TodosView({
             </p>
           )}
 
-          {/* Mobil direkt unter dem Filterknopf, nicht erst unter den Schlüsselzielen. */}
-          {!isDesktop && filtersOpen && filterPanel}
+          {filtersOpen && filterPanel}
 
           <div data-tour="goals">
             <GoalsSection
@@ -555,7 +561,6 @@ export function TodosView({
             />
           </div>
 
-          {isDesktop && filterPanel}
           <div className="grid items-start gap-6 pt-2 lg:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]">
             <div className="min-w-0">
               {list.shown === 0 ? (
@@ -573,7 +578,9 @@ export function TodosView({
                   }
                 >
                   {emptyText}
-                  {scope === 'meine' && !dirty && ' Mit „auch geparkt“ siehst du geparkte To-dos.'}
+                  {scope === 'meine' &&
+                    !dirty &&
+                    ' Geparkte To-dos blendest du unter „Filter“ ein.'}
                 </EmptyState>
               ) : (
                 <>
@@ -590,7 +597,6 @@ export function TodosView({
                     recent={new Set(recent.keys())}
                     online={online}
                     offlineHint={OFFLINE_HINT}
-                    links={linkIds}
                     conflict={conflict}
                     team={team}
                     onOpen={open}

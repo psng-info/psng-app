@@ -63,6 +63,7 @@ test('Alle: Suche mit zwei Wörtern findet ein erledigtes To-do', async ({ page 
   await page.getByRole('searchbox', { name: 'Suche' }).fill('Probeaufgabe Rieder');
   // Erledigte sind standardmäßig ausgeblendet.
   await expect(page.locator('[data-todo-id="T19"]')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Filter/ }).click();
   await page.getByLabel('Erledigte zeigen').check();
   await expect(page.locator('[data-todo-id="T19"]')).toBeVisible();
   await expect(page.locator('[data-todo-id]')).toHaveCount(1);

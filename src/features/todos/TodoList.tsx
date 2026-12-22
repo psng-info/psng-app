@@ -12,7 +12,6 @@ export function TodoList({
   recent,
   online,
   offlineHint,
-  links,
   conflict,
   team,
   onOpen,
@@ -26,8 +25,6 @@ export function TodoList({
   recent: ReadonlySet<string>;
   online: boolean;
   offlineHint: string;
-  /** To-do-ID (groß) → IDs verknüpfter To-dos. */
-  links: ReadonlyMap<string, string[]>;
   conflict: ConflictFn | undefined;
   team?: readonly Person[];
   onOpen: (t: Todo) => void;
@@ -44,7 +41,7 @@ export function TodoList({
       writable={online}
       offlineHint={offlineHint}
       child={child}
-      linked={links.get(t.id.toUpperCase()) ?? []}
+      markBpsa
       conflict={conflict && !t.isDone ? conflict(t) : null}
       {...(team ? { team } : {})}
       onOpen={onOpen}
