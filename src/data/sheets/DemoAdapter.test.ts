@@ -40,6 +40,12 @@ describe('DemoAdapter', () => {
     ]);
   });
 
+  it('bedient das Timeline-Sheet', async () => {
+    const [rows] = await new DemoAdapter(0).batchGet(SHEET_IDS.timeline, [RANGES.timeline]);
+    expect(rows?.[0]).toContain('Genauigkeit');
+    expect(rows?.length).toBeGreaterThan(20);
+  });
+
   it('bedient das BPSA-Sheet', async () => {
     const [bpsa] = await new DemoAdapter(0).batchGet(SHEET_IDS.bpsa, [RANGES.bpsa]);
     expect(bpsa?.[0]).toContain('Verknüpft');

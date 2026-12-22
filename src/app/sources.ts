@@ -1,7 +1,7 @@
 /** Verzeichnis aller Sheets, Formulare und Dokumente für `#/hilfe`. Nur öffentliche IDs, keine Daten. */
 
 /** Rollen, die eine Quelle sehen dürfen. Ohne Angabe sehen alle sie. */
-export type SourceRole = 'hr' | 'bpsa';
+export type SourceRole = 'hr' | 'bpsa' | 'koordination';
 
 export interface SheetTab {
   name: string;
@@ -90,6 +90,13 @@ export const SHEETS: SheetSource[] = [
     note: 'To-dos der BPSA. In der App nur lesen.',
     role: 'bpsa',
     tabs: [{ name: 'To-dos', gid: 0 }],
+  },
+  {
+    id: '1BmuxrFZItPQ5MasRNDnp8SJDu2_eK48DywoBXCOMv6w',
+    title: 'PSNG Timeline',
+    note: 'Rückblick und Planung, nur Koordination.',
+    role: 'koordination',
+    tabs: [{ name: 'Timeline', gid: 2126266463 }],
   },
 ];
 

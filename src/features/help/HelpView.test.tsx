@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { DOCS, FORMS, INTERN, SHEETS, formEditUrl, formFillUrl, sheetUrl } from '@/app/sources';
 import { makePerson, type Role } from '@/domain/people';
@@ -57,6 +57,14 @@ describe('HelpView', () => {
     setup(['kern', 'bpsa']);
     expect(screen.getByText('BPSA To-dos')).toBeInTheDocument();
     expect(screen.queryByText('HR-Sheet')).not.toBeInTheDocument();
+  });
+
+  it('zeigt die Timeline nur mit Rolle koordination', () => {
+    setup(['kern', 'hr', 'bpsa']);
+    expect(screen.queryByText('PSNG Timeline')).not.toBeInTheDocument();
+    cleanup();
+    setup(['kern', 'koordination']);
+    expect(screen.getByText('PSNG Timeline')).toBeInTheDocument();
   });
 
   it('öffnet Links in neuem Tab, mit Hinweis für Screenreader und Direktlink auf den Tab', () => {

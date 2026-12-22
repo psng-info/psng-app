@@ -16,10 +16,12 @@ export function Sidebar({
   active,
   isHr,
   isBpsa,
+  isKoordination,
 }: {
   active: View;
   isHr: boolean;
   isBpsa: boolean;
+  isKoordination: boolean;
 }) {
   return (
     <aside className="fx-edge-r bg-surface-2 border-line fixed inset-y-0 left-0 z-30 hidden w-58 flex-col border-r lg:flex">
@@ -28,7 +30,7 @@ export function Sidebar({
       </div>
 
       <nav aria-label="Hauptnavigation" className="flex flex-col gap-1 px-3">
-        {visibleNav(isHr, isBpsa).map((item) => (
+        {visibleNav(isHr, isBpsa, isKoordination).map((item) => (
           <SideLink key={item.view} item={item} current={active === item.view} />
         ))}
       </nav>

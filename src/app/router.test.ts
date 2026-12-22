@@ -30,6 +30,9 @@ describe('parseHash', () => {
   it('erkennt bpsa', () => {
     expect(parseHash('#/bpsa')).toEqual({ view: 'bpsa' });
   });
+  it('erkennt timeline', () => {
+    expect(parseHash('#/timeline')).toEqual({ view: 'timeline' });
+  });
   it('erkennt einstellungen und hilfe', () => {
     expect(parseHash('#/einstellungen')).toEqual({ view: 'einstellungen' });
     expect(parseHash('#/hilfe')).toEqual({ view: 'hilfe' });

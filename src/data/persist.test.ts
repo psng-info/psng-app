@@ -3,6 +3,7 @@ import { dehydrate } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearAllLocalData } from './clearLocal';
 import { HR_META, HR_QUERY_KEY } from './repos/hr';
+import { TIMELINE_KEY } from './repos/timeline';
 import { CACHE_DB, DEHYDRATE_OPTIONS, scrubForStorage, shouldPersist } from './persist';
 
 function clientWith(entries: { key: readonly unknown[]; meta?: Record<string, unknown> }[]) {
@@ -30,6 +31,14 @@ describe('Lesecache: was gespeichert wird', () => {
       (q) => q.queryKey[0],
     );
     expect(keys).toEqual(['bpsa-todos']);
+  });
+
+  it('speichert die Timeline nie', () => {
+    const qc = clientWith([{ key: TIMELINE_KEY }, { key: ['todos'] }]);
+    const keys = dehydrate(qc, { shouldDehydrateQuery: shouldPersist }).queries.map(
+      (q) => q.queryKey[0],
+    );
+    expect(keys).toEqual(['todos']);
   });
 
   it('speichert HR-Daten nie', () => {

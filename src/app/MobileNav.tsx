@@ -49,12 +49,22 @@ const tabClass = (current: boolean) =>
 
 /**
  * Tab-Leiste unten (Glas) unter 1024 px: bis zu vier Ansichten plus „Mehr“. Weitere Ansichten
- * (wer HR und BPSA hat) stehen im „Mehr“-Sheet, zusammen mit Quellen und Hilfe, Einstellungen und Konto.
+ * (wer mehrere Rollen hat) stehen im „Mehr“-Sheet, zusammen mit Quellen und Hilfe, Einstellungen und Konto.
  */
-export function TabBar({ active, isHr, isBpsa }: { active: View; isHr: boolean; isBpsa: boolean }) {
+export function TabBar({
+  active,
+  isHr,
+  isBpsa,
+  isKoordination,
+}: {
+  active: View;
+  isHr: boolean;
+  isBpsa: boolean;
+  isKoordination: boolean;
+}) {
   const [moreOpen, setMoreOpen] = useState(false);
   const { openFeedback } = useFeedback();
-  const all = visibleNav(isHr, isBpsa);
+  const all = visibleNav(isHr, isBpsa, isKoordination);
   const tabs = all.slice(0, TAB_LIMIT);
   const overflow = all.slice(TAB_LIMIT);
   const moreViews: View[] = [...overflow, ...FOOTER_NAV].map((i) => i.view);

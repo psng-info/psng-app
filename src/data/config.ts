@@ -13,6 +13,8 @@ export const SHEET_IDS = {
   feedback: '1r3I326ipi1mMJ_KtdXJQt7vsb1qUiaJmtTiPv2iDE4s',
   /** Zugangsliste und Rollen für die App (Leserechte für das Team, Schreibrechte nur Admins). */
   access: '1pinRvu613TWJ-8xaB-s5KUSWXOUCpE_MaVl5tsXOLpk',
+  /** PSNG Timeline: nur lesen, nur für die Rolle koordination (ADR 0011). */
+  timeline: '1BmuxrFZItPQ5MasRNDnp8SJDu2_eK48DywoBXCOMv6w',
 } as const;
 
 /** Tab-Namen, so wie sie im Sheet stehen (ohne Quoting). */
@@ -29,6 +31,7 @@ export const TABS = {
   abbrueche: 'Abbrüche',
   formular: 'Formularantworten 1',
   notizen: 'Notizen',
+  timeline: 'Timeline',
 } as const;
 
 /** A1-Bereiche je Ansicht. Reihenfolge = Reihenfolge der Ergebnisse von batchGet. */
@@ -47,6 +50,7 @@ export const RANGES = {
   todos: "'To-dos'!A1:Z1000",
   /** Spalten trotzdem über die Kopfzeile finden: Owner, Kontext, Verknüpft stehen hinten. */
   bpsa: "'To-dos'!A1:U1000",
+  timeline: 'Timeline!A1:Z1000',
   hr: {
     kandidaten: 'Kandidaten!A1:AA1000',
     abbrueche: 'Abbrüche!A1:AC1000',
@@ -61,12 +65,14 @@ export const REFETCH = {
   todos: 5 * MINUTE,
   bpsa: 5 * MINUTE,
   hr: 15 * MINUTE,
+  timeline: 15 * MINUTE,
 } as const;
 export const STALE_MS = {
   talks: MINUTE,
   todos: MINUTE,
   bpsa: MINUTE,
   hr: MINUTE,
+  timeline: MINUTE,
   access: 10 * MINUTE,
 } as const;
 

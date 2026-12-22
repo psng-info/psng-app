@@ -17,6 +17,9 @@ interface TodosFixture {
 interface BpsaFixture {
   bpsa: Values;
 }
+interface TimelineFixture {
+  timeline: Values;
+}
 interface HrFixture {
   kandidaten: Values;
   abbrueche: Values;
@@ -47,16 +50,18 @@ async function loadFixtures(): Promise<Map<string, Values>> {
   if (SHEETS_BUILD) {
     throw new SheetsError('unknown', 'Demo-Daten sind in diesem Build nicht enthalten.');
   }
-  const [talks, todos, bpsa, hr] = await Promise.all([
+  const [talks, todos, bpsa, hr, timeline] = await Promise.all([
     import('../../../tests/fixtures/talks.json'),
     import('../../../tests/fixtures/todos.json'),
     import('../../../tests/fixtures/bpsa.json'),
     import('../../../tests/fixtures/hr.json'),
+    import('../../../tests/fixtures/timeline.json'),
   ]);
   const t: TalksFixture = talks.default;
   const d: TodosFixture = todos.default;
   const b: BpsaFixture = bpsa.default;
   const h: HrFixture = hr.default;
+  const tl: TimelineFixture = timeline.default;
   const key = (id: string, tab: string) => `${id}|${tab}`;
   return new Map<string, Values>([
     [key(SHEET_IDS.lectures, TABS.lectures), t.lectures],
@@ -68,6 +73,7 @@ async function loadFixtures(): Promise<Map<string, Values>> {
     [key(SHEET_IDS.access, TABS.access), DEMO_ACCESS],
     [key(SHEET_IDS.todos, TABS.todos), d.todos],
     [key(SHEET_IDS.bpsa, TABS.todos), b.bpsa],
+    [key(SHEET_IDS.timeline, TABS.timeline), tl.timeline],
     [key(SHEET_IDS.hr, TABS.kandidaten), h.kandidaten],
     [key(SHEET_IDS.hr, TABS.abbrueche), h.abbrueche],
     [key(SHEET_IDS.hr, TABS.formular), h.formular],
