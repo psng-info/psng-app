@@ -60,9 +60,9 @@ describe('talksMood', () => {
 
   it('Rückstand drückt die Stimmung, Deckel greift', () => {
     const lectures = [
-      { Datum: '03.12.2026', Speaker: 'A B', Status: 'fix' },
-      { Datum: '04.12.2026', Speaker: 'C D', Status: 'fix' },
-      { Datum: '05.12.2026', Speaker: 'E F', Status: 'fix' },
+      { Datum: '20.11.2026', Speaker: 'A B', Status: 'fix' },
+      { Datum: '21.11.2026', Speaker: 'C D', Status: 'fix' },
+      { Datum: '22.11.2026', Speaker: 'E F', Status: 'fix' },
     ];
     const m = talksMood(modelOf({ lectures }), TODAY);
     const late = m.factors.find((f) => f.text.includes('überfällig'));

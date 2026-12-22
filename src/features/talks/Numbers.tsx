@@ -13,7 +13,6 @@ function Bar({
   max,
   shown,
   fill,
-  warn,
   title,
   detail,
 }: {
@@ -21,7 +20,6 @@ function Bar({
   max: number;
   shown: string;
   fill: string;
-  warn?: boolean;
   title?: string;
   /** Aufschlüsselung als sichtbarer Text unter dem Balken, nur am Handy (dort gibt es kein Hover). */
   detail?: string;
@@ -37,12 +35,7 @@ function Bar({
             />
           )}
         </div>
-        <span
-          className={cn(
-            'w-11 shrink-0 text-right font-mono text-[13px] tabular-nums sm:w-12',
-            warn && 'text-warn font-medium',
-          )}
-        >
+        <span className="w-11 shrink-0 text-right font-mono text-[13px] tabular-nums sm:w-12">
           {shown}
         </span>
       </div>
@@ -135,7 +128,6 @@ export function Numbers({
                     max={stats.maxViews}
                     shown={views ? fmtNumber(views) : hasYT(talk) ? 'fehlt' : '–'}
                     fill="bg-accent2"
-                    warn={!views && hasYT(talk)}
                     title={
                       views
                         ? `${views} Views nach 4 Wochen`

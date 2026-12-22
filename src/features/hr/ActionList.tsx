@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import type { FlagGroup, Person } from '@/domain/hr';
-import { EmptyState } from '@/ui/blocks';
+import { EmptyState, MoreHints } from '@/ui/blocks';
 import { FlagText } from './parts';
 
 const SHOWN = 6;
 
 /**
- * Handlungsbedarf als dichte Zeilen, gruppiert pro Person: Name (öffnet das Detail), darunter je Hinweis
- * Stichwort mit Symbol und der Grund. Keine Kontaktdaten.
+ * Handlungsbedarf als dichte Zeilen: Name (öffnet das Detail), darunter nur der dringendste Hinweis.
+ * Alle Hinweise stehen im Detail. Keine Kontaktdaten.
  */
 export function ActionList({
   groups,
@@ -38,17 +38,15 @@ export function ActionList({
                 </span>
               )}
             </p>
-            <ul className="mb-1 flex flex-col">
-              {g.flags.map((f) => (
-                <li
-                  key={f.tag}
-                  className="flex flex-col gap-0.5 py-1 text-[15px] leading-5 sm:grid sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-x-3 lg:flex lg:flex-col xl:grid"
-                >
-                  <FlagText flag={f} />
-                  <span className="min-w-0 break-words">{f.why}</span>
-                </li>
-              ))}
-            </ul>
+            {g.flags[0] && (
+              <p className="mb-1 flex flex-col gap-0.5 py-1 text-[15px] leading-5 sm:grid sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-x-3 lg:flex lg:flex-col xl:grid">
+                <FlagText flag={g.flags[0]} />
+                <span className="min-w-0 break-words">
+                  {g.flags[0].why}
+                  <MoreHints count={g.flags.length - 1} />
+                </span>
+              </p>
+            )}
           </li>
         ))}
       </ul>

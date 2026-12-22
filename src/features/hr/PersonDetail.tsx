@@ -9,7 +9,7 @@ import { Checkbox } from '@/ui/shadcn/checkbox';
 import { SheetTitle } from '@/ui/shadcn/sheet';
 import { ContactReveal } from './ContactReveal';
 import { Notes } from './Notes';
-import { DateText, FlagPill, ProgressBar, StageBadge } from './parts';
+import { DateText, FlagText, ProgressBar, StageBadge } from './parts';
 
 interface Props {
   person: Person;
@@ -90,10 +90,11 @@ export function PersonDetail({
       </header>
 
       {p.flags.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label="Handlungsbedarf">
+        <ul className="flex flex-col gap-1.5 text-sm" aria-label="Handlungsbedarf">
           {p.flags.map((f) => (
-            <li key={f.tag}>
-              <FlagPill flag={f} />
+            <li key={f.tag} className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-3">
+              <FlagText flag={f} />
+              <span className="min-w-0 break-words">{f.why}</span>
             </li>
           ))}
         </ul>

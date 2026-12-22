@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { progress, STEPS, type Person } from '@/domain/hr';
 import { cn } from '@/ui/lib/utils';
-import { FlagPill, StageBadge } from './parts';
+import { FlagText, StageBadge } from './parts';
 
 /** Eine Zeile der Personenliste: Name mit Meta-Zeile | Stand | Fortschritt. Kontaktdaten stehen nie hier. */
 export const PersonRow = memo(function PersonRow({
@@ -44,13 +44,13 @@ export const PersonRow = memo(function PersonRow({
           {/* Unter 640 px stehen Stand und Hinweis hier statt in der Spalte rechts. */}
           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] leading-[18px] sm:hidden">
             <StageBadge stage={p.stage} />
-            {top && <FlagPill flag={top} />}
+            {top && <FlagText flag={top} />}
           </span>
         </span>
         <span className="hidden w-44 shrink-0 flex-col items-start gap-0.5 sm:flex lg:max-xl:w-36">
           <StageBadge stage={p.stage} />
           {top ? (
-            <FlagPill flag={top} />
+            <FlagText flag={top} />
           ) : (
             next && (
               <span className="text-muted block max-w-full truncate text-[13px] leading-[18px]">

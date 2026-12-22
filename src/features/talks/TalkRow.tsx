@@ -1,4 +1,3 @@
-import { CircleAlert } from 'lucide-react';
 import { memo } from 'react';
 import { formatShort, relDays } from '@/domain/dates';
 import { nextOpenStep } from '@/domain/talks/next';
@@ -12,7 +11,7 @@ import { SpeakerAvatars } from './SpeakerAvatars';
 
 /**
  * Eine Zeile der Talk-Liste: Datum (Mono) | Titel und Speaker | Fortschritt und nächster fälliger Schritt.
- * Die ganze Zeile öffnet das Detail. Farbe trägt nur ein überfälliger nächster Schritt (mit Symbol und Text).
+ * Die ganze Zeile öffnet das Detail. Farbe trägt nur ein überfälliger nächster Schritt (steht auch im Text).
  */
 export const TalkRow = memo(function TalkRow({
   talk,
@@ -97,7 +96,6 @@ export const TalkRow = memo(function TalkRow({
               </span>
               {nextLine && (
                 <>
-                  {late && <CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />}
                   <span className="min-w-0 truncate">· {nextLine}</span>
                 </>
               )}
@@ -120,7 +118,6 @@ export const TalkRow = memo(function TalkRow({
                 late ? 'text-crit font-medium' : 'text-muted',
               )}
             >
-              {late && <CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />}
               <span className="min-w-0 truncate">
                 {nextLine ? <>Nächster: {nextLine}</> : 'Keine offenen Schritte'}
               </span>

@@ -1,25 +1,7 @@
 import { CheckCircle2, Sparkles } from 'lucide-react';
 import { formatShort } from '@/domain/dates';
 import { CLOSED, type Flag, type Progress } from '@/domain/hr';
-import { LevelIcon, LevelPill, Pill, ProgressSegments, type SegmentKind } from '@/ui/blocks';
-import { cn } from '@/ui/lib/utils';
-
-/** Flag als Pille: Symbol und Text, nie nur Farbe. */
-export function FlagPill({ flag }: { flag: Flag }) {
-  if (flag.lvl === 'new')
-    return (
-      <Pill tone="accent" icon={<Sparkles aria-hidden="true" className="size-3.5" />}>
-        <span className="sr-only">Neu: </span>
-        {flag.tag}
-      </Pill>
-    );
-  return (
-    <LevelPill level={flag.lvl}>
-      <span className="sr-only">{flag.lvl === 'crit' ? 'Dringend' : 'Bald'}: </span>
-      {flag.tag}
-    </LevelPill>
-  );
-}
+import { Pill, ProgressSegments, Signal, type SegmentKind } from '@/ui/blocks';
 
 /** Stufe als Abzeichen. Abgeschlossene Stufen bekommen ein Häkchen-Symbol. */
 export function StageBadge({ stage }: { stage: string }) {
@@ -61,25 +43,14 @@ export function DateText({ d, today }: { d: Date | null; today: Date }) {
   );
 }
 
-/** Flag als Text mit Symbol (für dichte Zeilen): Rot, Gelb oder neutral bei „neu“. */
+/** Stichwort eines Hinweises: rot nur bei Überfälligem, neue Bewerbungen mit Stern, sonst ruhiger Text. */
 export function FlagText({ flag }: { flag: Flag }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 font-medium',
-        flag.lvl === 'crit' && 'text-crit',
-        flag.lvl === 'warn' && 'text-warn',
-      )}
-    >
-      {flag.lvl === 'new' ? (
+  if (flag.lvl === 'new')
+    return (
+      <span className="text-accent inline-flex items-center gap-1.5">
         <Sparkles aria-hidden="true" className="size-3.5 shrink-0" />
-      ) : (
-        <LevelIcon level={flag.lvl} />
-      )}
-      <span className="sr-only">
-        {flag.lvl === 'crit' ? 'Dringend: ' : flag.lvl === 'warn' ? 'Bald: ' : 'Neu: '}
+        {flag.tag}
       </span>
-      {flag.tag}
-    </span>
-  );
+    );
+  return <Signal crit={flag.lvl === 'crit'}>{flag.tag}</Signal>;
 }

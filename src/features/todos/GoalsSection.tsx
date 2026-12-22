@@ -8,7 +8,7 @@ import { useStoredFlag } from '@/ui/lib/useStoredFlag';
 import { dueShort } from './format';
 
 /**
- * Ein Segment je To-do des Ziels: erledigt, überfällig, offen. Die Titel der To-dos (soweit bekannt)
+ * Ein Segment je To-do des Ziels: erledigt oder offen, Überfälliges zuerst. Die Titel der To-dos (soweit bekannt)
  * kommen als Namen an die Segmente, auf Touch zeigt sie ein Tippen.
  */
 function segmentsOf(g: Goal, children: readonly Todo[]): { kind: SegmentKind; title?: string }[] {
@@ -24,7 +24,7 @@ function segmentsOf(g: Goal, children: readonly Todo[]): { kind: SegmentKind; ti
     });
   return [
     ...make('done', g.done, titles(true, false)),
-    ...make('late', g.late, titles(false, true)),
+    ...make('open', g.late, titles(false, true)),
     ...make('open', open, titles(false, false)),
   ];
 }

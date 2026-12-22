@@ -55,7 +55,8 @@ export interface StepState {
   lastNote?: StepLogEntry;
 }
 
-export type FlagLevel = 'crit' | 'warn';
+/** crit = überfällig (oder gegen eine Freigabe), info = ruhiger Hinweis ohne Farbe. */
+export type FlagLevel = 'crit' | 'info';
 
 export interface Flag {
   level: FlagLevel;

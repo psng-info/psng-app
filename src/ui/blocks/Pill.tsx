@@ -1,4 +1,4 @@
-import { Ban, Check, OctagonAlert, TriangleAlert } from 'lucide-react';
+import { Ban, Check, OctagonAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/ui/lib/utils';
 
@@ -39,17 +39,37 @@ export function Pill({
   );
 }
 
-/** Symbol je Stufe: crit = Achteck, warn = Dreieck. */
-export function LevelIcon({ level, className }: { level: 'crit' | 'warn'; className?: string }) {
-  const Icon = level === 'crit' ? OctagonAlert : TriangleAlert;
-  return <Icon aria-hidden="true" className={cn('size-3.5 shrink-0', className)} />;
+/**
+ * Stichwort eines Hinweises. Rot mit Symbol nur bei `crit` (überfällig), alles andere ist ruhiger Text.
+ * So bleibt Rot selten und fällt auf, wo es zählt.
+ */
+export function Signal({ crit, children }: { crit: boolean; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5',
+        crit ? 'text-crit font-bold' : 'text-muted',
+      )}
+    >
+      {crit && (
+        <>
+          <OctagonAlert aria-hidden="true" className="size-3.5 shrink-0" />
+          <span className="sr-only">Dringend: </span>
+        </>
+      )}
+      {children}
+    </span>
+  );
 }
 
-export function LevelPill({ level, children }: { level: 'crit' | 'warn'; children: ReactNode }) {
+/** „1 weiterer Hinweis“ hinter dem dringendsten. Alle stehen im Detail. */
+export function MoreHints({ count }: { count: number }) {
+  if (count < 1) return null;
   return (
-    <Pill tone={level} icon={<LevelIcon level={level} />}>
-      {children}
-    </Pill>
+    <span className="text-muted">
+      {' '}
+      · {count} {count === 1 ? 'weiterer Hinweis' : 'weitere Hinweise'}
+    </span>
   );
 }
 

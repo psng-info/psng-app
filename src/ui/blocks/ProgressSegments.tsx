@@ -6,8 +6,6 @@ import { SEGMENT_LABEL, type SegmentKind } from './segments';
 const SEGMENT_STYLE: Record<SegmentKind, string> = {
   done: 'bg-accent',
   implied: 'bg-accent/35',
-  late: 'bg-crit',
-  soon: 'bg-warn',
   open: 'border border-line bg-surface',
   unk: 'bg-[repeating-linear-gradient(45deg,var(--line)_0_2px,transparent_2px_4px)] border border-line',
 };
@@ -132,7 +130,7 @@ export function ProgressSegments({
 
 /** Legende zu den Farben, mit Text und Muster. */
 export function SegmentLegend({ kinds }: { kinds?: SegmentKind[] }) {
-  const list = kinds ?? ['done', 'implied', 'soon', 'late', 'open', 'unk'];
+  const list = kinds ?? ['done', 'implied', 'open', 'unk'];
   return (
     <ul className="text-muted flex flex-wrap gap-x-3 gap-y-1 text-xs" aria-label="Legende">
       {list.map((k) => (

@@ -1,4 +1,4 @@
-import { CircleAlert, TriangleAlert } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 import { Fragment } from 'react';
 import { cn } from '@/ui/lib/utils';
 
@@ -6,8 +6,8 @@ export interface StatEntry {
   key: string;
   label: string;
   count: number;
-  /** crit = rot, warn = gelb, sonst neutral. Die Stufe zeigt sich nur bei Zahl > 0, immer mit Symbol. */
-  level?: 'crit' | 'warn' | undefined;
+  /** crit = rot (nur Überfälliges), sonst neutral. Zeigt sich nur bei Zahl > 0, immer mit Symbol. */
+  level?: 'crit' | undefined;
   /** Längerer Text für Maus und Screenreader, z. B. „Talks mit überfälligen Schritten“. */
   title?: string | undefined;
 }
@@ -15,7 +15,7 @@ export interface StatEntry {
 /**
  * Eine ruhige Zahlenzeile: „8 überfällig · 1 diese Woche · 7 wartet“.
  * Mit `onToggle` ist jede Zahl ein Schalter (aria-pressed), sonst reiner Text.
- * Aktiv = Fläche, Unterstreichung und fette Schrift (nicht nur Farbe). Nur Stufen tragen Farbe, immer mit Symbol.
+ * Aktiv = Fläche, Unterstreichung und fette Schrift (nicht nur Farbe). Nur Überfälliges trägt Farbe, immer mit Symbol.
  */
 export function StatFilters({
   entries,
@@ -38,15 +38,13 @@ export function StatFilters({
       {entries.map((e) => {
         const pressed = active === e.key;
         const marked = !!e.level && e.count > 0;
-        const Icon = e.level === 'warn' ? TriangleAlert : CircleAlert;
-        const tone = e.level === 'crit' ? 'text-crit' : 'text-warn';
         const inner = (
           <>
-            {marked && <Icon className={cn('size-4', tone)} aria-hidden="true" />}
+            {marked && <CircleAlert className="text-crit size-4" aria-hidden="true" />}
             <span
               className={cn(
                 'font-mono tabular-nums',
-                marked && !pressed && cn(tone, 'font-medium'),
+                marked && !pressed && 'text-crit font-medium',
               )}
             >
               {e.count}

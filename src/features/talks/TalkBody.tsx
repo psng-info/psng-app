@@ -20,9 +20,9 @@ import { PHASES, type StepState, type Talk, type TalkSpeaker } from '@/domain/ta
 import { parseTodos, relatedTodos } from '@/domain/todos';
 import {
   Avatar,
-  LevelPill,
   OwnerChip,
   Pill,
+  Signal,
   ProgressSegments,
   SegmentLegend,
   SubHeading,
@@ -166,8 +166,8 @@ function FlagList({ talk }: { talk: Talk }) {
           key={i}
           className="flex flex-col items-start gap-1 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2"
         >
-          {/* Mobil steht der Hinweis unter der Marke, damit der Text nicht je nach Markenbreite versetzt beginnt. */}
-          <LevelPill level={f.level}>{f.tag}</LevelPill>
+          {/* Mobil steht der Hinweis unter dem Stichwort, damit der Text nicht versetzt beginnt. */}
+          <Signal crit={f.level === 'crit'}>{f.tag}</Signal>
           <span className="min-w-0 sm:flex-1 sm:basis-56">{f.why}</span>
           {f.fix && actions && (
             <Button
@@ -241,11 +241,9 @@ function StepRow({ talk, step, ctx }: { talk: Talk; step: StepState; ctx: Ctx })
       <div
         className={cn(
           'min-w-0 pt-2.5 pb-1 text-[15px] leading-5',
-          step.late
-            ? 'text-crit'
-            : step.status === 'done' || step.status === 'implied' || step.status === 'unk'
-              ? 'text-muted'
-              : '',
+          step.status === 'done' || step.status === 'implied' || step.status === 'unk'
+            ? 'text-muted'
+            : '',
         )}
       >
         <span className="sr-only">{STATUS_TEXT[step.status]}: </span>
@@ -262,12 +260,7 @@ function StepRow({ talk, step, ctx }: { talk: Talk; step: StepState; ctx: Ctx })
         <div className="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-0">
           {due && step.due && (
             <span
-              className={cn(
-                'font-mono text-xs',
-                due.tone === 'late' && 'text-crit font-bold',
-                due.tone === 'soon' && 'text-warn font-bold',
-                due.tone === 'plain' && 'text-muted',
-              )}
+              className={cn('font-mono text-xs', due.tone === 'late' ? 'text-crit' : 'text-muted')}
             >
               {formatShort(step.due, ctx.today)} · {due.text}
             </span>
@@ -285,14 +278,14 @@ function StepRow({ talk, step, ctx }: { talk: Talk; step: StepState; ctx: Ctx })
               {step.owner ? (
                 <OwnerChip name={step.owner} member={ctx.isMember(step.owner)} />
               ) : (
-                <Pill tone="crit">Owner fehlt</Pill>
+                <span className="text-muted text-sm">Owner fehlt</span>
               )}
               <Pencil aria-hidden="true" className="text-muted size-3.5" />
             </button>
           ) : step.owner ? (
             <OwnerChip name={step.owner} member={ctx.isMember(step.owner)} />
           ) : (
-            <Pill tone="crit">Owner fehlt</Pill>
+            <span className="text-muted text-sm">Owner fehlt</span>
           )}
         </div>
       )}
@@ -361,7 +354,6 @@ function Eckdaten({ talk, ctx }: { talk: Talk; ctx: Ctx }) {
   const form = firstSpeakerForm(talk);
   const owner = cell(r, 'Owner');
   const mod = talk.steps.find((s) => s.def.key === 'Moderation');
-  const near = talk.dd !== null && talk.dd >= 0 && talk.dd <= 7;
   const event = cell(r, 'Event-Link') || cell(r, 'Luma');
   return (
     <div>
@@ -405,13 +397,13 @@ function Eckdaten({ talk, ctx }: { talk: Talk; ctx: Ctx }) {
                 <span className="text-muted"> · {relDays(talk.date, ctx.today)}</span>
               </>
             ) : (
-              <Pill tone="warn">noch offen</Pill>
+              <span className="text-muted">noch offen</span>
             ),
           ],
           [
             'Ort',
             cell(r, 'Ort') ||
-              (onsite(talk) ? <Pill tone={near ? 'crit' : 'warn'}>Ort fehlt</Pill> : 'online'),
+              (onsite(talk) ? <span className="text-muted">Ort fehlt</span> : 'online'),
           ],
           ['Format', cell(r, 'Format')],
           ['Sprache', cell(r, 'Sprache')],
@@ -466,7 +458,7 @@ function SpeakerBlock({ x }: { x: TalkSpeaker }) {
           {[pick('Akad. Titel'), x.name].filter(Boolean).join(' ')}
         </span>
         {status && <Pill>{status}</Pill>}
-        {!x.speaker && <Pill tone="warn">nicht im Tab Speaker</Pill>}
+        {!x.speaker && <Pill>nicht im Tab Speaker</Pill>}
       </div>
       <Facts
         items={[
