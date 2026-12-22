@@ -5,7 +5,7 @@ import { emptyPlan, parsePlan, type AiPlan, type AiRequest } from './plan';
  * Deterministischer Ersatz für Claude im Demo-Modus (Tests, Vorschauen). Kein Netzwerk.
  * Regeln: „erledigt/fertig“ im Text hakt ein To-do ab, sonst wird die Info als Notiz angehängt;
  * „Zoom“ bei einem Talk setzt den Schritt Raum/Zoom auf erledigt; freie Einträge werden neue To-dos,
- * außer sie beginnen mit einer To-do-ID (dann Notiz dort). Ergänzungen: „Prio A“ setzt Prio A mit Deadline in 7 Tagen,
+ * außer sie beginnen mit einer To-do-ID (dann Notiz dort). Ein im Text genannter Bereich wird gesetzt, sonst der erste. Ergänzungen: „Prio A“ setzt Prio A mit Deadline in 7 Tagen,
  * „keine neuen“ lässt neue To-dos weg.
  */
 export function mockPlan(req: AiRequest): AiPlan {
@@ -55,12 +55,16 @@ export function mockPlan(req: AiRequest): AiPlan {
       continue;
     }
     if (noNew) continue;
+    const area =
+      req.context.bereiche.find((b) => text.toLowerCase().includes(b.toLowerCase())) ??
+      req.context.bereiche[0];
     plan.new.push({
       set: {
         'To-do': text,
         Status: 'offen',
         Ebene: 'Schritt',
         Modus: 'selbst',
+        ...(area ? { Bereich: area } : {}),
         Prio: prioA ? 'A' : 'B',
         ...(prioA ? { Deadline: formatDate(addDays(today, 7)) } : {}),
       },
