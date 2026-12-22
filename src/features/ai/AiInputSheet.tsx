@@ -17,7 +17,12 @@ import { useAi } from './context';
 import { AI_HINT } from './QueueNote';
 
 /** Bottom-Sheet für freie Texte (E-Mail, Chat, Notizen), die Claude zuordnen oder beantworten soll. */
-export function AiInputSheet({ onProcess }: { onProcess: (wantReply: boolean) => void }) {
+export function AiInputSheet({
+  onProcess,
+}: {
+  /** `hasText` = gerade neuer Text eingegeben (nicht nur schon Vorgemerktes). */
+  onProcess: (wantReply: boolean, hasText: boolean) => void;
+}) {
   const ai = useAi();
   const [text, setText] = useState('');
   const [wantReply, setWantReply] = useState(false);
@@ -36,7 +41,7 @@ export function AiInputSheet({ onProcess }: { onProcess: (wantReply: boolean) =>
       ai.addFree(trimmed);
       setText('');
     }
-    onProcess(wantReply);
+    onProcess(wantReply, Boolean(trimmed));
   };
 
   const handleQueue = (): void => {
@@ -80,7 +85,10 @@ export function AiInputSheet({ onProcess }: { onProcess: (wantReply: boolean) =>
           )}
           <p className="text-muted text-sm">{AI_HINT}</p>
 
-          <label htmlFor={replyId} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+          <label
+            htmlFor={replyId}
+            className="flex min-h-11 cursor-pointer items-center gap-3 text-sm"
+          >
             <span className="flex size-11 shrink-0 items-center justify-center">
               <Checkbox
                 id={replyId}

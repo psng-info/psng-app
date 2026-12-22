@@ -9,7 +9,7 @@ import { applyItems, revertAll, type ApplyResult } from '@/data/repos/aiApply';
 import { HR_QUERY_KEY, useHrData } from '@/data/repos/hr';
 import { TALKS_KEY, useTalksData } from '@/data/repos/talks';
 import { TODOS_KEY, useHasOwnerColumn, useTodosData } from '@/data/repos/todos';
-import { removeHandled } from '@/domain/ai/apply';
+import { removeSent, restoreRemoved } from '@/domain/ai/apply';
 import type { AiPlan } from '@/domain/ai/plan';
 import type { PreviewItem } from '@/domain/ai/preview';
 import { emptyQueue, type Queue } from '@/domain/ai/queue';
@@ -39,64 +39,40 @@ type HrPart = { data: PlanSources['hr'] | undefined; failed: boolean; retry: () 
 
 const LOAD_FAILED = 'Die Daten konnten nicht geladen werden.';
 
+/** Stand der Verarbeitung für die Leiste. */
+export type AiStatus = State['status'];
+
+interface ReviewProps {
+  /** Fenster sichtbar? Zu heißt nur versteckt: Die Anfrage läuft weiter, der Vorschlag bleibt. */
+  open: boolean;
+  wantReply: boolean;
+  /** Fenster schließen, Vorschlag behalten. */
+  onHide: () => void;
+  /** Fertig: übernommen, verworfen oder es gibt nichts zu zeigen. */
+  onFinish: () => void;
+  onStatus: (status: AiStatus) => void;
+}
+
 /** HR-Daten werden nur für die Rolle hr geladen. */
-export function AiReview({
-  onClose,
-  initialWantReply = false,
-}: {
-  onClose: () => void;
-  initialWantReply?: boolean;
-}) {
+export function AiReview(props: ReviewProps) {
   return useHasRole('hr') ? (
-    <WithHr onClose={onClose} wantReply={initialWantReply} />
+    <WithHr {...props} />
   ) : (
-    <Review
-      onClose={onClose}
-      wantReply={initialWantReply}
-      hr={{ data: null, failed: false, retry: () => {} }}
-    />
+    <Review {...props} hr={{ data: null, failed: false, retry: () => {} }} />
   );
 }
 
-function WithHr({ onClose, wantReply }: { onClose: () => void; wantReply: boolean }) {
+function WithHr(props: ReviewProps) {
   const hr = useHrData();
   return (
     <Review
-      onClose={onClose}
-      wantReply={wantReply}
+      {...props}
       hr={{ data: hr.data, failed: hr.isError && !hr.data, retry: () => void hr.refetch() }}
     />
   );
 }
 
-const merge = (current: Queue, removed: Queue): Queue => ({
-  todos: { ...removed.todos, ...current.todos },
-  people: { ...removed.people, ...current.people },
-  talks: { ...removed.talks, ...current.talks },
-  free: [...removed.free, ...current.free],
-});
-
-/** Die Einträge, die in `before` stehen und in `after` nicht mehr. */
-const without = (before: Queue, after: Queue): Queue => {
-  const gone = (a: Record<string, string>, b: Record<string, string>) =>
-    Object.fromEntries(Object.entries(a).filter(([k]) => !(k in b)));
-  return {
-    todos: gone(before.todos, after.todos),
-    people: gone(before.people, after.people),
-    talks: gone(before.talks, after.talks),
-    free: before.free.filter((f) => !after.free.includes(f)),
-  };
-};
-
-function Review({
-  onClose,
-  wantReply,
-  hr,
-}: {
-  onClose: () => void;
-  wantReply: boolean;
-  hr: HrPart;
-}) {
+function Review({ open, wantReply, onHide, onFinish, onStatus, hr }: ReviewProps & { hr: HrPart }) {
   const ai = useAi();
   const sheets = useSheets();
   const client = useQueryClient();
@@ -120,6 +96,8 @@ function Review({
   const [refineText, setRefineText] = useState('');
   const [copied, setCopied] = useState(false);
   const started = useRef(-1);
+  /** Die Notizen, die in der laufenden oder letzten Anfrage standen. */
+  const sent = useRef<Queue>(emptyQueue());
   const copyTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
@@ -136,6 +114,7 @@ function Review({
     if (started.current === attempt) return;
     if (!queue || !todoData || !talkData || hrData === undefined) return;
     started.current = attempt;
+    sent.current = queue;
     propose(queue, { todos: todoData, talks: talkData, hr: hrData, team, me }, getToken, {
       wantReply,
       extra,
@@ -163,6 +142,9 @@ function Review({
     previous,
     prevItems,
   ]);
+
+  const status: AiStatus = dataFailed ? 'error' : state.status;
+  useEffect(() => onStatus(status), [status, onStatus]);
 
   const retry = (): void => {
     if (dataFailed) {
@@ -208,9 +190,8 @@ function Review({
       by: user.name,
       von: user.name.trim().split(/\s+/)[0] ?? '',
     });
-    const before = ai.queue;
-    const removed = without(before, removeHandled(before, items, result.done));
-    ai.update((q) => removeHandled(q, items, result.done));
+    const { removed } = removeSent(ai.queue, sent.current, items, result.done);
+    ai.update((q) => removeSent(q, sent.current, items, result.done).queue);
 
     const n = result.done.size;
     if (result.reverts.length) {
@@ -221,7 +202,7 @@ function Review({
         run: async () => {
           try {
             await run();
-            ai.update((q) => merge(q, removed));
+            ai.update((q) => restoreRemoved(q, removed));
           } finally {
             await invalidate();
           }
@@ -231,7 +212,7 @@ function Review({
     void invalidate();
 
     if (!result.failed.length) {
-      onClose();
+      onFinish();
       return;
     }
     // Gespeicherte Einträge verschwinden aus der Vorschau, die fehlgeschlagenen bleiben mit Meldung.
@@ -254,11 +235,18 @@ function Review({
 
   const discard = (): void => {
     ai?.update(() => emptyQueue());
-    onClose();
+    onFinish();
   };
 
+  // Ein Vorschlag ohne Inhalt bleibt nicht liegen, sonst stünde die Leiste ewig auf „fertig“.
+  const empty =
+    !dataFailed &&
+    (state.status === 'nothing' ||
+      (state.status === 'ready' && !items.length && !state.proposal.reply));
+  const close = empty ? onFinish : onHide;
+
   return (
-    <Sheet open onOpenChange={(open) => !open && !applying && onClose()}>
+    <Sheet open={open} onOpenChange={(next) => !next && !applying && close()}>
       <SheetContent className="mx-auto max-h-[92dvh] w-full max-w-3xl">
         <div className="flex flex-col gap-4">
           <SheetHeader>
@@ -280,7 +268,9 @@ function Review({
             </ErrorBanner>
           ) : state.status === 'loading' ? (
             <div role="status" className="flex flex-col gap-3">
-              <p className="text-muted text-sm">Claude liest die Notizen …</p>
+              <p className="text-muted text-sm">
+                Claude liest die Notizen … Du kannst das Fenster schließen, Claude arbeitet weiter.
+              </p>
               <Skeleton className="h-24" />
               <Skeleton className="h-24" />
             </div>
@@ -308,9 +298,7 @@ function Review({
                       variant="outline"
                       size="sm"
                       onClick={() => {
-                        void navigator.clipboard
-                          ?.writeText(state.proposal.reply)
-                          ?.catch(() => {});
+                        void navigator.clipboard?.writeText(state.proposal.reply)?.catch(() => {});
                         setCopied(true);
                         window.clearTimeout(copyTimer.current);
                         copyTimer.current = window.setTimeout(() => setCopied(false), 2000);
@@ -394,8 +382,8 @@ function Review({
               {applying ? 'Speichert …' : `Übernehmen (${chosen})`}
             </Button>
           )}
-          <Button type="button" variant="outline" disabled={applying} onClick={onClose}>
-            {items.length > 0 ? 'Abbrechen' : 'Schließen'}
+          <Button type="button" variant="outline" disabled={applying} onClick={close}>
+            Schließen
           </Button>
         </SheetFooter>
       </SheetContent>

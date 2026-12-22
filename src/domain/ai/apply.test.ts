@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { removeHandled, withDefaultOwner } from './apply';
+import { removeHandled, removeSent, restoreRemoved, withDefaultOwner } from './apply';
 import type { AiPlan } from './plan';
 import type { PreviewItem } from './preview';
 import { emptyQueue, type Queue } from './queue';
@@ -108,5 +108,37 @@ describe('withDefaultOwner', () => {
   it('setzt das Kürzel nur, wo kein Owner steht', () => {
     expect(withDefaultOwner(plan, 'LK').new.map((n) => n.set['Owner'])).toEqual(['LK', 'MM']);
     expect(withDefaultOwner(plan, '')).toBe(plan);
+  });
+});
+
+describe('removeSent und restoreRemoved', () => {
+  const items = [todo('T01'), fresh];
+  const done = new Set(['todo:T01', 'new:1']);
+
+  it('ohne Änderungen dazwischen wie removeHandled', () => {
+    const { queue: next, removed } = removeSent(queue, queue, items, done);
+    expect(next).toEqual(removeHandled(queue, items, done));
+    expect(removed).toEqual({ todos: { T01: 'a' }, people: {}, talks: {}, free: ['e'] });
+    expect(restoreRemoved(next, removed)).toEqual(queue);
+  });
+
+  it('was während der Verarbeitung dazukam, bleibt vorgemerkt', () => {
+    const now: Queue = {
+      ...queue,
+      todos: { T01: 'a\nneue Zeile', T02: 'b', T03: 'später' },
+      free: ['e', 'neuer Text'],
+    };
+    const { queue: next, removed } = removeSent(now, queue, items, done);
+    expect(next.todos).toEqual({ T01: 'neue Zeile', T02: 'b', T03: 'später' });
+    expect(next.free).toEqual(['neuer Text']);
+    // Rückgängig bringt die alte Notiz zurück, ohne die neue zu verlieren.
+    expect(restoreRemoved(next, removed)).toEqual(now);
+  });
+
+  it('eine inzwischen entfernte und neu geschriebene Notiz bleibt', () => {
+    const now: Queue = { ...queue, todos: { T01: 'anders' }, free: [] };
+    const { queue: next, removed } = removeSent(now, queue, items, done);
+    expect(next.todos).toEqual({ T01: 'anders' });
+    expect(removed).toEqual(emptyQueue());
   });
 });

@@ -77,7 +77,7 @@ test('KI-Chat: freie Eingabe, Antwort-Entwurf, Footer-Position, Nachbessern', as
   // Ein neues To-do hat immer einen Bereich, sonst fehlt es im Bereichsfilter.
   await expect(review.getByText('Bereich', { exact: true })).toBeVisible();
 
-  const footer = review.getByRole('button', { name: 'Abbrechen' }).locator('..');
+  const footer = review.getByRole('button', { name: /^Übernehmen/ }).locator('..');
   const sheetBox = await review.boundingBox();
   const footerBox = await footer.boundingBox();
   expect(sheetBox).not.toBeNull();
@@ -90,4 +90,59 @@ test('KI-Chat: freie Eingabe, Antwort-Entwurf, Footer-Position, Nachbessern', as
   await review.getByRole('button', { name: 'Nachbessern' }).click();
   await expect(review.getByText('Prio', { exact: true })).toBeVisible();
   await expect(review.getByText('Neu: A')).toBeVisible();
+});
+
+test('Fenster schließen bricht nichts ab: Claude arbeitet weiter, der Vorschlag bleibt', async ({
+  page,
+}) => {
+  // Hält den Demo-Vorschlag an, bis der Test ihn freigibt.
+  let release = (): void => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let requests = 0;
+  await page.route('**/domain/ai/mock.ts*', async (route) => {
+    requests += 1;
+    await gate;
+    await route.continue();
+  });
+
+  await page.goto('/#/einstellungen');
+  await page.getByRole('switch', { name: 'KI-Funktionen' }).click();
+  await page.goto('/#/todos/alle');
+  await page.getByRole('button', { name: 'KI-Chat' }).click();
+  await page.getByLabel('Nachricht oder Notizen').fill('Flyer für Dezember drucken');
+  await page.getByRole('button', { name: 'Mit Claude verarbeiten' }).click();
+
+  const review = page.getByRole('dialog', { name: 'Vorschlag von Claude' });
+  const bar = page.getByRole('region', { name: 'Vorgemerkt für Claude' });
+  await expect(review.getByText(/Claude arbeitet weiter/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(review).toHaveCount(0);
+  await expect(bar.getByText('Claude arbeitet noch')).toBeVisible();
+  await expect(bar.getByRole('button')).toHaveCount(0);
+
+  // Währenddessen weiterarbeiten: eine Notiz vormerken und die Seite wechseln.
+  const detail = page.getByRole('complementary', { name: 'Detail' });
+  await page.locator('[data-todo-id="T116"] [data-todo-open]').click();
+  await expect(detail.getByText('T116', { exact: true })).toBeVisible();
+  await detail.getByLabel('Neue Notiz').fill('kam später dazu');
+  await detail.getByRole('button', { name: 'Für Claude vormerken' }).click();
+  await page.goto('/#/talks');
+  await expect(bar.getByText('Claude arbeitet noch')).toBeVisible();
+
+  release();
+  await expect(bar.getByText('Vorschlag fertig')).toBeVisible();
+  await bar.getByRole('button', { name: 'Ansehen' }).click();
+  await expect(review.getByText('Flyer für Dezember drucken', { exact: true })).toBeVisible();
+
+  // Noch einmal schließen und öffnen: derselbe Vorschlag, keine zweite Anfrage.
+  await page.keyboard.press('Escape');
+  await expect(review).toHaveCount(0);
+  await bar.getByRole('button', { name: 'Ansehen' }).click();
+  await review.getByRole('button', { name: 'Übernehmen (1)' }).click();
+  await expect(review).toHaveCount(0);
+  expect(requests).toBe(1);
+
+  // Die später vorgemerkte Notiz ist noch da.
+  await expect(bar.getByText('1 To-do', { exact: true })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Mit Claude verarbeiten' })).toBeVisible();
 });
