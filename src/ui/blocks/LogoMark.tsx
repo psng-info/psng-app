@@ -1,14 +1,18 @@
 import { cn } from '@/ui/lib/utils';
 
+export type Org = 'psng' | 'bpsa';
+
 /**
- * PSNG-Logo (Original, `public/psng-logo.png`) auf einer runden weißen Fläche. Die Fläche sorgt
+ * Logo von PSNG (Original, `public/psng-logo.png`) oder BPSA (`public/bpsa-logo.png`) auf einer runden weißen Fläche. Die Fläche sorgt
  * dafür, dass der rosa Glow im Dunkelmodus nicht als dunkler Kreis wirkt. Dekorativ, wenn kein Label gesetzt ist.
  */
 export function LogoMark({
+  org = 'psng',
   size = 28,
   label,
   className,
 }: {
+  org?: Org;
   size?: number;
   /** Zugänglicher Name. Ohne Label ist das Logo dekorativ. */
   label?: string;
@@ -23,7 +27,7 @@ export function LogoMark({
       style={{ width: size, height: size }}
     >
       <img
-        src="/psng-logo.png"
+        src={`/${org}-logo.png`}
         alt={label ?? ''}
         width={size}
         height={size}

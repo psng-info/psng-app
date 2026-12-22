@@ -153,6 +153,7 @@ describe('TodosView', () => {
     ).toBeInTheDocument();
     expect(within(detail).getByRole('button', { name: /Abhaken/ })).toBeInTheDocument();
     expect(within(detail).getByLabelText('Owner ändern')).toHaveValue('DM, MT');
+    expect(within(detail).getByLabelText('Owner ändern')).toHaveDisplayValue('Demo, Meta');
     expect(within(detail).getByRole('link', { name: /Im Sheet öffnen/ })).toHaveAttribute(
       'href',
       expect.stringContaining('range=A'),
