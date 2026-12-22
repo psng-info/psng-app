@@ -128,7 +128,10 @@ export function TodoRow({
               <span className="sm:hidden lg:max-xl:inline">
                 {' · '}
                 <span
-                  className={cn('font-mono whitespace-nowrap', due.late && 'text-crit font-medium')}
+                  className={cn(
+                    'whitespace-nowrap tabular-nums',
+                    due.late && 'text-crit font-medium',
+                  )}
                 >
                   {due.late && (
                     <CircleAlert
@@ -155,7 +158,7 @@ export function TodoRow({
         <span
           title={t.deadline ? `Deadline ${t.deadline.toLocaleDateString('de-DE')}` : undefined}
           className={cn(
-            'hidden w-28 shrink-0 items-center justify-end gap-1 text-right font-mono text-[13px] sm:flex lg:max-xl:hidden',
+            'hidden w-36 shrink-0 items-center justify-end gap-1 text-right text-[13px] whitespace-nowrap tabular-nums sm:flex lg:max-xl:hidden',
             due.late ? 'text-crit font-medium' : 'text-muted',
           )}
         >

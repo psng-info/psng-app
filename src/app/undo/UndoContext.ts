@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react';
 
 /** Eine rückgängig zu machende Änderung. `run` schreibt den Stand davor zurück und wirft bei Fehlern (`SheetsError`). */
 export interface UndoEntry {
-  /** Was getan wurde, z. B. „T104 erledigt“. */
+  /** Was getan wurde, z. B. „Flyer drucken“ erledigt. */
   label: string;
   /** Wie es nach dem Rückgängig aussieht, z. B. „T104 wieder offen“. */
   undoneLabel: string;

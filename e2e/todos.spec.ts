@@ -44,16 +44,20 @@ test('Klickpfad: Meine, Alle, Status, Detail, Abhaken mit Rückgängig, Owner', 
 
   // Owner setzen (die Demo-Daten haben die Spalte Owner).
   await detail.getByLabel('Owner ändern').selectOption({ label: 'Meta Beispiel (MT)' });
-  await expect(page.getByText('T116: Owner Meta')).toBeVisible();
+  await expect(page.getByText('„Heute fälliges Beispiel-To-do“: Owner Meta')).toBeVisible();
   await expect(detail.getByLabel('Owner ändern')).toHaveValue('MT');
 
   // Abhaken, Hinweis, Rückgängig.
   await detail.getByRole('button', { name: /Abhaken/ }).click();
-  const toast = page.getByRole('status').filter({ hasText: 'T116 erledigt' });
+  const toast = page
+    .getByRole('status')
+    .filter({ hasText: '„Heute fälliges Beispiel-To-do“ erledigt' });
   await expect(toast).toBeVisible();
   await expect(detail.getByRole('button', { name: 'Wieder öffnen' })).toBeVisible();
   await toast.getByRole('button', { name: 'Rückgängig' }).click();
-  await expect(page.getByText('Rückgängig: T116 wieder offen')).toBeVisible();
+  await expect(
+    page.getByText('Rückgängig: „Heute fälliges Beispiel-To-do“ wieder offen'),
+  ).toBeVisible();
   await expect(detail.getByRole('button', { name: /Abhaken/ })).toBeVisible();
 
   // Esc schließt das Detail.
@@ -65,7 +69,7 @@ test('Klickpfad: Meine, Alle, Status, Detail, Abhaken mit Rückgängig, Owner', 
 test('Abhaken in der Liste: Zeile wandert nach Erledigt', async ({ page }) => {
   await page.goto('/#/todos/alle');
   await page.getByRole('checkbox', { name: /Als erledigt markieren: T116/ }).click();
-  await expect(page.getByText('T116 erledigt')).toBeVisible();
+  await expect(page.getByText('„Heute fälliges Beispiel-To-do“ erledigt')).toBeVisible();
   const done = page.getByRole('region', { name: /^Erledigt/ });
   await expect(done.locator('[data-todo-id="T116"]')).toBeVisible();
 });
@@ -78,11 +82,15 @@ test('Rückgängig im Rahmen: abhaken, Knopf in der Seitenleiste, Zeile wieder o
   await expect(frame).toBeDisabled();
 
   await page.getByRole('checkbox', { name: /Als erledigt markieren: T116/ }).click();
-  await expect(page.getByText('T116 erledigt', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('„Heute fälliges Beispiel-To-do“ erledigt', { exact: true }),
+  ).toBeVisible();
   await expect(frame).toBeEnabled();
-  await expect(frame).toHaveAccessibleName('Rückgängig: T116 erledigt');
+  await expect(frame).toHaveAccessibleName('Rückgängig: „Heute fälliges Beispiel-To-do“ erledigt');
   await frame.click();
-  await expect(page.getByText('Rückgängig: T116 wieder offen')).toBeVisible();
+  await expect(
+    page.getByText('Rückgängig: „Heute fälliges Beispiel-To-do“ wieder offen'),
+  ).toBeVisible();
   await expect(page.getByRole('checkbox', { name: /Als erledigt markieren: T116/ })).toBeVisible();
   await expect(frame).toBeDisabled();
 });
@@ -94,12 +102,12 @@ test('Neues To-do anlegen und mit Strg+Z wieder entfernen', async ({ page }) => 
   const sheet = page.getByRole('dialog');
   await sheet.getByLabel('To-do', { exact: true }).fill('Flyer prüfen');
   await sheet.getByRole('button', { name: 'Anlegen' }).click();
-  await expect(page.getByText('T118 angelegt')).toBeVisible();
+  await expect(page.getByText('„Flyer prüfen“ angelegt')).toBeVisible();
   await expect(page.locator('[data-todo-id="T118"]')).toBeVisible();
 
   await page.getByRole('main').click({ position: { x: 5, y: 5 } });
   await page.keyboard.press('Control+z');
-  await expect(page.getByText('Rückgängig: T118 wieder entfernt')).toBeVisible();
+  await expect(page.getByText('Rückgängig: „Flyer prüfen“ wieder entfernt')).toBeVisible();
   await expect(page.locator('[data-todo-id="T118"]')).toHaveCount(0);
   await expect(page.locator('[data-todo-id]')).toHaveCount(28);
 });
@@ -145,7 +153,7 @@ test('Neues To-do anlegen: Owner vorausgefüllt, danach geöffnet', async ({ pag
   await expect(sheet.getByText('Prio A braucht eine Deadline.')).toBeVisible();
   await sheet.getByLabel('Deadline').fill('2026-12-02');
   await sheet.getByRole('button', { name: 'Anlegen' }).click();
-  await expect(page.getByText('T118 angelegt')).toBeVisible();
+  await expect(page.getByText('„Poster für Dezember drucken“ angelegt')).toBeVisible();
   await expect(page).toHaveURL(/#\/todos\/alle\/T118$/);
   await expect(page.locator('[data-todo-id="T118"]')).toBeVisible();
 });
@@ -158,11 +166,15 @@ test('Tastatur: j wählt, x hakt ab, / sucht, ? zeigt die Übersicht', async ({ 
   await expect(first).toBeFocused();
   const firstId = await page.locator('[data-todo-id]').first().getAttribute('data-todo-id');
   await page.keyboard.press('x');
-  await expect(page.getByText(`${firstId} erledigt`)).toBeVisible();
+  const toast = page.getByRole('status').filter({ hasText: /“ erledigt/ });
+  await expect(toast).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: /^Erledigt/ }).locator(`[data-todo-id="${firstId}"]`),
+  ).toBeVisible();
   // Der Fokus bleibt in der Liste, auf der Nachbarzeile.
   await expect(page.locator('[data-todo-open]:focus')).toHaveCount(1);
   await page.keyboard.press('z');
-  await expect(page.getByText(`${firstId} erledigt`)).toHaveCount(0);
+  await expect(toast).toHaveCount(0);
   await page.keyboard.press('/');
   await expect(page.getByRole('searchbox', { name: 'Suche' })).toBeFocused();
   await page.keyboard.press('Escape');

@@ -156,6 +156,27 @@ export function stepsOf(t: TalkBase, today: Date): StepState[] {
   });
 }
 
+/** So viele Schritte stehen im Detail unter „Als Nächstes“. */
+const NEXT_STEPS = 3;
+
+/**
+ * Teilt den Ablauf fürs Detail auf, jeder zutreffende Schritt steht in genau einer Gruppe:
+ * `next` = die drei offenen Schritte mit der frühesten Fälligkeit (nach dem Talk erst, wenn er gehalten ist),
+ * `later` = alle anderen offenen und nicht erfassten, `done` = erledigt oder vor dem Talk erledigt.
+ */
+export function splitSteps(t: Talk): { next: StepState[]; later: StepState[]; done: StepState[] } {
+  const held = isHeld(t);
+  const next = t.steps
+    .filter((s) => s.status === 'open' && (held || s.def.offsetDays <= 0))
+    .sort((a, b) => a.def.offsetDays - b.def.offsetDays)
+    .slice(0, NEXT_STEPS);
+  return {
+    next,
+    later: t.steps.filter((s) => (s.status === 'open' || s.status === 'unk') && !next.includes(s)),
+    done: t.steps.filter((s) => s.status === 'done' || s.status === 'implied'),
+  };
+}
+
 // --- Flags ---------------------------------------------------------------
 
 /** Prozess-Flags (Ablauf), alle anderen Flags heißen „Daten prüfen“. */

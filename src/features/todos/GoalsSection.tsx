@@ -165,11 +165,11 @@ export function GoalsSection({
                             <button
                               type="button"
                               onClick={() => onOpenTodo(t)}
-                              className="hover:bg-surface-2 flex min-h-11 w-full items-center gap-3 px-4 py-1.5 pl-10 text-left text-[13px] leading-[18px] transition-colors md:min-h-8"
+                              className="hover:bg-surface-2 flex min-h-11 w-full flex-col justify-center gap-x-3 px-4 py-1.5 pl-10 sm:flex-row sm:items-center text-left text-[13px] leading-[18px] transition-colors md:min-h-8"
                             >
                               <span
                                 className={cn(
-                                  'min-w-0 flex-1 truncate text-[15px] sm:text-[13px]',
+                                  'max-w-full min-w-0 truncate text-[15px] sm:flex-1 sm:text-[13px]',
                                   done && 'text-muted line-through',
                                 )}
                               >
@@ -181,7 +181,7 @@ export function GoalsSection({
                               {due.text && (
                                 <span
                                   className={cn(
-                                    'shrink-0 font-mono whitespace-nowrap tabular-nums',
+                                    'shrink-0 whitespace-nowrap tabular-nums',
                                     due.late ? 'text-crit font-medium' : 'text-muted',
                                   )}
                                 >

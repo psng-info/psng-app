@@ -100,6 +100,56 @@ test('Talks: Schritt-Owner ändern, Schritt abhaken, Eckdaten ändern (Demo)', a
   await expect(card.getByText('Seminarraum 12')).toBeVisible();
 });
 
+test('Talks: „Weitere Schritte“ und „Erledigt“ klappen auf, Abgehaktes rückt nach', async ({
+  page,
+}) => {
+  await fixToday(page);
+  await page.goto(`/#/talks/${KEY}`);
+  const card = page.getByRole('complementary', { name: 'Detail' });
+  const next = card.getByRole('region', { name: 'Als Nächstes' });
+  await expect(next.getByRole('checkbox')).toHaveCount(3);
+  const label = (await next.getByRole('checkbox').first().getAttribute('aria-label')) ?? '';
+  const step = label.replace('Als erledigt markieren: ', '');
+  await next.getByRole('checkbox').first().click();
+  await expect(next.getByRole('checkbox', { name: label })).toHaveCount(0);
+  await expect(next.getByRole('checkbox')).toHaveCount(3);
+  await card
+    .getByText(/^Erledigt/)
+    .first()
+    .click();
+  await expect(card.getByRole('button', { name: new RegExp(`^${step} bearbeiten`) })).toBeVisible();
+
+  // Auch spätere Schritte lassen sich abhaken.
+  await card.getByText(/^Weitere Schritte/).click();
+  await card.getByRole('checkbox', { name: /Talk-Bericht/ }).scrollIntoViewIfNeeded();
+  await expect(card.getByRole('checkbox', { name: /Talk-Bericht/ })).toBeEnabled();
+});
+
+test('Talks: „Details“ beim nächsten Talk lässt die Seite stehen', async ({ page }) => {
+  await fixToday(page);
+  await page.goto('/#/talks');
+  await page
+    .getByRole('region', { name: 'Nächster Talk' })
+    .getByRole('button', { name: 'Details' })
+    .click();
+  const next = page
+    .getByRole('complementary', { name: 'Detail' })
+    .getByRole('region', { name: 'Als Nächstes' });
+  await expect(next.getByRole('checkbox').first()).toBeInViewport();
+  await page.waitForTimeout(500);
+  expect(await page.evaluate<number>('window.scrollY')).toBe(0);
+});
+
+test('Talks: Klick unten bei den Zahlen holt das Detail ins Bild', async ({ page }) => {
+  await fixToday(page);
+  await page.goto('/#/talks');
+  const row = page.locator('[data-tour="talks-numbers"]').getByRole('link').first();
+  await row.click();
+  await expect(
+    page.getByRole('complementary', { name: 'Detail' }).getByRole('heading', { level: 3 }),
+  ).toBeInViewport();
+});
+
 test('Talks: Verknüpfte To-dos führen zum To-do', async ({ page }) => {
   await fixToday(page);
   await page.goto(`/#/talks/${KEY}`);
