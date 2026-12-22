@@ -18,6 +18,7 @@ Lies diese Datei vor jeder Aufgabe. Wenn etwas unklar ist oder einer Anforderung
 | PSNG Lectures & Speaker | `12bBZKGjUA_ilIqYgz5racmCWZL_M7uBIjLLYsDlwfeI` | Lectures, Speaker, Talk-Schritte, Talk-Berichte, Speaker-Formular, Info, Zugang |
 | PSNG Orga-App Feedback (Ordner IT) | `1r3I326ipi1mMJ_KtdXJQt7vsb1qUiaJmtTiPv2iDE4s` | Feedback (nur anhängen, nie lesen) |
 | BPSA To-dos (nur lesen, nur Rolle `bpsa`) | `1avCLBCcHPuVjUGJbWeNXFikxHw9cHQzM6aQhsij8ueE` | To-dos (IDs B01 ff., zusätzlich Owner, Kontext, Verknüpft) |
+| PSNG Timeline (nur lesen, nur Rolle `koordination`, ADR 0011) | `1BmuxrFZItPQ5MasRNDnp8SJDu2_eK48DywoBXCOMv6w` | Timeline (IDs TL01 ff.) |
 
 Regeln:
 - Lesen per `spreadsheets.values.batchGet`, alle Bereiche einer Ansicht in einem Aufruf (Google erlaubt ca. 60 Lesezugriffe pro Minute und Nutzer).
@@ -38,16 +39,16 @@ Regeln:
   - `src/domain/`: reine Funktionen ohne React und ohne Netzwerk (Ablauf-Schritte, Fälligkeiten, Flags, Mood). Hier steckt die Logik, hier stehen die Tests.
   - `src/data/`: `SheetsAdapter` (Google oder Demo) und ein Repository pro Tabelle. Später austauschbar gegen eine Datenbank, ohne dass UI oder Domain sich ändern.
   - `src/auth/`: Google-Login.
-  - `src/features/`: talks, todos, hr, access. Jedes Feature eigener Ordner.
+  - `src/features/`: talks, todos, hr, access, timeline. Jedes Feature eigener Ordner.
   - `src/ui/`: gemeinsame Komponenten und Design-Tokens.
   - `src/app/`: App-Rahmen, Router, Provider.
 - **Server-State:** TanStack Query (Cache, Refetch, optimistische Updates mit Rollback). Kein Redux.
 - **Konfiguration statt Code:** Ablauf-Schritte und Standardrollen der Talks stehen als Standardwerte in `src/domain/talks/steps.ts` und sollen später über einen Tab `Konfiguration` im Lecture-Sheet überschreibbar sein. Teamnamen kommen aus dem Tab `Zugang` (das HR-Sheet ist nur für die Rolle `hr` freigegeben).
-- **Routing:** Hash-Routen `#/todos` (Meine, Startseite und Fallback für unbekannte Routen), `#/todos/alle`, `#/todos/<ID>` und `#/todos/alle/<ID>` (Detail offen), `#/kandidaten`, `#/talks`, `#/talks/<key>`, `#/bpsa` (nur Rolle `bpsa`, sonst wie eine unbekannte Route), `#/einstellungen`, `#/hilfe` (eigener kleiner Hook, keine Router-Bibliothek). Der alte Link `#/meine` leitet auf `#/todos` um.
+- **Routing:** Hash-Routen `#/todos` (Meine, Startseite und Fallback für unbekannte Routen), `#/todos/alle`, `#/todos/<ID>` und `#/todos/alle/<ID>` (Detail offen), `#/kandidaten`, `#/talks`, `#/talks/<key>`, `#/bpsa` (nur Rolle `bpsa`, sonst wie eine unbekannte Route), `#/timeline` (nur Rolle `koordination`, ebenso), `#/einstellungen`, `#/hilfe` (eigener kleiner Hook, keine Router-Bibliothek). Der alte Link `#/meine` leitet auf `#/todos` um.
 
 ## Zugang und Rollen
 - Nur das Kernteam. Erlaubte Google-Konten stehen im Tab `Zugang` im Lecture-Sheet (E-Mail, Name, Rollen). Wer nicht drauf steht, sieht nach dem Login nur einen Hinweis.
-- Rollen: `kern` (To-dos, Talks), `hr` (zusätzlich Kandidat:innen), `admin` (Zugang verwalten, KI-Limits), `koordination` (Owner der To-dos ohne Person, statt Platzhalter „Koordination“), `bpsa` (Tab BPSA, nur lesen, ADR 0006). Mehrere Zeilen mit gleichem Namen im Tab `Zugang` sind eine Person, die Spalte `Kürzel` ist optional.
+- Rollen: `kern` (To-dos, Talks), `hr` (zusätzlich Kandidat:innen), `admin` (Zugang verwalten, KI-Limits), `koordination` (Owner der To-dos ohne Person, statt Platzhalter „Koordination“, und Tab Timeline, ADR 0011), `bpsa` (Tab BPSA, nur lesen, ADR 0006). Mehrere Zeilen mit gleichem Namen im Tab `Zugang` sind eine Person, die Spalte `Kürzel` ist optional.
 - Die Liste regelt nur, was die App zeigt. Echter Schutz bleibt die Freigabe der Sheets in Google Drive: das HR-Sheet nur für Leute mit Rolle `hr` freigeben.
 
 ## Funktionsumfang v1

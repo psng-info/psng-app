@@ -61,7 +61,7 @@ Die Client-ID ist öffentlich und darf ins Repo. Andere Geheimnisse gehören nic
 
 ## Neue Person ins Team
 
-Kurz: Zeile im Tab „Zugang“ (E-Mail, Name, Rollen, Kürzel), Drive-Freigaben (To-dos, Lectures & Speaker, Feedback-Sheet, bei `hr` das HR-Sheet, bei `bpsa` das BPSA-Sheet) und Testnutzer in der Google Cloud Console. Die genauen Schritte und Stolpersteine stehen in `docs/runbook.md` unter „Neue Person ins Team“.
+Kurz: Zeile im Tab „Zugang“ (E-Mail, Name, Rollen, Kürzel), Drive-Freigaben (To-dos, Lectures & Speaker, Feedback-Sheet, bei `hr` das HR-Sheet, bei `bpsa` das BPSA-Sheet, bei `koordination` die PSNG Timeline) und Testnutzer in der Google Cloud Console. Die genauen Schritte und Stolpersteine stehen in `docs/runbook.md` unter „Neue Person ins Team“.
 
 ## Als App installieren
 

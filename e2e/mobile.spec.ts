@@ -24,6 +24,7 @@ test('Handy: kein horizontales Überlaufen auf jeder Route', async ({ page }) =>
     `#/talks/${KEY}`,
     '#/kandidaten',
     '#/bpsa',
+    '#/timeline',
     '#/einstellungen',
     '#/hilfe',
   ];

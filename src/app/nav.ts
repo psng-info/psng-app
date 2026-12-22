@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  ChartGantt,
   Handshake,
   ListChecks,
   Mic,
@@ -17,6 +18,7 @@ export interface NavItem {
   tabLabel?: string;
   hrOnly?: boolean;
   bpsaOnly?: boolean;
+  koordinationOnly?: boolean;
 }
 
 /** Reihenfolge der Navigation, in Seitenleiste und Tab-Leiste gleich. */
@@ -31,10 +33,14 @@ export const NAV: NavItem[] = [
     hrOnly: true,
   },
   { view: 'bpsa', label: 'BPSA', icon: Handshake, bpsaOnly: true },
+  { view: 'timeline', label: 'Timeline', icon: ChartGantt, koordinationOnly: true },
 ];
 
-export function visibleNav(isHr: boolean, isBpsa: boolean): NavItem[] {
-  return NAV.filter((t) => (isHr || !t.hrOnly) && (isBpsa || !t.bpsaOnly));
+export function visibleNav(isHr: boolean, isBpsa: boolean, isKoordination: boolean): NavItem[] {
+  return NAV.filter(
+    (t) =>
+      (isHr || !t.hrOnly) && (isBpsa || !t.bpsaOnly) && (isKoordination || !t.koordinationOnly),
+  );
 }
 
 /** Seiten unten in der Seitenleiste und im „Mehr“-Sheet, für alle sichtbar. */

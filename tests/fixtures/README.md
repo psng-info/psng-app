@@ -13,6 +13,7 @@ Diese Dateien sind **synthetisch und anonymisiert**. Sie enthalten keine echten 
 - `talks.json`: `lectures`, `speakers`, `steps`, `reports`, `speakerForm`, `feedback` (nur Kopfzeile)
 - `todos.json`: `todos`
 - `bpsa.json`: `bpsa` (BPSA-Sheet: PSNG-Spalten plus Owner, Kontext, Verknüpft; B01 verweist auf T52 aus `todos.json`, B02 auf eine nicht vorhandene ID; Owner-Kürzel `DM` gehört dem Demo-Nutzer)
+- `timeline.json`: `timeline` (PSNG Timeline: erfundene Einträge von 04.2025 bis 06.2027, ein Zeitraum, eine absichtlich fehlerhafte Zeile ohne gültigen Start)
 - `hr.json`: `kandidaten`, `abbrueche`, `formular`, `notizen`
 
 Format: rohe 2D-String-Arrays wie von der Sheets-API (Zeile 1 = Kopfzeile).

@@ -98,7 +98,7 @@ Die App ist installierbar (PWA) und speichert die zuletzt geladenen Daten lokal:
 Vier Dinge gehören zusammen, am besten in dieser Reihenfolge:
 
 1. Zeile im Tab „Zugang“ (PSNG Orga-App Zugang) anlegen: E-Mail (Google-Adresse der Person), Name (Vorname, so erscheint er als Owner), Rollen (kommagetrennt: `kern`, dazu je nach Aufgabe `hr`, `admin`, `koordination`, `bpsa`), Kürzel (z. B. `PB`, so steht die Person in der Spalte Owner der To-dos). Mehrere Adressen einer Person: je eine Zeile mit gleichem Namen und Kürzel.
-2. Im Google Drive freigeben: als Viewer (Lesen genügt) für „PSNG Orga-App Zugang“ (nur Admins als Editor); als Editor für Koordination To-dos, Lectures & Speaker und das Feedback-Sheet „PSNG Orga-App Feedback“ (Ordner IT). Das HR-Sheet nur bei Rolle `hr`, das BPSA-Sheet (lesen genügt) nur bei Rolle `bpsa`.
+2. Im Google Drive freigeben: als Viewer (Lesen genügt) für „PSNG Orga-App Zugang“ (nur Admins als Editor); als Editor für Koordination To-dos, Lectures & Speaker und das Feedback-Sheet „PSNG Orga-App Feedback“ (Ordner IT). Das HR-Sheet nur bei Rolle `hr`, das BPSA-Sheet (lesen genügt) nur bei Rolle `bpsa`, die PSNG Timeline nur bei Rolle `koordination`.
 3. Die E-Mail als Testnutzer im Google-Cloud-Projekt eintragen (Zielgruppe).
 4. Optional: Foto auf psng.info, dann „Fotos aktualisieren“ (unten).
 

@@ -234,8 +234,8 @@ function Overview({ isHr }: { isHr: boolean }) {
           {AI_ENABLED
             ? 'KI-Funktionen („Mit Claude verarbeiten“) sind standardmäßig aus und lassen sich pro Gerät in den Einstellungen einschalten. Daten gehen erst dann an Claude (Anthropic), wenn du eine Verarbeitung ausdrücklich auslöst; was du selbst eingibst, geht vollständig mit. Aus den Sheets gehen keine Kontaktdaten mit, von Kandidat:innen nur Vorname und Pipeline-Angaben.'
             : 'Die App selbst nutzt keine KI und schickt keine Daten an Claude oder andere KI-Dienste.'}{' '}
-          Team- und Speaker-Fotos stammen von psng.info. Schriften: Space Grotesk,
-          Atkinson Hyperlegible und IBM Plex Mono (SIL Open Font License). Symbole: Lucide (ISC).
+          Team- und Speaker-Fotos stammen von psng.info. Schriften: Space Grotesk, Atkinson
+          Hyperlegible und IBM Plex Mono (SIL Open Font License). Symbole: Lucide (ISC).
         </p>
       </Part>
     </div>
@@ -248,8 +248,13 @@ export function HelpView() {
   const isBpsa = useHasRole('bpsa');
   const { openIntro } = useIntro();
   const { openFeedback } = useFeedback();
-  const allowed = (role: SourceRole | undefined) =>
-    role === undefined || (role === 'hr' ? isHr : isBpsa);
+  const isKoordination = useHasRole('koordination');
+  const has: Record<SourceRole, boolean> = {
+    hr: isHr,
+    bpsa: isBpsa,
+    koordination: isKoordination,
+  };
+  const allowed = (role: SourceRole | undefined) => role === undefined || has[role];
 
   const sheets = SHEETS.filter((s) => allowed(s.role));
   const docs = DOCS.filter((d) => allowed(d.role));

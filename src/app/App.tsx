@@ -13,6 +13,7 @@ import { HelpView, IntroBanner, IntroProvider } from '@/features/help';
 import { HrView } from '@/features/hr';
 import { SettingsView } from '@/features/settings';
 import { TalksView } from '@/features/talks';
+import { TimelineView } from '@/features/timeline';
 import { TodosView } from '@/features/todos';
 import { MobileHeader, TabBar } from './MobileNav';
 import { isLegacyMeine, useHashRoute, type Route, type TodoScope } from './router';
@@ -45,9 +46,13 @@ export function App() {
 function Shell() {
   const isHr = useHasRole('hr');
   const isBpsa = useHasRole('bpsa');
-  // Ohne Rolle bpsa gibt es #/bpsa nicht: wie jede unbekannte Route führt es zur Startseite (To-dos, Meine).
+  const isKoordination = useHasRole('koordination');
+  // Ohne die passende Rolle gibt es #/bpsa und #/timeline nicht: wie jede unbekannte Route führen sie
+  // zur Startseite (To-dos, Meine).
   const hashRoute = useHashRoute();
-  const route: Route = hashRoute.view === 'bpsa' && !isBpsa ? { view: 'todos' } : hashRoute;
+  const hidden =
+    (hashRoute.view === 'bpsa' && !isBpsa) || (hashRoute.view === 'timeline' && !isKoordination);
+  const route: Route = hidden ? { view: 'todos' } : hashRoute;
 
   // Wechselt die Ansicht (To-dos, Talks, Einstellungen ...), beginnt die neue Seite oben. Ein geöffnetes
   // Detail oder der Wechsel Meine/Alle ändern die Ansicht nicht und lassen die Scrollposition in Ruhe.
@@ -78,9 +83,9 @@ function Shell() {
         Zum Inhalt springen
       </button>
       <Welcome />
-      <Sidebar active={route.view} isHr={isHr} isBpsa={isBpsa} />
+      <Sidebar active={route.view} isHr={isHr} isBpsa={isBpsa} isKoordination={isKoordination} />
       <MobileHeader />
-      <TabBar active={route.view} isHr={isHr} isBpsa={isBpsa} />
+      <TabBar active={route.view} isHr={isHr} isBpsa={isBpsa} isKoordination={isKoordination} />
 
       <main
         id="inhalt"
@@ -99,6 +104,7 @@ function Shell() {
         )}
         {route.view === 'kandidaten' && (isHr ? <HrView /> : <NoHrAccess />)}
         {route.view === 'bpsa' && <BpsaView />}
+        {route.view === 'timeline' && <TimelineView />}
         {route.view === 'einstellungen' && <SettingsView />}
         {route.view === 'hilfe' && <HelpView />}
         <AiBar />
