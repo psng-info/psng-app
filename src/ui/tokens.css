@@ -16,6 +16,26 @@
 @import '@fontsource/playfair-display/latin-700.css';
 @import './themes.css';
 
+/* Atkinson Hyperlegible zeichnet die 0 immer mit Strich, abschalten lässt sich das nicht.
+   Darum kommt nur dieses eine Zeichen aus Space Grotesk (gleiche Höhe, fast gleiche Breite). */
+@font-face {
+  font-family: 'Null ohne Strich';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/space-grotesk/files/space-grotesk-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0030;
+}
+
+@font-face {
+  font-family: 'Null ohne Strich';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2') format('woff2');
+  unicode-range: U+0030;
+}
+
 /* Alle Werte stehen als Tokens an einer Stelle: hier der Standard „psng“ (Papier und Tinte hell,
    Graphit dunkel), in themes.css die optionalen Paletten. Jedes Token schreibt Hell und Dunkel
    als light-dark(hell, dunkel). Welche Seite gilt, bestimmt color-scheme: System folgt dem Gerät,
@@ -76,7 +96,7 @@
   --edge-anim: none;
 
   --font-display: 'Space Grotesk', system-ui, sans-serif;
-  --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font-body: 'Null ohne Strich', 'Atkinson Hyperlegible', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
   --radius: 0.625rem;
