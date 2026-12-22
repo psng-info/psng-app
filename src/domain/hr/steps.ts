@@ -33,12 +33,13 @@ function stepDone(st: Step, hasForm: boolean, k: Rec): boolean {
   return st.kind === 'box' ? yes(v) : !!v;
 }
 
-type CheckInput = Pick<Person, 'k' | 'status' | 'form'>;
+type CheckInput = Pick<Person, 'k' | 'status' | 'form'> & Partial<Pick<Person, 'member'>>;
 
 /** Status je Schritt: erledigt, „implied“ (später Schritt erledigt, dieser nicht eingetragen) oder offen. */
 export function checks(p: CheckInput): StepState[] {
   const own = STEPS.map((st) => stepDone(st, !!p.form, p.k));
-  if (p.status === 'Core' || p.status === 'Helper') for (let i = 0; i < 8; i++) own[i] = true;
+  // Aufgenommen: alles bis zur Team-Entscheidung gilt als erledigt, mit Eintrag in Members die ganze Liste.
+  if (p.status === 'Core' || p.status === 'Helper') own.fill(true, 0, p.member ? N : 8);
   if (p.status === ONLY_FORM) own[1] = true;
   let last = -1;
   own.forEach((v, i) => {

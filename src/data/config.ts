@@ -31,6 +31,7 @@ export const TABS = {
   abbrueche: 'Abbrüche',
   formular: 'Formularantworten 1',
   notizen: 'Notizen',
+  members: 'Members',
   timeline: 'Timeline',
 } as const;
 
@@ -56,6 +57,8 @@ export const RANGES = {
     abbrueche: 'Abbrüche!A1:AC1000',
     formular: "'Formularantworten 1'!A1:U500",
     notizen: 'Notizen!A1:E2000',
+    /** Nur Vor- und Nachname. Geburtsdatum, Mail und Telefon daneben braucht die App nicht. */
+    members: 'Members!A1:B200',
   },
 } as const;
 

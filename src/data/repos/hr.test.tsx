@@ -202,6 +202,7 @@ describe('Hooks', () => {
       'abbrueche',
       'formular',
       'notizen',
+      'members',
     ]);
     expect(client.getQueryCache().find({ queryKey: HR_QUERY_KEY })?.meta).toEqual({
       persist: false,

@@ -3,12 +3,14 @@ import type { Mood } from '@/domain/mood';
 /** Eine Sheet-Zeile (Kopfname → Text). Kandidaten-Zeilen tragen `_row`. */
 export type Rec = Record<string, string>;
 
-/** Rohwerte der vier HR-Tabs. */
+/** Rohwerte der fünf HR-Tabs. */
 export interface HrRaw {
   kandidaten: string[][];
   abbrueche: string[][];
   formular: string[][];
   notizen: string[][];
+  /** Nur Namen, siehe `memberNames`. */
+  members: string[][];
 }
 
 export type FlagLevel = 'crit' | 'warn' | 'new';
@@ -44,6 +46,8 @@ export interface Person {
   notes: Rec[];
   flags: Flag[];
   active: boolean;
+  /** Steht im Tab Members, ist also schon im Team. */
+  member: boolean;
   closed: boolean;
   form: Rec | null;
   formOnly: boolean;
