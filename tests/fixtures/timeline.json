@@ -219,9 +219,9 @@
       "Finanzen",
       "offen",
       "2",
-      "Beispielquelle",
-      "",
-      "",
+      "#001, Beispielquelle",
+      "https://example.org/protokoll https://example.org/quelle",
+      "Beispiel: siehe T52",
       ""
     ],
     [

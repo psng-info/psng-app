@@ -1,4 +1,5 @@
 export * from './types';
+export { sourceLinks, textLinks, type LinkPart, type SourceDefaults } from './sources';
 export { parseTimeline } from './parse';
 export { lectureItems } from './lectures';
 export { buildAxis } from './axis';

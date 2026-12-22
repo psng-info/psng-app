@@ -67,3 +67,18 @@ test('Detail verdeckt den gewählten Punkt nicht', async ({ page }) => {
     })
     .toBe(true);
 });
+
+test('Detail: Quellen und Notiz sind Links, Bereich grenzt ein', async ({ page }) => {
+  await page.goto('/#/timeline');
+  await page.getByRole('button', { name: /^Beispiel: Budgetplan, / }).click();
+  const detail = page.getByRole('complementary', { name: 'Detail' });
+  await expect(detail.getByRole('link', { name: /^Meeting-Protokoll #001/ })).toHaveAttribute(
+    'href',
+    'https://example.org/protokoll',
+  );
+  await detail.getByRole('button', { name: 'Nur Finanzen zeigen' }).click();
+  await expect(page.getByRole('region', { name: 'Finanzen' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Events' })).toHaveCount(0);
+  await detail.getByRole('link', { name: 'T52' }).click();
+  await expect(page).toHaveURL(/#\/todos\/alle\/T52$/);
+});

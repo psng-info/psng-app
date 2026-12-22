@@ -7,10 +7,12 @@ import {
   LANES,
   monthLoads,
   TIMELINE_STATUS,
+  type Lane,
   type MonthLoad,
   type Period,
   type TimelineFilters,
   type TimelineItem,
+  type TimelineStatus,
 } from '@/domain/timeline';
 import { EmptyState, ErrorBanner, PageHeader, Skeleton, ToolbarSelect } from '@/ui/blocks';
 import { useIsDesktop } from '@/ui/lib/useMediaQuery';
@@ -76,6 +78,15 @@ export function TimelineView() {
   const open = (item: TimelineItem): void => setOpenId(item.id);
   const close = (): void => setOpenId(null);
   const reset = (): void => setFilters(DEFAULT_FILTERS);
+  // Aus dem Detail heraus eingrenzen. Am Handy verdeckt das Sheet die Liste, deshalb schließt es.
+  const narrowTo = (p: Partial<TimelineFilters>): void => {
+    patch(p);
+    if (!isDesktop) close();
+  };
+  const narrow = {
+    onLane: (lane: Lane): void => narrowTo({ lanes: new Set([lane]) }),
+    onStatus: (status: TimelineStatus): void => narrowTo({ status: new Set([status]) }),
+  };
 
   // Esc schließt das Detail, solange kein Sheet offen ist und nicht getippt wird.
   useEffect(() => {
@@ -295,7 +306,7 @@ export function TimelineView() {
                 aria-label="Detail"
                 className="border-line-strong bg-surface sticky bottom-4 z-20 max-h-[45dvh] overflow-y-auto rounded-lg border p-5 shadow-lg"
               >
-                <TimelineDetail item={selected} inSheet={false} onClose={close} />
+                <TimelineDetail item={selected} inSheet={false} onClose={close} {...narrow} />
               </aside>
             )}
           </div>
@@ -309,7 +320,7 @@ export function TimelineView() {
             aria-describedby={undefined}
             className="mx-auto w-full max-w-xl"
           >
-            {selected && <TimelineDetail item={selected} inSheet onClose={close} />}
+            {selected && <TimelineDetail item={selected} inSheet onClose={close} {...narrow} />}
           </SheetContent>
         </Sheet>
       )}
