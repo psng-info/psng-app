@@ -8,6 +8,7 @@ import {
   queueCount,
   removeFree as removeFreeFromQueue,
   serializeQueue,
+  setFree,
   setNote,
   STORAGE_KEY,
   type Queue,
@@ -56,11 +57,17 @@ function Enabled({ children }: { children: ReactNode }) {
     if (!text.trim()) return;
     setQueue((q) => setNote(q, kind, id, [q[kind][id], text.trim()].filter(Boolean).join('\n')));
   }, []);
+  const edit = useCallback<AiApi['edit']>((kind, id, text) => {
+    setQueue((q) => setNote(q, kind, id, text));
+  }, []);
   const remove = useCallback<AiApi['remove']>((kind, id) => {
     setQueue((q) => setNote(q, kind, id, ''));
   }, []);
   const addFree = useCallback<AiApi['addFree']>((text) => {
     setQueue((q) => addFreeToQueue(q, text));
+  }, []);
+  const editFree = useCallback<AiApi['editFree']>((index, text) => {
+    setQueue((q) => setFree(q, index, text));
   }, []);
   const removeFree = useCallback<AiApi['removeFree']>((index) => {
     setQueue((q) => removeFreeFromQueue(q, index));
@@ -72,15 +79,28 @@ function Enabled({ children }: { children: ReactNode }) {
     () => ({
       queue,
       add,
+      edit,
       remove,
       addFree,
+      editFree,
       removeFree,
       update: setQueue,
       inputOpen,
       openInput,
       closeInput,
     }),
-    [queue, add, remove, addFree, removeFree, inputOpen, openInput, closeInput],
+    [
+      queue,
+      add,
+      edit,
+      remove,
+      addFree,
+      editFree,
+      removeFree,
+      inputOpen,
+      openInput,
+      closeInput,
+    ],
   );
   return <AiContext.Provider value={api}>{children}</AiContext.Provider>;
 }

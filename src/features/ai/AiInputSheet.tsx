@@ -14,6 +14,7 @@ import {
   SheetTitle,
 } from '@/ui/shadcn/sheet';
 import { useAi } from './context';
+import { QueueItem } from './QueueItem';
 import { AI_HINT } from './QueueNote';
 
 /** Bottom-Sheet für freie Texte (E-Mail, Chat, Notizen), die Claude zuordnen oder beantworten soll. */
@@ -102,14 +103,14 @@ export function AiInputSheet({
           {ai.queue.free.length > 0 && (
             <ul aria-label="Bereits vorgemerkt" className="flex flex-col gap-2">
               {ai.queue.free.map((entry, idx) => (
-                <li
-                  key={`${idx}-${entry.slice(0, 20)}`}
-                  className="border-line flex items-start gap-3 rounded-md border p-3"
-                >
-                  <p className="min-w-0 flex-1 text-sm break-words whitespace-pre-wrap">{entry}</p>
-                  <Button type="button" variant="ghost" onClick={() => ai.removeFree(idx)}>
-                    Entfernen
-                  </Button>
+                <li key={`${idx}/${ai.queue.free.length}`}>
+                  <QueueItem
+                    label="Schon vorgemerkt"
+                    text={entry}
+                    max={LIMITS.freeChars}
+                    onSave={(next) => ai.editFree(idx, next)}
+                    onRemove={() => ai.removeFree(idx)}
+                  />
                 </li>
               ))}
             </ul>

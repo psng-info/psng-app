@@ -135,6 +135,11 @@ describe('removeSent und restoreRemoved', () => {
     expect(restoreRemoved(next, removed)).toEqual(now);
   });
 
+  it('während der Verarbeitung bearbeiteter freier Text gilt nicht als verarbeitet', () => {
+    const now: Queue = { ...queue, free: ['e, aber anders'] };
+    expect(removeSent(now, queue, items, done).queue.free).toEqual(['e, aber anders']);
+  });
+
   it('eine inzwischen entfernte und neu geschriebene Notiz bleibt', () => {
     const now: Queue = { ...queue, todos: { T01: 'anders' }, free: [] };
     const { queue: next, removed } = removeSent(now, queue, items, done);

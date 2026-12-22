@@ -12,7 +12,7 @@ import { TODOS_KEY, useHasOwnerColumn, useTodosData } from '@/data/repos/todos';
 import { removeSent, restoreRemoved } from '@/domain/ai/apply';
 import type { AiPlan } from '@/domain/ai/plan';
 import type { PreviewItem } from '@/domain/ai/preview';
-import { emptyQueue, type Queue } from '@/domain/ai/queue';
+import { emptyQueue, queueCount, sameQueue, type Queue } from '@/domain/ai/queue';
 import { useCurrentUser, useHasRole, useTeam } from '@/features/access/CurrentUser';
 import { ErrorBanner, Skeleton } from '@/ui/blocks';
 import { controlClass } from '@/ui/blocks/fields';
@@ -33,7 +33,8 @@ type State =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'nothing' }
-  | { status: 'ready'; proposal: Proposal };
+  /** `sent` = die Notizen, aus denen der Vorschlag entstand. */
+  | { status: 'ready'; proposal: Proposal; sent: Queue };
 
 type HrPart = { data: PlanSources['hr'] | undefined; failed: boolean; retry: () => void };
 
@@ -96,8 +97,6 @@ function Review({ open, wantReply, onHide, onFinish, onStatus, hr }: ReviewProps
   const [refineText, setRefineText] = useState('');
   const [copied, setCopied] = useState(false);
   const started = useRef(-1);
-  /** Die Notizen, die in der laufenden oder letzten Anfrage standen. */
-  const sent = useRef<Queue>(emptyQueue());
   const copyTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
@@ -114,14 +113,14 @@ function Review({ open, wantReply, onHide, onFinish, onStatus, hr }: ReviewProps
     if (started.current === attempt) return;
     if (!queue || !todoData || !talkData || hrData === undefined) return;
     started.current = attempt;
-    sent.current = queue;
     propose(queue, { todos: todoData, talks: talkData, hr: hrData, team, me }, getToken, {
       wantReply,
       extra,
       previous,
       prevItems,
     }).then(
-      (proposal) => setState(proposal ? { status: 'ready', proposal } : { status: 'nothing' }),
+      (proposal) =>
+        setState(proposal ? { status: 'ready', proposal, sent: queue } : { status: 'nothing' }),
       (e: unknown) =>
         setState({
           status: 'error',
@@ -183,15 +182,16 @@ function Review({ open, wantReply, onHide, onFinish, onStatus, hr }: ReviewProps
   };
 
   const apply = async (): Promise<void> => {
-    if (!ai || applying) return;
+    if (!ai || applying || state.status !== 'ready') return;
+    const { sent } = state;
     setApplying(true);
     const result = await applyItems(sheets, items, {
       today: new Date(),
       by: user.name,
       von: user.name.trim().split(/\s+/)[0] ?? '',
     });
-    const { removed } = removeSent(ai.queue, sent.current, items, result.done);
-    ai.update((q) => removeSent(q, sent.current, items, result.done).queue);
+    const { removed } = removeSent(ai.queue, sent, items, result.done);
+    ai.update((q) => removeSent(q, sent, items, result.done).queue);
 
     const n = result.done.size;
     if (result.reverts.length) {
@@ -221,6 +221,7 @@ function Review({ open, wantReply, onHide, onFinish, onStatus, hr }: ReviewProps
       s.status === 'ready'
         ? {
             ...s,
+            sent: removeSent(sent, sent, items, result.done).queue,
             proposal: {
               ...s.proposal,
               items: s.proposal.items
@@ -236,6 +237,16 @@ function Review({ open, wantReply, onHide, onFinish, onStatus, hr }: ReviewProps
   const discard = (): void => {
     ai?.update(() => emptyQueue());
     onFinish();
+  };
+
+  /** Seit der Anfrage wurden Notizen geändert, ergänzt oder entfernt. */
+  const outdated = state.status === 'ready' && !!queue && !sameQueue(queue, state.sent);
+  const rerun = (): void => {
+    setPrevious(null);
+    setPrevItems([]);
+    setFailed([]);
+    setState({ status: 'loading' });
+    setAttempt((n) => n + 1);
   };
 
   // Ein Vorschlag ohne Inhalt bleibt nicht liegen, sonst stünde die Leiste ewig auf „fertig“.
@@ -278,6 +289,25 @@ function Review({ open, wantReply, onHide, onFinish, onStatus, hr }: ReviewProps
             <p>Die vorgemerkten Notizen passen zu keinem Eintrag mehr.</p>
           ) : (
             <>
+              {outdated && !applying && (
+                <div className="bg-surface-2 flex flex-col gap-2 rounded-lg p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                  <p>
+                    Du hast deine Notizen seitdem geändert. Dieser Vorschlag kennt die Änderungen
+                    noch nicht. Sie bleiben vorgemerkt.
+                  </p>
+                  {queue && queueCount(queue) > 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="shrink-0"
+                      disabled={!online}
+                      onClick={rerun}
+                    >
+                      Neu verarbeiten
+                    </Button>
+                  )}
+                </div>
+              )}
               {failed.length > 0 && (
                 <ErrorBanner>
                   Nicht gespeichert:{' '}

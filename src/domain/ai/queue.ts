@@ -40,6 +40,25 @@ export const removeFree = (q: Queue, index: number): Queue => ({
   free: q.free.filter((_, i) => i !== index),
 });
 
+/** Freien Text ersetzen, die Reihenfolge bleibt. Leerer Text entfernt ihn. */
+export function setFree(q: Queue, index: number, text: string): Queue {
+  const t = text.trim();
+  if (!t) return removeFree(q, index);
+  return { ...q, free: q.free.map((old, i) => (i === index ? t : old)) };
+}
+
+const sameNotes = (a: Record<string, string>, b: Record<string, string>): boolean =>
+  Object.keys(a).length === Object.keys(b).length &&
+  Object.entries(a).every(([k, v]) => b[k] === v);
+
+/** Steht in beiden dasselbe? Damit erkennt die Vorschau, ob ein Vorschlag noch zu den Notizen passt. */
+export const sameQueue = (a: Queue, b: Queue): boolean =>
+  sameNotes(a.todos, b.todos) &&
+  sameNotes(a.people, b.people) &&
+  sameNotes(a.talks, b.talks) &&
+  a.free.length === b.free.length &&
+  a.free.every((text, i) => text === b.free[i]);
+
 export const STORAGE_KEY = 'psng.ai.queue.v1';
 
 /** Nur das, was auf dem Gerät bleiben darf: keine Notizen zu Personen. */

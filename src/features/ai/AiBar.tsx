@@ -8,6 +8,7 @@ import { useAi } from './context';
 const AiInputSheet = lazy(() =>
   import('./AiInputSheet').then((m) => ({ default: m.AiInputSheet })),
 );
+const QueueSheet = lazy(() => import('./QueueSheet').then((m) => ({ default: m.QueueSheet })));
 const AiReview = lazy(() => import('./AiReview').then((m) => ({ default: m.AiReview })));
 
 const JOB_TEXT: Record<AiStatus, [title: string, hint: string]> = {
@@ -28,6 +29,7 @@ export function AiBar() {
   const [job, setJob] = useState<AiStatus | null>(null);
   const [run, setRun] = useState(0);
   const [open, setOpen] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
   const [wantReply, setWantReply] = useState(false);
   const count = ai ? queueCount(ai.queue) : 0;
   const visible = !!ai && (count > 0 || job !== null);
@@ -66,10 +68,32 @@ export function AiBar() {
             aria-label="Vorgemerkt für Claude"
             className="glass border-line fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex min-h-15 items-center justify-between gap-3 rounded-lg border py-2 pr-2 pl-4 shadow-lg lg:right-auto lg:bottom-6 lg:left-[calc(232px+2rem)]"
           >
-            <p role="status" className="min-w-0 pr-2 text-sm">
-              <span className="block font-medium">{title}</span>
-              <span className="text-muted block truncate">{hint}</span>
-            </p>
+            <div role="status" className="min-w-0 flex-auto text-sm">
+              {count > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setListOpen(true)}
+                  className="hover:bg-surface-2 -ml-2 block min-h-11 w-full rounded-md px-2 text-left"
+                >
+                  <span className="flex gap-2 font-medium">
+                    {title}
+                    {job === null ? (
+                      <span className="text-accent font-normal underline underline-offset-2">
+                        ansehen
+                      </span>
+                    ) : (
+                      <span className="sr-only">Vorgemerktes ansehen</span>
+                    )}
+                  </span>
+                  <span className="text-muted block truncate">{hint}</span>
+                </button>
+              ) : (
+                <>
+                  <span className="block font-medium">{title}</span>
+                  <span className="text-muted block truncate">{hint}</span>
+                </>
+              )}
+            </div>
             {job === null ? (
               <Button type="button" onClick={() => start(false)}>
                 <Sparkles aria-hidden="true" />
@@ -84,6 +108,21 @@ export function AiBar() {
             )}
           </section>
         </>
+      )}
+      {listOpen && count > 0 && (
+        <Suspense fallback={null}>
+          <QueueSheet
+            onClose={() => setListOpen(false)}
+            onProcess={
+              job === null
+                ? () => {
+                    setListOpen(false);
+                    start(false);
+                  }
+                : undefined
+            }
+          />
+        </Suspense>
       )}
       {ai.inputOpen && (
         <Suspense fallback={null}>

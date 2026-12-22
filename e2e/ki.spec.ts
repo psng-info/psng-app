@@ -118,7 +118,7 @@ test('Fenster schließen bricht nichts ab: Claude arbeitet weiter, der Vorschlag
   await page.keyboard.press('Escape');
   await expect(review).toHaveCount(0);
   await expect(bar.getByText('Claude arbeitet noch')).toBeVisible();
-  await expect(bar.getByRole('button')).toHaveCount(0);
+  await expect(bar.getByRole('button', { name: 'Ansehen', exact: true })).toHaveCount(0);
 
   // Währenddessen weiterarbeiten: eine Notiz vormerken und die Seite wechseln.
   const detail = page.getByRole('complementary', { name: 'Detail' });
@@ -131,13 +131,16 @@ test('Fenster schließen bricht nichts ab: Claude arbeitet weiter, der Vorschlag
 
   release();
   await expect(bar.getByText('Vorschlag fertig')).toBeVisible();
-  await bar.getByRole('button', { name: 'Ansehen' }).click();
+  await bar.getByRole('button', { name: 'Ansehen', exact: true }).click();
   await expect(review.getByText('Flyer für Dezember drucken', { exact: true })).toBeVisible();
+
+  // Der Vorschlag kennt die spätere Notiz nicht und sagt das.
+  await expect(review.getByText(/Notizen seitdem geändert/)).toBeVisible();
 
   // Noch einmal schließen und öffnen: derselbe Vorschlag, keine zweite Anfrage.
   await page.keyboard.press('Escape');
   await expect(review).toHaveCount(0);
-  await bar.getByRole('button', { name: 'Ansehen' }).click();
+  await bar.getByRole('button', { name: 'Ansehen', exact: true }).click();
   await review.getByRole('button', { name: 'Übernehmen (1)' }).click();
   await expect(review).toHaveCount(0);
   expect(requests).toBe(1);
@@ -146,3 +149,60 @@ test('Fenster schließen bricht nichts ab: Claude arbeitet weiter, der Vorschlag
   await expect(bar.getByText('1 To-do', { exact: true })).toBeVisible();
   await expect(bar.getByRole('button', { name: 'Mit Claude verarbeiten' })).toBeVisible();
 });
+
+for (const width of [1280, 375]) {
+  test(`Vorgemerktes bearbeiten, Vorschlag schließen und wieder ansehen (${width}px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 812 });
+    await page.addInitScript(() => localStorage.setItem('psng-ai', 'on'));
+    await page.goto('/#/todos/alle');
+
+    await page.locator('[data-todo-id="T116"] [data-todo-open]').click();
+    const detail =
+      width === 1280
+        ? page.getByRole('complementary', { name: 'Detail' })
+        : page.getByRole('dialog');
+    await detail.getByLabel('Neue Notiz').fill('erster Entwurf');
+    await detail.getByRole('button', { name: 'Für Claude vormerken' }).click();
+
+    // Direkt im Detail bearbeiten: der Text wird ersetzt, nicht angehängt.
+    await detail.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+    await detail.getByLabel('Vorgemerkter Text: Vorgemerkt für Claude').fill('zweiter Entwurf');
+    await detail.getByRole('button', { name: 'Speichern', exact: true }).click();
+    await expect(detail.getByText('zweiter Entwurf')).toBeVisible();
+    await expect(detail.getByText('erster Entwurf')).toHaveCount(0);
+    if (width === 375) await page.keyboard.press('Escape');
+
+    // Die Leiste öffnet die Liste. Dort steht der Titel statt der ID.
+    const bar = page.getByRole('region', { name: 'Vorgemerkt für Claude' });
+    await bar.getByRole('button', { name: /^Vorgemerkt/ }).click();
+    const list = page.getByRole('dialog', { name: 'Vorgemerkt für Claude' });
+    await expect(list.getByText('Heute fälliges Beispiel-To-do')).toBeVisible();
+    await list.getByRole('button', { name: 'Bearbeiten' }).click();
+    await list.getByRole('textbox').fill('ist erledigt');
+    await list.getByRole('button', { name: 'Speichern' }).click();
+    await expect(list.getByText('ist erledigt')).toBeVisible();
+    await list.getByRole('button', { name: 'Mit Claude verarbeiten' }).click();
+
+    // Vorschlag schließen, Notiz ändern, wieder ansehen: Hinweis und neue Anfrage auf Wunsch.
+    const review = page.getByRole('dialog', { name: 'Vorschlag von Claude' });
+    await expect(review.getByText('ist erledigt')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await bar.getByRole('button', { name: /^Vorschlag fertig/ }).click();
+    await list.getByRole('button', { name: 'Bearbeiten' }).click();
+    await list.getByRole('textbox').fill('doch noch offen');
+    await list.getByRole('button', { name: 'Speichern' }).click();
+    await page.keyboard.press('Escape');
+    await bar.getByRole('button', { name: 'Ansehen', exact: true }).click();
+    await expect(review.getByText('ist erledigt')).toBeVisible();
+    await expect(review.getByText(/Notizen seitdem geändert/)).toBeVisible();
+    await review.getByRole('button', { name: 'Neu verarbeiten' }).click();
+    await expect(review.getByText('doch noch offen')).toBeVisible();
+    await expect(review.getByText(/Notizen seitdem geändert/)).toHaveCount(0);
+
+    // Entfernen: Danach ist die Leiste weg.
+    await review.getByRole('button', { name: 'Vorgemerkte Notizen verwerfen' }).click();
+    await expect(bar).toHaveCount(0);
+  });
+}
