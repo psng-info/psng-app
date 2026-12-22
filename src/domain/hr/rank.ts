@@ -1,18 +1,21 @@
 import { moodOf, type Mood, type MoodFactor } from '@/domain/mood';
 import { daysFrom } from '@/domain/dates';
+import { REPLY_TAG } from './flags';
 import { progress } from './steps';
 import { CLOSED, stageOrder } from './stages';
 import type { FlagGroup, Person } from './types';
 
 const cmpName = (a: Person, b: Person) => a.name.localeCompare(b.name, 'de');
 
-/** Handlungsbedarf: Personen mit Flags, dringend zuerst, dann Neue, dann Rest; je Gruppe nach Stufe und Name. */
+/** Handlungsbedarf: Personen mit Flags, Überfälliges zuerst, dann Neue und offene Rückmeldungen, dann Rest; je Gruppe nach Stufe und Name. */
 export function flagGroups(people: Person[]): FlagGroup[] {
   return people
     .filter((p) => p.flags.length > 0)
     .map((person): FlagGroup => {
       const rank = Math.min(
-        ...person.flags.map((f) => (f.lvl === 'crit' ? 0 : f.lvl === 'new' ? 1 : 2)),
+        ...person.flags.map((f) =>
+          f.lvl === 'crit' ? 0 : f.lvl === 'new' || f.tag === REPLY_TAG ? 1 : 2,
+        ),
       ) as 0 | 1 | 2;
       return { person, flags: person.flags, rank };
     })
@@ -43,11 +46,11 @@ export function hrMood(people: Person[], today: Date): Mood {
   const add = (text: string, value: number) => f.push({ text, value: Math.round(value) });
 
   const crit = gs.filter((g) => g.flags.some((x) => x.lvl === 'crit')).length;
-  add(`${crit} dringend (rot)`, -Math.min(40, crit * 8));
-  const warn = gs.filter(
-    (g) => !g.flags.some((x) => x.lvl === 'crit') && g.flags.some((x) => x.lvl === 'warn'),
+  add(`${crit} überfällig`, -Math.min(40, crit * 8));
+  const info = gs.filter(
+    (g) => !g.flags.some((x) => x.lvl === 'crit') && g.flags.some((x) => x.lvl === 'info'),
   ).length;
-  add(`${warn} mit Handlungsbedarf`, -Math.min(15, warn * 3));
+  add(`${info} mit Hinweis`, -Math.min(15, info * 3));
   const nost = people.filter((p) => !p.stage).length;
   add(`${nost} ohne Status`, -Math.min(10, nost * 5));
   const act = people.filter((p) => !CLOSED.has(p.stage));

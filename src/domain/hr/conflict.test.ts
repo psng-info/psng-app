@@ -49,13 +49,13 @@ describe('hrConflict', () => {
 });
 
 describe('Ranking', () => {
-  it('Handlungsbedarf: dringend vor neu vor warn, dann Stufe, dann Name', () => {
+  it('Handlungsbedarf: überfällig vor neu vor Hinweis, dann Stufe, dann Name', () => {
     const rr = raw([
       {
         Vorname: 'Zoe',
         Nachname: 'A',
         'Pipeline-Status': '1:1 geführt',
-        'Letzter Kontakt': '18.11.2026',
+        'Letzter Kontakt': '08.11.2026',
       },
       {
         Vorname: 'Ana',
@@ -68,6 +68,7 @@ describe('Ranking', () => {
         Nachname: 'C',
         'Pipeline-Status': 'Warte auf Termin',
         'Letzter Kontakt': '10.11.2026',
+        Deadline: '19.11.2026',
       },
     ]);
     rr.formular.push(['1.11.', 'Neu Person', 'n@x.org', '', 'ja']);
@@ -115,7 +116,7 @@ describe('hrMood', () => {
       })),
     );
     const m = hrMood(buildPeople(rr, TODAY), TODAY);
-    expect(m.factors.find((f) => f.text.includes('dringend'))?.value).toBe(-40);
+    expect(m.factors.find((f) => f.text.includes('überfällig'))?.value).toBe(-40);
     expect(m.factors.find((f) => f.text.includes('Kontakte'))?.value).toBe(10);
   });
   it('Quote aufgenommen/abgebrochen erst ab 3 Fällen', () => {

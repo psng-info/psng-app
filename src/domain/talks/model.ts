@@ -114,6 +114,9 @@ export function findLectureRow(values: Values, key: string): number | null {
 
 // --- Schritte ------------------------------------------------------------
 
+/** So viele Tage vorher gilt ein Schritt als bald fällig. */
+const SOON_DAYS = 7;
+
 /** Ablauf eines Talks: Status, Owner und Fälligkeit je Schritt. Neuester Log-Eintrag je Feld gewinnt. */
 export function stepsOf(t: TalkBase, today: Date): StepState[] {
   const off = isOff(t);
@@ -135,6 +138,8 @@ export function stepsOf(t: TalkBase, today: Date): StepState[] {
     const due = t.date ? addDays(t.date, def.offsetDays) : null;
     const dueIn = due ? daysFrom(due, today) : null;
     const open = status === 'open';
+    // Was erst nach dem Talk dran ist, meldet sich auch erst nach dem Talk.
+    const tooEarly = def.offsetDays > 0 && !held;
     const state: StepState = {
       def,
       status,
@@ -143,7 +148,7 @@ export function stepsOf(t: TalkBase, today: Date): StepState[] {
       ownerFromLog: !!lastOwner,
       due,
       late: open && dueIn !== null && dueIn < 0,
-      soon: open && dueIn !== null && dueIn >= 0 && dueIn <= 7,
+      soon: open && !tooEarly && dueIn !== null && dueIn >= 0 && dueIn <= SOON_DAYS,
     };
     if (lastStatus) state.lastStatus = lastStatus;
     if (lastNote) state.lastNote = lastNote;
@@ -162,7 +167,10 @@ export const PROCESS_FLAGS: ReadonlySet<string> = new Set([
 
 export const isProcessFlag = (f: Flag): boolean => PROCESS_FLAGS.has(f.tag);
 
-/** Hinweise zu einem Talk, leer bei abgesagten oder pausierten Talks. */
+/**
+ * Hinweise zu einem Talk, der dringendste zuerst, leer bei abgesagten oder pausierten Talks.
+ * Rot (crit) ist nur Überfälliges und eine Aufnahme, die trotz „nein“ online ist.
+ */
 export function flagsOf(t: TalkBase & { steps: StepState[] }, today: Date): Flag[] {
   const flags: Flag[] = [];
   const add = (level: FlagLevel, tag: string, why: string, fix?: Flag['fix']): void => {
@@ -172,7 +180,8 @@ export function flagsOf(t: TalkBase & { steps: StepState[] }, today: Date): Flag
 
   const late = t.steps.filter((s) => s.late);
   const soon = t.steps.filter((s) => s.soon);
-  const noOwner = t.steps.filter((s) => s.status === 'open' && !s.owner);
+  // Fehlende Owner erst nennen, wenn der Schritt ansteht.
+  const noOwner = t.steps.filter((s) => (s.late || s.soon) && !s.owner);
   if (late.length)
     add(
       'crit',
@@ -181,45 +190,41 @@ export function flagsOf(t: TalkBase & { steps: StepState[] }, today: Date): Flag
     );
   if (soon.length)
     add(
-      'warn',
+      'info',
       'Bald fällig',
       soon.map((s) => `${s.def.label} bis ${s.due ? formatShort(s.due, today) : ''}`).join(', '),
     );
-  if (noOwner.length) add('crit', 'Owner fehlt', noOwner.map((s) => s.def.label).join(', '));
+  if (noOwner.length) add('info', 'Owner fehlt', noOwner.map((s) => s.def.label).join(', '));
 
   const upcoming = t.dd !== null && t.dd >= 0;
   const past = t.dd !== null && t.dd < 0;
-  // Ort und Abstract werden erst kurz vor dem Talk dringend (≤ 21 Tage, Ort ≤ 7 Tage kritisch)
+  // Ort und Abstract werden erst kurz vor dem Talk gebraucht (≤ 21 Tage)
   if (upcoming && t.dd !== null && t.dd <= 21 && onsite(t) && !cell(t.raw, 'Ort'))
-    add(
-      t.dd <= 7 ? 'crit' : 'warn',
-      'Ort fehlt',
-      `Format ${cell(t.raw, 'Format')}, aber kein Ort im Sheet`,
-    );
+    add('info', 'Ort fehlt', `Format ${cell(t.raw, 'Format')}, aber kein Ort im Sheet`);
   if (upcoming && t.dd !== null && t.dd <= 21 && !cell(t.raw, 'Abstract'))
-    add('warn', 'Abstract fehlt', 'Wird für die Ankündigung gebraucht');
+    add('info', 'Abstract fehlt', 'Wird für die Ankündigung gebraucht');
   if (hasYT(t) && /^nein/i.test(cell(t.raw, 'Veröffentlichung')))
     add('crit', 'Freigabe', 'YouTube-Link eingetragen, obwohl Veröffentlichung = nein');
   if (hasYT(t) && t.status.toLowerCase() !== 'veröffentlicht') {
-    add('warn', 'Status', `YouTube-Link vorhanden, Status steht auf „${t.status || 'leer'}“`, {
+    add('info', 'Status', `YouTube-Link vorhanden, Status steht auf „${t.status || 'leer'}“`, {
       set: { Status: 'veröffentlicht' },
       label: 'Status auf veröffentlicht',
     });
   } else if (past && ['fix', 'angefragt', 'idee', ''].includes(t.status.toLowerCase())) {
     add(
-      'warn',
+      'info',
       'Status',
       `Talk war am ${t.date ? formatShort(t.date, today) : ''}, Status steht noch auf „${t.status || 'leer'}“`,
       { set: { Status: 'durchgeführt' }, label: 'Status auf durchgeführt' },
     );
   }
-  if (past && !tnOf(t)) add('warn', 'Zahlen', 'Teilnehmende fehlen');
+  if (past && !tnOf(t)) add('info', 'Zahlen', 'Teilnehmende fehlen');
   for (const x of t.speakers) {
     if (!x.speaker) {
-      add('warn', 'Speaker', `${x.name} fehlt im Tab Speaker (oder andere Schreibweise)`);
+      add('info', 'Speaker', `${x.name} fehlt im Tab Speaker (oder andere Schreibweise)`);
     }
   }
-  return flags;
+  return flags.sort((a, b) => Number(b.level === 'crit') - Number(a.level === 'crit'));
 }
 
 /** Monatsanfänge der nächsten 4 Monate (ohne den laufenden) ohne Talk. */
@@ -347,7 +352,7 @@ export function buildTalksModel(input: TalksInput, today: Date): TalksModel {
 // --- Handlungsbedarf -----------------------------------------------------
 
 /**
- * Talks mit Flags plus Semesterplan-Lücken. Rang: crit vor warn, dann anstehend vor vergangen,
+ * Talks mit Flags plus Semesterplan-Lücken. Rang: crit vor info, dann anstehend vor vergangen,
  * dann Nähe zu heute. Lücken kommen zuletzt in Monatsreihenfolge.
  */
 export function actionItems(model: TalksModel, today: Date): ActionItem[] {
@@ -372,7 +377,7 @@ export function actionItems(model: TalksModel, today: Date): ActionItem[] {
     label: monthLabel(month),
     flags: [
       {
-        level: 'warn',
+        level: 'info',
         tag: 'Semesterplan',
         why: `${monthLabel(month)}: noch kein Talk geplant (Ziel laut SOP: ein Talk pro Monat)`,
       },
@@ -387,7 +392,8 @@ export function actionItems(model: TalksModel, today: Date): ActionItem[] {
 export interface TalkTile {
   k: string;
   label: string;
-  level?: FlagLevel;
+  /** Nur Überfälliges trägt Farbe. */
+  level?: 'crit';
   test: (t: Talk) => boolean;
 }
 
@@ -403,25 +409,21 @@ export const TALK_TILES: TalkTile[] = [
   {
     k: 'soon',
     label: 'Schritte fällig in 7 Tagen',
-    level: 'warn',
     test: (t) => t.steps.some((s) => s.soon),
   },
   {
     k: 'own',
     label: 'Schritt ohne Owner',
-    level: 'crit',
     test: (t) => t.flags.some((f) => f.tag === 'Owner fehlt'),
   },
   {
     k: 'dq',
     label: 'Daten prüfen',
-    level: 'warn',
     test: (t) => t.flags.some((f) => !isProcessFlag(f)),
   },
   {
     k: 'rec',
     label: 'Aufnahme ausstehend',
-    level: 'warn',
     test: (t) => isHeld(t) && t.steps.some((s) => s.def.key === 'YouTube' && s.status === 'open'),
   },
   { k: 'held', label: 'Gehalten', test: (t) => isHeld(t) },

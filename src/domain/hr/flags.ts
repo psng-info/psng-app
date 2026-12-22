@@ -17,7 +17,15 @@ export interface FlagInput {
 const tage = (n: number) => `${n} ${n === 1 ? 'Tag' : 'Tage'}`;
 const inTagen = (n: number) => `in ${n} ${n === 1 ? 'Tag' : 'Tagen'}`;
 
-/** Handlungsbedarf einer Person. Regeln wie Referenz-Modul H. Heute wird übergeben. */
+/** Das Team hat entschieden, die Person wartet auf Antwort: steht direkt nach Überfälligem. */
+export const REPLY_TAG = 'Rückmeldung';
+
+const order = (f: Flag): number => (f.lvl === 'crit' ? 0 : f.tag === REPLY_TAG ? 1 : 2);
+
+/**
+ * Handlungsbedarf einer Person, der dringendste Hinweis zuerst. Heute wird übergeben.
+ * Rot (crit) ist nur, was ein Datum hat und überfällig ist. Alles andere ist ein ruhiger Hinweis.
+ */
 export function flagsOf(p: FlagInput, today: Date): Flag[] {
   const { k, status } = p;
   const flags: Flag[] = [];
@@ -29,7 +37,7 @@ export function flagsOf(p: FlagInput, today: Date): Flag[] {
   if (p.member && p.active) {
     return [
       {
-        lvl: 'warn',
+        lvl: 'info',
         tag: 'Status',
         why: 'Steht schon in Members, Status auf Core oder Helper setzen',
       },
@@ -47,7 +55,7 @@ export function flagsOf(p: FlagInput, today: Date): Flag[] {
         });
       } else if (dd <= 7) {
         flags.push({
-          lvl: dd <= 2 ? 'crit' : 'warn',
+          lvl: 'info',
           tag: 'Deadline',
           why: dd === 0 ? 'Deadline heute' : `Deadline ${fmt(p.dl)}, ${inTagen(dd)}`,
         });
@@ -57,19 +65,19 @@ export function flagsOf(p: FlagInput, today: Date): Flag[] {
       const ago = -daysFrom(p.last, today);
       if (status === 'Warte auf Termin' && ago >= 4) {
         flags.push({
-          lvl: ago >= 8 ? 'crit' : 'warn',
+          lvl: 'info',
           tag: 'Follow-up',
           why: `Keine Antwort seit ${ago} Tagen (${fmt(p.last)}), Follow-up schicken`,
         });
-      } else if (ago > 7) {
+      } else if (ago >= 14) {
         flags.push({
-          lvl: ago > 14 ? 'crit' : 'warn',
+          lvl: 'info',
           tag: 'Kontakt',
           why: `Letzter Kontakt vor ${ago} Tagen (${fmt(p.last)})`,
         });
       }
     } else {
-      flags.push({ lvl: 'warn', tag: 'Kontakt', why: 'Kein letzter Kontakt eingetragen' });
+      flags.push({ lvl: 'info', tag: 'Kontakt', why: 'Kein letzter Kontakt eingetragen' });
     }
     if (status === 'Probeaufgabe läuft') {
       const ref = parseDate(k['Letzter Check-in']) ?? parseDate(k['1:1 am']);
@@ -77,7 +85,7 @@ export function flagsOf(p: FlagInput, today: Date): Flag[] {
         const ago = -daysFrom(ref, today);
         if (ago > 10) {
           flags.push({
-            lvl: ago > 17 ? 'crit' : 'warn',
+            lvl: 'info',
             tag: 'Check-in',
             why: `Letzter Check-in vor ${ago} Tagen, Buddy meldet sich`,
           });
@@ -86,7 +94,7 @@ export function flagsOf(p: FlagInput, today: Date): Flag[] {
     }
     if (status === 'Review' && !yes(k['Team-Entscheidung'])) {
       flags.push({
-        lvl: 'warn',
+        lvl: 'info',
         tag: 'Weekly',
         why: 'Review da, Ergebnis ins nächste Weekly bringen',
       });
@@ -96,14 +104,14 @@ export function flagsOf(p: FlagInput, today: Date): Flag[] {
   // Diese Regeln gelten auch für abgeschlossene Personen.
   if (!p.isAbbruch && yes(k['Team-Entscheidung']) && !yes(k['Benachrichtigt'])) {
     flags.push({
-      lvl: 'crit',
-      tag: 'Rückmeldung',
+      lvl: 'info',
+      tag: REPLY_TAG,
       why: 'Team hat entschieden, innerhalb von 48 h benachrichtigen',
     });
   }
   if (inTeam && !yes(k['Integriert'])) {
     flags.push({
-      lvl: 'warn',
+      lvl: 'info',
       tag: 'Integration',
       why: 'Integrations-Checkliste offen, danach in Members eintragen',
     });
@@ -113,14 +121,16 @@ export function flagsOf(p: FlagInput, today: Date): Flag[] {
     const dd = daysFrom(p.wv, today);
     if (dd <= 7) {
       flags.push({
-        lvl: dd <= 0 ? 'crit' : 'warn',
+        lvl: dd < 0 ? 'crit' : 'info',
         tag: 'Wiedervorlage',
         why:
-          dd <= 0
+          dd < 0
             ? `Wiedervorlage fällig seit ${fmt(p.wv)}`
-            : `Wiedervorlage ${fmt(p.wv)}, ${inTagen(dd)}`,
+            : dd === 0
+              ? 'Wiedervorlage heute'
+              : `Wiedervorlage ${fmt(p.wv)}, ${inTagen(dd)}`,
       });
     }
   }
-  return flags;
+  return flags.sort((a, b) => order(a) - order(b));
 }

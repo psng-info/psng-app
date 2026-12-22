@@ -29,8 +29,6 @@ export const linkText = (url: string): string =>
   url.replace(/^https?:\/\/(www\.)?/i, '').slice(0, 42) + (url.length > 50 ? '…' : '');
 
 export function segmentKind(s: StepState): SegmentKind {
-  if (s.late) return 'late';
-  if (s.soon) return 'soon';
   if (s.status === 'done') return 'done';
   if (s.status === 'implied') return 'implied';
   if (s.status === 'unk') return 'unk';
@@ -42,7 +40,6 @@ export interface Progress {
   done: number;
   total: number;
   late: number;
-  soon: number;
   label: string;
 }
 
@@ -51,20 +48,15 @@ export function progressOf(t: Talk): Progress {
   const applicable = t.steps.filter((s) => s.status !== 'na');
   const done = applicable.filter((s) => s.status === 'done' || s.status === 'implied').length;
   const late = applicable.filter((s) => s.late).length;
-  const soon = applicable.filter((s) => s.soon).length;
-  const extra = [late ? `${late} überfällig` : '', soon ? `${soon} bald fällig` : '']
-    .filter(Boolean)
-    .join(', ');
   return {
     segments: applicable.map((s) => ({
       kind: segmentKind(s),
-      title: `${s.def.label}: ${s.late ? 'überfällig' : s.soon ? 'bald fällig' : STATUS_TEXT[s.status]}`,
+      title: `${s.def.label}: ${s.late ? 'überfällig' : STATUS_TEXT[s.status]}`,
     })),
     done,
     total: applicable.length,
     late,
-    soon,
-    label: `${done} von ${applicable.length} Schritten erledigt${extra ? `, ${extra}` : ''}`,
+    label: `${done} von ${applicable.length} Schritten erledigt${late ? `, ${late} überfällig` : ''}`,
   };
 }
 
@@ -77,11 +69,11 @@ export const STATUS_TEXT: Record<StepState['status'], string> = {
 };
 
 /** Fälligkeit eines offenen Schritts in Worten, nie nur Farbe. */
-export function dueText(due: Date, today: Date): { text: string; tone: 'late' | 'soon' | 'plain' } {
+export function dueText(due: Date, today: Date): { text: string; tone: 'late' | 'plain' } {
   const n = daysFrom(due, today);
   if (n < 0) return { text: `${-n} T. überfällig`, tone: 'late' };
-  if (n === 0) return { text: 'heute fällig', tone: 'soon' };
-  if (n <= 7) return { text: `in ${n} T. fällig`, tone: 'soon' };
+  if (n === 0) return { text: 'heute fällig', tone: 'plain' };
+  if (n <= 7) return { text: `in ${n} T. fällig`, tone: 'plain' };
   return { text: `in ${n} T.`, tone: 'plain' };
 }
 

@@ -209,6 +209,15 @@ describe('Schritt-Status', () => {
     expect(done).toMatchObject({ late: false, soon: false });
   });
 
+  it('Schritte nach dem Talk werden erst nach dem Talk bald fällig', () => {
+    const before = oneTalk({ ...base, Datum: '27.11.2026', Status: 'fix' });
+    expect(stepOf(before, 'Talk-Bericht')).toMatchObject({ status: 'open', soon: false }); // in 3 Tagen
+    expect(stepOf(before, 'Recap').soon).toBe(false);
+    const after = oneTalk({ ...base, Datum: '25.11.2026', Status: 'fix' });
+    expect(stepOf(after, 'Talk-Bericht')).toMatchObject({ late: false, soon: true });
+    expect(stepOf(after, 'YouTube').soon).toBe(true);
+  });
+
   it('ohne Datum keine Fälligkeit', () => {
     const t = oneTalk({ ...base, Status: 'fix' });
     expect(stepOf(t, 'Raum/Zoom')).toMatchObject({ due: null, late: false, soon: false });
@@ -222,35 +231,38 @@ describe('Flags', () => {
     expect(oneTalk({ ...upcoming, Status: 'abgesagt' }).flags).toEqual([]);
   });
 
-  it('Überfällig (crit) mit Owner, Bald fällig (warn) mit Datum', () => {
+  it('Überfällig (crit) mit Owner, Bald fällig (info) mit Datum, Überfälliges zuerst', () => {
     const t = oneTalk(upcoming);
     const late = flagOf(t, 'Überfällig');
     expect(late?.level).toBe('crit');
     expect(late?.why).toContain('Raum bzw. Zoom organisiert (Polina)');
     expect(late?.why).toContain('Grafik und Ankündigung online (Stela)');
     const soon = flagOf(t, 'Bald fällig');
-    expect(soon?.level).toBe('warn');
+    expect(soon?.level).toBe('info');
+    expect(t.flags[0]?.tag).toBe('Überfällig');
     expect(soon?.why).toContain('Moderation steht bis 26.11.');
     expect(soon?.why).toContain('Speaker erinnert, Technik geklärt bis 01.12.');
   });
 
-  it('Owner fehlt (crit) bei offenem Schritt ohne Owner, weg mit Log-Owner', () => {
-    expect(flagOf(oneTalk(upcoming), 'Owner fehlt')).toMatchObject({
-      level: 'crit',
+  it('Owner fehlt (info) erst, wenn der Schritt ansteht, weg mit Log-Owner', () => {
+    expect(flagOf(oneTalk(upcoming), 'Owner fehlt')).toBeUndefined(); // Talk steht noch bevor
+    const past = { ...upcoming, Datum: '24.11.2026' };
+    expect(flagOf(oneTalk(past), 'Owner fehlt')).toMatchObject({
+      level: 'info',
       why: 'Aufnahme geschnitten, auf YouTube',
     });
-    const t = oneTalk(upcoming, {
-      steps: [{ Talk: '03.12.2026 · Anna Beispiel', Schritt: 'YouTube', Owner: 'Lennert' }],
+    const t = oneTalk(past, {
+      steps: [{ Talk: '24.11.2026 · Anna Beispiel', Schritt: 'YouTube', Owner: 'Lennert' }],
     });
     expect(flagOf(t, 'Owner fehlt')).toBeUndefined();
   });
 
-  it('Ort fehlt: crit ≤7 Tage, warn ≤21, sonst nichts', () => {
+  it('Ort fehlt: Hinweis ab 21 Tagen vorher, sonst nichts', () => {
     const f = (Datum: string, extra: Record<string, string> = {}) =>
       flagOf(oneTalk({ ...base, Format: 'vor Ort', Status: 'fix', Datum, ...extra }), 'Ort fehlt');
-    expect(f('03.12.2026')?.level).toBe('crit'); // 7 Tage
-    expect(f('15.12.2026')?.level).toBe('warn'); // 19 Tage
-    expect(f('17.12.2026')?.level).toBe('warn'); // 21 Tage
+    expect(f('03.12.2026')?.level).toBe('info'); // 7 Tage
+    expect(f('15.12.2026')?.level).toBe('info'); // 19 Tage
+    expect(f('17.12.2026')?.level).toBe('info'); // 21 Tage
     expect(f('18.12.2026')).toBeUndefined(); // 22 Tage
     expect(f('03.12.2026', { Ort: 'Raum 1' })).toBeUndefined();
     expect(flagOf(oneTalk(upcoming), 'Ort fehlt')).toBeUndefined(); // online
@@ -258,7 +270,7 @@ describe('Flags', () => {
   });
 
   it('Abstract fehlt: nur anstehend und ≤21 Tage', () => {
-    expect(flagOf(oneTalk(upcoming), 'Abstract fehlt')?.level).toBe('warn');
+    expect(flagOf(oneTalk(upcoming), 'Abstract fehlt')?.level).toBe('info');
     expect(flagOf(oneTalk({ ...upcoming, Abstract: 'Text' }), 'Abstract fehlt')).toBeUndefined();
     expect(flagOf(oneTalk({ ...upcoming, Datum: '18.12.2026' }), 'Abstract fehlt')).toBeUndefined();
     expect(flagOf(oneTalk({ ...upcoming, Datum: '04.11.2026' }), 'Abstract fehlt')).toBeUndefined();
@@ -284,7 +296,7 @@ describe('Flags', () => {
       'TN gesamt': '10',
     });
     const f = flagOf(t, 'Status');
-    expect(f?.level).toBe('warn');
+    expect(f?.level).toBe('info');
     expect(f?.fix).toEqual({
       set: { Status: 'veröffentlicht' },
       label: 'Status auf veröffentlicht',
@@ -310,7 +322,7 @@ describe('Flags', () => {
 
   it('Zahlen: vergangen ohne Teilnehmende', () => {
     const past = { ...base, Datum: '04.11.2026', Status: 'durchgeführt' };
-    expect(flagOf(oneTalk(past), 'Zahlen')?.level).toBe('warn');
+    expect(flagOf(oneTalk(past), 'Zahlen')?.level).toBe('info');
     expect(flagOf(oneTalk({ ...past, 'TN gesamt': '20' }), 'Zahlen')).toBeUndefined();
     expect(
       flagOf(oneTalk({ ...past, 'TN vor Ort': '5', 'TN online': '7' }), 'Zahlen'),
@@ -547,7 +559,7 @@ describe('actionItems', () => {
   });
   const items = actionItems(model, TODAY);
 
-  it('crit vor warn, anstehend vor vergangen, nah vor fern, Lücken zuletzt', () => {
+  it('crit vor info, anstehend vor vergangen, nah vor fern, Lücken zuletzt', () => {
     expect(items.map((i) => i.label)).toEqual([
       '03.12. · Nora Nah',
       '15.12. · Fritz Fern',
@@ -561,7 +573,7 @@ describe('actionItems', () => {
   it('Lücken sind Semesterplan-Flags ohne Talk', () => {
     const gap = items[4];
     expect(gap?.talk).toBeNull();
-    expect(gap?.flags[0]).toMatchObject({ level: 'warn', tag: 'Semesterplan' });
+    expect(gap?.flags[0]).toMatchObject({ level: 'info', tag: 'Semesterplan' });
     expect(gap?.flags[0]?.why).toContain('Ziel laut SOP: ein Talk pro Monat');
   });
   it('abgesagte Talks tauchen nicht auf', () => {
@@ -587,10 +599,10 @@ describe('Kacheln', () => {
     expect(TALK_TILES.map((t) => t.level)).toEqual([
       undefined,
       'crit',
-      'warn',
-      'crit',
-      'warn',
-      'warn',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
       undefined,
     ]);
   });
@@ -598,7 +610,7 @@ describe('Kacheln', () => {
     expect(count('up')).toEqual(['Nora Nah']);
     expect(count('late')).toEqual(['Nora Nah', 'Paula Past']);
     expect(count('soon')).toEqual(['Nora Nah', 'Paula Past']); // Paula: Views fällig am 02.12.
-    expect(count('own')).toEqual(['Nora Nah', 'Paula Past']);
+    expect(count('own')).toEqual(['Paula Past']); // bei Nora steht der Schritt noch nicht an
     expect(count('dq')).toEqual(['Nora Nah', 'Paula Past']); // Speaker fehlt im Tab / Zahlen
     expect(count('rec')).toEqual(['Paula Past']);
     expect(count('held')).toEqual(['Paula Past']);

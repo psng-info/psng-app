@@ -13,7 +13,8 @@ export interface HrRaw {
   members: string[][];
 }
 
-export type FlagLevel = 'crit' | 'warn' | 'new';
+/** crit = überfällig, info = ruhiger Hinweis ohne Farbe, new = neue Bewerbung. */
+export type FlagLevel = 'crit' | 'info' | 'new';
 
 export interface Flag {
   lvl: FlagLevel;

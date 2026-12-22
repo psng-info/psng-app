@@ -8,7 +8,7 @@ export { PageHeader } from './PageHeader';
 export { EmptyState } from './EmptyState';
 export { ErrorBanner } from './ErrorBanner';
 export { FilterBar, type FilterChip, type FilterOption, type FilterSelect } from './FilterBar';
-export { LevelIcon, LevelPill, Pill, StatusBadge, type Tone } from './Pill';
+export { MoreHints, Pill, Signal, StatusBadge, type Tone } from './Pill';
 export { LogoMark } from './LogoMark';
 export { MoodGauge, MoodPanel } from './MoodGauge';
 export { ProgressSegments, SegmentLegend } from './ProgressSegments';

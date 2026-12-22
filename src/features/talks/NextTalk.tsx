@@ -1,4 +1,3 @@
-import { CircleAlert } from 'lucide-react';
 import { formatShort } from '@/domain/dates';
 import { cell } from '@/domain/talks/steps';
 import type { Talk } from '@/domain/talks/types';
@@ -14,7 +13,7 @@ function countdown(dd: number | null): string {
 
 /**
  * Der nächste Talk als ruhiger Kopfblock: Datum und Countdown in Mono, Titel, Speaker und Ort,
- * der Fortschritt der Schritte als schlanke Leiste. Nur überfällige Schritte tragen Farbe.
+ * der Fortschritt der Schritte als schlanke Leiste. Ohne Warnfarbe: Was ansteht, zeigt der Handlungsbedarf direkt darunter.
  */
 export function NextTalk({
   talk,
@@ -62,12 +61,7 @@ export function NextTalk({
               <span className="font-mono">
                 {p.done} von {p.total} Schritten
               </span>
-              {p.late > 0 && (
-                <span className="text-crit inline-flex items-center gap-1 font-medium">
-                  <CircleAlert className="size-3.5" aria-hidden="true" />
-                  {p.late} überfällig
-                </span>
-              )}
+              {p.late > 0 && <span>{p.late} überfällig</span>}
             </p>
           </div>
           <Button type="button" variant="outline" onClick={() => onOpen(talk.key)}>

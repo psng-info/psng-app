@@ -197,9 +197,9 @@ function Overview({ isHr }: { isHr: boolean }) {
       <Part title="Talks">
         <p>
           Jeder Talk hat einen Ablauf in Schritten, jeweils mit Owner und Fälligkeit. Oben siehst du
-          den nächsten Talk und den Handlungsbedarf: Schritte, die überfällig sind oder keinen Owner
-          haben. Nach dem Talk füllst du den Talk-Bericht direkt in der App aus. Er landet im Sheet,
-          genau wie die Antworten aus dem Formular.
+          den nächsten Talk und den Handlungsbedarf: pro Talk der wichtigste Hinweis, rot nur bei
+          Überfälligem. Nach dem Talk füllst du den Talk-Bericht direkt in der App aus. Er landet im
+          Sheet, genau wie die Antworten aus dem Formular.
         </p>
       </Part>
       {isHr && (

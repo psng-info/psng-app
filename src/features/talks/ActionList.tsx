@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import type { ActionItem } from '@/domain/talks/types';
-import { EmptyState, LevelIcon } from '@/ui/blocks';
-import { cn } from '@/ui/lib/utils';
+import { EmptyState, MoreHints, Signal } from '@/ui/blocks';
 import { talkHref } from './links';
 
 const FOLDED = 6;
 
 /**
- * Handlungsbedarf als dichte Zeilen, gruppiert pro Talk. Pro Zeile ein farbiges Merkmal:
- * die Stufe (Symbol und Stichwort in Rot oder Gelb), der Grund steht in normaler Schrift.
+ * Handlungsbedarf als dichte Zeilen: pro Talk nur der dringendste Hinweis, alle weiteren stehen im Detail.
+ * Rot ist nur Überfälliges.
  */
 export function ActionList({
   items,
@@ -41,25 +40,15 @@ export function ActionList({
                 <span className="inline-flex min-h-8 items-center">{item.label}</span>
               )}
             </p>
-            <ul className="mb-1 flex flex-col">
-              {item.flags.map((f, j) => (
-                <li
-                  key={j}
-                  className="flex flex-col gap-0.5 py-1 text-[15px] leading-5 sm:grid sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-x-3 lg:flex lg:flex-col xl:grid"
-                >
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1.5 font-medium',
-                      f.level === 'crit' ? 'text-crit' : 'text-warn',
-                    )}
-                  >
-                    <LevelIcon level={f.level} />
-                    {f.tag}
-                  </span>
-                  <span className="min-w-0 break-words">{f.why}</span>
-                </li>
-              ))}
-            </ul>
+            {item.flags[0] && (
+              <p className="mb-1 flex flex-col gap-0.5 py-1 text-[15px] leading-5 sm:grid sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-x-3 lg:flex lg:flex-col xl:grid">
+                <Signal crit={item.flags[0].level === 'crit'}>{item.flags[0].tag}</Signal>
+                <span className="min-w-0 break-words">
+                  {item.flags[0].why}
+                  <MoreHints count={item.flags.length - 1} />
+                </span>
+              </p>
+            )}
           </li>
         ))}
       </ul>
