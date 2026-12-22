@@ -38,6 +38,9 @@ export const formEditUrl = (id: string): string => `https://docs.google.com/form
 const docUrl = (id: string): string => `https://docs.google.com/document/d/${id}/edit`;
 const folderUrl = (id: string): string => `https://drive.google.com/drive/folders/${id}`;
 const fileUrl = (id: string): string => `https://drive.google.com/file/d/${id}/view`;
+/** Meetings-Doc (ein Tab je Protokoll) und Wiki, auch als Quelle in der Timeline verlinkt. */
+export const MEETINGS_URL = docUrl('1PtB8kgYMVedHRCqQYWB_X_75_tGux3c8Z7h5JcsAp6o');
+export const WIKI_URL = docUrl('1Xf2zs-pLAnBLS7rYe3h3vIsKElqrpxPmu9m_Rz8VlfM');
 const GITHUB = 'https://github.com/psng-info/psng-app';
 
 export const SHEETS: SheetSource[] = [
@@ -174,12 +177,12 @@ export const INTERN: InternGroup[] = [
       {
         title: 'PSNG-Wiki',
         note: 'Ziele, Rollen, SOPs und Beschlüsse. Die zentrale Quelle.',
-        href: docUrl('1Xf2zs-pLAnBLS7rYe3h3vIsKElqrpxPmu9m_Rz8VlfM'),
+        href: WIKI_URL,
       },
       {
         title: 'PSNG-Meetings',
         note: 'Protokolle und Agenda der Treffen.',
-        href: docUrl('1PtB8kgYMVedHRCqQYWB_X_75_tGux3c8Z7h5JcsAp6o'),
+        href: MEETINGS_URL,
       },
       {
         title: 'PSNG für neue Mitglieder',

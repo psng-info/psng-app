@@ -136,6 +136,7 @@ Nur für die Rolle `koordination`. Ansicht `#/timeline`, Sheet „PSNG Timeline�
 - **Ab 1024 px:** Zeitstrahl, eine Zeile je Bereich, Heute-Linie, Engpass-Monate als Band mit Summe. Status hat je eine Form (umgesetzt gefüllt, geplant hohl, offen Raute), Größe 1 bis 3 bestimmt die Formgröße, Lectures nach Teilnehmenden (ab 20 mittel, ab 50 groß), BPSA-Talks mit Ring. Das Detail liegt unten über dem Zeitstrahl, damit er seine Breite behält.
 - **Darunter:** Liste nach Monaten, frühere Monate eingeklappt, Detail als Bottom-Sheet.
 - **Filter:** Zeitraum (Alles, Rückblick, Ausblick), Status, Bereiche. Team Dynamics ist zuerst aus. Engpässe zählen immer alle Bereiche, unabhängig von den Filtern.
+- **Detail:** Bereich und Status grenzen die Ansicht ein. Quellen sind Links: „#034“ erscheint als „Meeting-Protokoll #034“. Der Link steht in der Spalte `Link`, bei mehreren Quellen durch Leerzeichen getrennt in derselben Reihenfolge. Fehlt er, führen Protokolle zum Meetings-Doc, „Wiki …“ zum Wiki. In Notizen sind To-dos (T52), Talks (L012) und Webadressen klickbar.
 - **Unlesbare Zeilen** (Datum, Bereich oder Status ungültig) stehen in einem Hinweis mit Zeilennummer, sie fallen nie still weg.
 
 ## Einstellungen, Quellen und Hilfe, Kurz erklärt
