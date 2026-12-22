@@ -174,7 +174,7 @@ describe('POST /api/claude', () => {
   it('„Gründlich“ nimmt Sonnet', async () => {
     await call(body({ mode: 'thorough' }));
     const a = calls.find((c) => c.url === URL_ANTHROPIC);
-    expect(sentBody(a).model).toBe('claude-sonnet-5-5');
+    expect(sentBody(a).model).toBe('claude-sonnet-5-6');
   });
 
   it('ohne Schlüssel oder Client ID: 503, kein Aufruf', async () => {
@@ -289,6 +289,13 @@ describe('POST /api/claude', () => {
     expect((await out(await call())).error).toBe('refused');
     mockFetch({
       anthropic: { stop_reason: 'end_turn', content: [{ type: 'text', text: 'kein json' }] },
+    });
+    expect((await out(await call())).error).toBe('invalid_json');
+    mockFetch({
+      anthropic: {
+        stop_reason: 'schema_enforcement_failed',
+        content: [{ type: 'text', text: JSON.stringify(PLAN) }],
+      },
     });
     expect((await out(await call())).error).toBe('invalid_json');
   });

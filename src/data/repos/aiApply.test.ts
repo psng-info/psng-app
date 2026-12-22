@@ -32,6 +32,7 @@ const look = (f: MemorySheets): Lookup => {
     person: () => ({ name: 'Anna Alt', k: rec('Kandidaten') }),
     talk: () => ({ raw: rec('Lectures') }),
     owner: (n) => n,
+    areas: [],
   };
 };
 

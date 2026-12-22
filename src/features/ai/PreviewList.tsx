@@ -79,6 +79,7 @@ export function PreviewList({
             <Lines item={item} />
             {item.why && <p className="text-muted text-sm">Grund: {item.why}</p>}
             {item.blocked && <p className="text-crit text-sm">Nicht schreibbar: {item.blocked}</p>}
+            {item.hint && <p className="text-muted text-sm">Hinweis: {item.hint}</p>}
             {item.skipped
               .filter((s) => s !== item.blocked)
               .map((s) => (

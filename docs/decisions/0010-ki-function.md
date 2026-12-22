@@ -24,6 +24,7 @@ Im alten Dashboard konnte das Team Notizen vormerken und Claude daraus Sheet-Än
 - Von Personen gehen nur Deckname (P1, P2 …), Vorname und Pipeline-Felder mit. Der echte Schlüssel bleibt im Browser (`buildRequest`, `restore`).
 - Nur Zeilen und Spalten, die für die vorgemerkten Einträge nötig sind. Browser und Function filtern beide, E-Mail, Telefon und Links werden aus den Zellwerten entfernt.
 - **Selbst eingegebener Text geht unverändert mit** (geändert am 22.12.2026), auch Namen, Links und Kontaktdaten. Vorher filterte die App ihn, damit waren eingefügte Mails kaum nutzbar. Statt des Filters steht ein Hinweis am Eingabefeld. In Notizen zu Personen soll Claude keine Kontaktdaten übernehmen (Prompt).
+- Damit Bereich und Owner stimmen, gehen die Bereiche aus dem To-do-Sheet und die Vornamen des Kernteams mit (bei gleichen Vornamen das Kürzel). Keine Nachnamen, keine E-Mail-Adressen.
 - Bei freier Eingabe gehen mit Rolle `hr` Vorname und Pipeline-Status der aktiven Kandidat:innen zum Zuordnen mit.
 - Personen nur mit Rolle `hr`. Konten, die nur die Rolle `bpsa` haben, sind ausgeschlossen.
 - Kein Log von Inhalten, SDK-Log aus. Das Google-Token geht nie an Anthropic.
@@ -34,7 +35,7 @@ Im alten Dashboard konnte das Team Notizen vormerken und Claude daraus Sheet-Än
 
 **Strukturierte Ausgabe** mit JSON-Schema, danach nochmal geprüft (`parsePlan`).
 
-**Modelle und Kosten:** Standard `claude-haiku-5-5`, nur bei „Gründlich“ `claude-sonnet-5-5` (je Token etwa zwanzigmal so teuer). Tageslimit pro Person (`AI_DAILY_LIMIT`, Standard 20, „Gründlich“ zählt 3). Der Zähler lebt im Speicher der Instanz und ist keine harte Grenze. **Die harte Grenze ist das Ausgabenlimit in der Claude Console.**
+**Modelle und Kosten:** Standard `claude-haiku-5-5`, nur bei „Gründlich“ `claude-sonnet-5-6` (je Token etwa zwanzigmal so teuer). Tageslimit pro Person (`AI_DAILY_LIMIT`, Standard 20, „Gründlich“ zählt 3). Der Zähler lebt im Speicher der Instanz und ist keine harte Grenze. **Die harte Grenze ist das Ausgabenlimit in der Claude Console.**
 
 **Schalter:** `VITE_AI=on`, Standard aus. Ohne `ANTHROPIC_API_KEY` antwortet die Function mit 503.
 

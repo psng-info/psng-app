@@ -162,6 +162,8 @@ Nur für die Rolle `koordination`. Ansicht `#/timeline`, Sheet „PSNG Timeline�
 ## KI v2: „Mit Claude verarbeiten“ (in Arbeit, aus)
 Entscheidung und Datenschutz: `docs/decisions/0010-ki-function.md`. Stand: Kern, Function und Oberfläche fertig, geprüft nur im Demo-Modus. Mit echtem Schlüssel noch nicht getestet. Schalter `VITE_AI`, ausgeliefert `off`: dann ist nichts davon sichtbar.
 
+**Neue To-dos:** Claude bekommt die Bereiche aus dem Sheet und die Vornamen des Teams und setzt immer Bereich, Status, Ebene und Prio. Mehrere Owner sind möglich („Anna, Ben“), wer nicht im Team ist, fällt einzeln weg. Fehlt der Bereich doch, steht das als Hinweis in der Vorschau.
+
 **Vormerken:** Knopf „Für Claude vormerken“ im Detail von To-do, Person (nur Rolle `hr`) und Talk. Mehrmals Vormerken hängt neue Zeilen an, „Entfernen“ nimmt den Eintrag heraus. Am Feld steht der Hinweis, dass der Text so an Claude geht, auch Namen, Links und Kontaktdaten. Freie Texte gibt man über „KI-Chat“ ein (Seitenleiste, am Handy das Symbol oben). Notizen zu To-dos und Talks überleben ein Neuladen (localStorage), Notizen zu Personen bleiben nur im Speicher. Abmelden leert alles.
 
 **Leiste und Vorschau:** Sobald etwas vorgemerkt ist, zeigt eine Leiste die Anzahl und „Mit Claude verarbeiten“. Die Vorschau („Vorschlag von Claude“) hat je Änderung einen Haken, „Bisher“ und „Neu“, den angehängten Text, den Grund und Hinweise, was nicht übernommen oder nicht schreibbar ist. Geschrieben wird erst mit „Übernehmen“.
