@@ -49,8 +49,11 @@ function SheetContent({
           side === 'right' && 'inset-y-0 right-0 h-full w-3/4 max-w-sm border-l border-border',
           side === 'left' && 'inset-y-0 left-0 h-full w-3/4 max-w-sm border-r border-border',
           side === 'top' && 'inset-x-0 top-0 max-h-[85dvh] border-b border-border',
-          side === 'bottom' &&
-            'inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-lg lg:left-[232px] border-t border-border pb-[max(1rem,env(safe-area-inset-bottom))]',
+          side === 'bottom' && [
+            'inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-lg border-t border-border pb-[max(1rem,env(safe-area-inset-bottom))]',
+            // Ab 1024 px kein Bottom-Sheet, sondern ein Fenster in der Mitte.
+            'lg:inset-0 lg:m-auto lg:h-fit lg:rounded-lg lg:border',
+          ],
           // Sheets sind deckend (bg-card). Glas gehört nur an Kopfzeile und Tab-Leiste, darum
           // wird ein versehentlich mitgegebenes `glass` hier entfernt.
           className?.replace(/(^|\s)glass(?=\s|$)/g, ' '),

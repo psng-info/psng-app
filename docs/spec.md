@@ -118,7 +118,7 @@ Ein Tab „To-dos“ mit Umschalter „Meine (n) | Alle (n)“ (n = offene). Rou
 
 **Detail:** ab 1024 px rechte Spalte (sticky, eigener Scroll), darunter Bottom-Sheet. Inhalt: Abhaken (oder „Wieder öffnen“), Owner (Auswahl aus dem Team mit Kürzel, schreibt in die Spalte `Owner`; fehlt die Spalte: Text und Hinweis „Spalte Owner fehlt noch im Sheet“), Deadline, Prio, Bereich, Ziel, Nächster Schritt, Wartet auf, Delegiert an, Kontext, Link, Verknüpft, Notiz (anhängen, wie bisher mit Datum), erfasst und bearbeitet, „Im Sheet öffnen“. BPSA-Zeilen sind nur lesbar.
 
-**Neues To-do:** Bottom-Sheet mit To-do, Owner (vorausgefüllt mit dem eigenen Kürzel, nur wenn die Spalte `Owner` existiert, sonst „Delegiert an“), Status, Deadline, Prio, Bereich, Ziel. Ebene ist immer „Schritt“, Modus „selbst“ (zählt nur in der Übergangsregel). Nach dem Anlegen öffnet sich das Detail.
+**Neues To-do:** Bottom-Sheet (ab 1024 px wie alle Fenster in der Mitte) mit To-do, Owner (vorausgefüllt mit dem eigenen Kürzel, nur wenn die Spalte `Owner` existiert, sonst „Delegiert an“), Status, Deadline, Prio, Bereich, Ziel. Ebene ist immer „Schritt“, Modus „selbst“ (zählt nur in der Übergangsregel). Nach dem Anlegen öffnet sich das Detail.
 
 **Tastatur (Desktop, nicht in Eingaben):** j/k oder Pfeile = Auswahl, Enter = öffnen, x = abhaken, z = letzte Änderung rückgängig (global auch Strg/Cmd+Z), n = neues To-do, / = Suche, Esc = Detail schließen, ? = Übersicht.
 
