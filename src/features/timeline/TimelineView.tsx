@@ -19,6 +19,7 @@ import { Sheet, SheetContent } from '@/ui/shadcn/sheet';
 import { TimelineChart, TimelineLegend } from './TimelineChart';
 import { TimelineDetail } from './TimelineDetail';
 import { TimelineList } from './TimelineList';
+import { TimelinePaths } from './TimelinePaths';
 import { useTimeline } from './useTimeline';
 
 const PERIODS: { value: Period; label: string }[] = [
@@ -54,7 +55,7 @@ function tightSummary(loads: MonthLoad[]): string {
 /** Koordinations-Timeline: nur lesen, bearbeitet wird im Sheet. */
 export function TimelineView() {
   const timeline = useTimeline();
-  const { items, issues, today } = timeline;
+  const { items, paths, issues, today } = timeline;
   const isDesktop = useIsDesktop();
   const [filters, setFilters] = useState<TimelineFilters>(DEFAULT_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -69,7 +70,9 @@ export function TimelineView() {
     filters.period !== DEFAULT_FILTERS.period ||
     !sameSet(filters.lanes, DEFAULT_FILTERS.lanes) ||
     !sameSet(filters.status, DEFAULT_FILTERS.status);
-  const selected = openId ? items.find((i) => i.id === openId) : undefined;
+  const selected = openId
+    ? [...items, ...paths.flatMap((p) => p.items)].find((i) => i.id === openId)
+    : undefined;
   const open = (item: TimelineItem): void => setOpenId(item.id);
   const close = (): void => setOpenId(null);
   const reset = (): void => setFilters(DEFAULT_FILTERS);
@@ -275,6 +278,14 @@ export function TimelineView() {
                     />
                   )}
                 </>
+              )}
+              {filters.period !== 'rueckblick' && (
+                <TimelinePaths
+                  paths={paths}
+                  isDesktop={isDesktop}
+                  selectedId={openId}
+                  onOpen={open}
+                />
               )}
             </div>
 

@@ -34,6 +34,7 @@ export function lectureItems(talks: Talk[], today: Date): TimelineItem[] {
         note: names,
         isTalk: true,
         isBpsa: /BPSA/.test(cell(talk.raw, 'Reihe')),
+        path: '',
       },
     ];
   });

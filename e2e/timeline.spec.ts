@@ -43,3 +43,27 @@ test('Handy: Kommendes zuerst, frühere Monate auf Klick, Detail als Sheet', asy
   await page.getByRole('button', { name: /Beispiel: Budgetplan/ }).click();
   await expect(page.getByRole('dialog')).toContainText('Finanzen');
 });
+
+test('Wege: Abzweigungen unter dem Zeitstrahl, Schritt öffnet Detail', async ({ page }) => {
+  await page.goto('/#/timeline');
+  await expect(page.getByRole('heading', { name: 'Wege ab Juli 2027' })).toBeVisible();
+  const path = page.getByRole('region', { name: 'Weg A: Verein mit Vorstand' });
+  await path.getByRole('button', { name: /^Beispiel: Vorstand wählen, / }).click();
+  await expect(page.getByRole('complementary', { name: 'Detail' })).toContainText(
+    'Weg A: Verein mit Vorstand',
+  );
+});
+
+test('Detail verdeckt den gewählten Punkt nicht', async ({ page }) => {
+  await page.goto('/#/timeline');
+  const point = page.getByRole('region', { name: 'Website und IT' }).getByRole('button').first();
+  await point.click();
+  const detail = page.getByRole('complementary', { name: 'Detail' });
+  await expect(detail).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [a, b] = [await point.boundingBox(), await detail.boundingBox()];
+      return !!a && !!b && a.y >= 0 && a.y + a.height <= b.y;
+    })
+    .toBe(true);
+});

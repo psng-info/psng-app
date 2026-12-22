@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   buildAxis,
   dateLabel,
   layoutLanes,
-  type Axis,
   type Lane,
   type MonthLoad,
   type Period,
@@ -11,6 +10,7 @@ import {
   type TimelineItem,
 } from '@/domain/timeline';
 import { cn } from '@/ui/lib/utils';
+import { tickLabel, useWidth, yearSpans } from './axisHead';
 import { ItemBar, ItemShape, SHAPE_BOX } from './ItemShape';
 
 const NAME_WIDTH = 120;
@@ -19,51 +19,17 @@ const ROW = 26;
 const GAP = 4;
 /** Rand links und rechts, damit Formen an den Enden nicht abgeschnitten werden. */
 const PAD = 14;
-/** Ab dieser Breite passen die Monatsinitialen, darunter nur Quartale. */
-const MONTH_MIN = 26;
 
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(1000);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry && entry.contentRect.width > 0) setWidth(entry.contentRect.width);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width] as const;
-}
-
-function tickLabel(month: Axis['months'][number]): string {
-  if (month.width >= MONTH_MIN) {
-    return month.date.toLocaleDateString('de-DE', { month: 'narrow' });
-  }
-  const m = month.date.getMonth();
-  return m % 3 === 0 && month.width * 3 >= MONTH_MIN ? `Q${m / 3 + 1}` : '';
-}
-
-function yearSpans(axis: Axis): { year: number; x: number; width: number }[] {
-  const spans: { year: number; x: number; width: number }[] = [];
-  for (const m of axis.months) {
-    const year = m.date.getFullYear();
-    const last = spans.at(-1);
-    if (last?.year === year) last.width += m.width;
-    else spans.push({ year, x: m.x, width: m.width });
-  }
-  return spans;
-}
-
-function Entry({
+export function Entry({
   placed,
   selected,
   onOpen,
+  className,
 }: {
   placed: PlacedItem;
   selected: boolean;
   onOpen: (item: TimelineItem) => void;
+  className?: string;
 }) {
   const { item, x, barWidth, level, side, labelWidth } = placed;
   const isBar = item.end !== null;
@@ -71,8 +37,14 @@ function Entry({
   const start = isBar ? x : x - SHAPE_BOX / 2;
   const left = side === 'right' ? start : start - labelWidth - GAP;
   const label = `${item.title}, ${dateLabel(item)}, ${item.status}, ${item.lane}${item.isBpsa ? ', BPSA' : ''}`;
+  // Das Detail liegt unten über der Seite: den gewählten Punkt darüber halten.
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (selected) ref.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [selected]);
   return (
     <button
+      ref={ref}
       type="button"
       onClick={() => onOpen(item)}
       title={item.title}
@@ -80,8 +52,9 @@ function Entry({
       aria-pressed={selected}
       style={{ left, top: level * ROW + 1, width: shapeWidth + GAP + labelWidth }}
       className={cn(
-        'hover:bg-surface-2 aria-pressed:bg-accent-soft absolute flex h-6 items-center gap-1 rounded-sm text-left',
+        'hover:bg-surface-2 aria-pressed:bg-accent-soft absolute flex h-6 scroll-mb-[50dvh] items-center gap-1 rounded-sm text-left',
         side === 'left' && 'flex-row-reverse',
+        className,
       )}
     >
       {isBar ? (

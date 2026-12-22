@@ -21,6 +21,7 @@ export function item(over: Partial<TimelineItem> = {}): TimelineItem {
     note: '',
     isTalk: false,
     isBpsa: false,
+    path: '',
     ...over,
   };
 }

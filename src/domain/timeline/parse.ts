@@ -17,6 +17,7 @@ const COLUMNS = [
   'Quelle',
   'Link',
   'Notiz',
+  'Weg',
 ];
 
 /** Größe 1 bis 3, leer oder ungültig zählt als 1. */
@@ -72,6 +73,7 @@ export function parseTimeline(values: Values | null | undefined): ParsedTimeline
       note: cell(row, 'Notiz'),
       isTalk: false,
       isBpsa: false,
+      path: cell(row, 'Weg'),
     });
   }
   return result;

@@ -38,6 +38,8 @@ export interface TimelineItem {
   isTalk: boolean;
   /** BPSA-Talk (Spalte Reihe), bekommt eine eigene Markierung. */
   isBpsa: boolean;
+  /** Spalte `Weg`: möglicher künftiger Weg, leer = keiner. */
+  path: string;
 }
 
 /** Zeile, die nicht gezeigt werden kann. `row` ist die Zeile im Sheet (1 = Kopfzeile). */
@@ -110,3 +112,24 @@ export interface MonthLoad {
 
 /** Ab dieser Summe gilt ein Monat als Engpass. */
 export const TIGHT_FROM = 3;
+
+/** Ein möglicher Weg aus der Spalte `Weg`, keine Planung. */
+export interface TimelinePath {
+  name: string;
+  items: TimelineItem[];
+}
+
+export interface PlacedPath {
+  name: string;
+  placed: PlacedItem[];
+  levels: number;
+  /** Abstand von oben und Höhe in px, inklusive Überschrift. */
+  y: number;
+  height: number;
+}
+
+export interface PathLayout {
+  axis: Axis;
+  lanes: PlacedPath[];
+  height: number;
+}

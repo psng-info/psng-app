@@ -19,8 +19,18 @@ export function buildAxis(items: TimelineItem[], today: Date, period: Period, wi
   const first = period === 'ausblick' ? now : starts.reduce((a, b) => Math.min(a, b), now);
   const last = period === 'rueckblick' ? now : ends.reduce((a, b) => Math.max(a, b), now + 6);
 
-  const indices = Array.from({ length: last - first + 1 }, (_, i) => first + i);
   const weight = (index: number): number => (now - index > 6 ? 1 : 2);
+  return monthAxis(first, last, width, weight);
+}
+
+/** Achse über ganze Monate (Monatsnummern), `weight` bestimmt die relative Breite. */
+export function monthAxis(
+  first: number,
+  last: number,
+  width: number,
+  weight: (index: number) => number = () => 1,
+): Axis {
+  const indices = Array.from({ length: last - first + 1 }, (_, i) => first + i);
   const total = indices.reduce((sum, i) => sum + weight(i), 0);
 
   let before = 0;
