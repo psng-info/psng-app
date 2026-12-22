@@ -120,6 +120,30 @@ describe('TimelineView', () => {
     expect(screen.getByRole('button', { name: 'Filter zurücksetzen' })).toBeInTheDocument();
   });
 
+  it('ohne Spalte Weg gibt es keinen Abschnitt Wege', async () => {
+    mockTimeline(() => Promise.resolve([ROWS]));
+    setup(['kern', 'koordination']);
+    await screen.findByRole('button', { name: /Beispiel-Retreat/ });
+    expect(screen.queryByRole('heading', { name: /^Wege ab/ })).toBeNull();
+  });
+
+  it('mit Spalte Weg: eigener Abschnitt, Klick öffnet das Detail mit Weg', async () => {
+    const [head = [], ...rows] = ROWS;
+    const step = ['TL03', '01.07.2027', '', 'Beispiel-Schritt', 'Verein', 'offen', '3'];
+    mockTimeline(() =>
+      Promise.resolve([
+        [[...head, 'Weg'], ...rows.map((r) => [...r, '']), [...step, '', '', '', 'Beispielweg']],
+      ]),
+    );
+    setup(['kern', 'koordination']);
+    expect(await screen.findByRole('heading', { name: 'Wege ab Juli 2027' })).toBeInTheDocument();
+    expect(screen.queryByText(/Juli \(3\)/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Beispiel-Schritt/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Weg');
+    expect(dialog).toHaveTextContent('Beispielweg');
+  });
+
   it('Fehler zeigt einen Hinweis ohne Zellinhalte', async () => {
     mockTimeline(() => Promise.reject(new SheetsError('forbidden', 'Keine Freigabe.')));
     setup(['kern', 'koordination']);

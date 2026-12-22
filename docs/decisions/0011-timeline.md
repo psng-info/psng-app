@@ -14,6 +14,7 @@ Die Koordination braucht Rückblick und Planung auf einen Blick: was umgesetzt i
 - **Nur lesen.** Bearbeitet wird im Sheet.
 - **Nicht offline gespeichert.**
 - **Lectures kommen aus dem Lecture-Sheet** und werden nicht doppelt gepflegt.
+- **Wege:** Optionale Spalte `Weg` für mögliche künftige Richtungen. Alternativen zählen nie als Last. Auf Wunsch der Koordination schon vor Ende des zweiwöchigen Tests gebaut.
 - **Engpass-Regel:** Ein Monat ist eng, wenn die Größen der offenen und geplanten Punkte zusammen mindestens 3 ergeben. Lectures zählen nicht mit.
 
 ## Folgen

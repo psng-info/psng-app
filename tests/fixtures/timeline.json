@@ -11,7 +11,8 @@
       "Größe",
       "Quelle",
       "Link",
-      "Notiz"
+      "Notiz",
+      "Weg"
     ],
     [
       "TL01",
@@ -23,6 +24,7 @@
       "umgesetzt",
       "2",
       "Beispielquelle",
+      "",
       "",
       ""
     ],
@@ -37,6 +39,7 @@
       "2",
       "Beispielquelle",
       "",
+      "",
       ""
     ],
     [
@@ -49,6 +52,7 @@
       "umgesetzt",
       "2",
       "Beispielquelle",
+      "",
       "",
       ""
     ],
@@ -63,6 +67,7 @@
       "1",
       "Beispielquelle",
       "",
+      "",
       ""
     ],
     [
@@ -75,6 +80,7 @@
       "umgesetzt",
       "2",
       "Beispielquelle",
+      "",
       "",
       ""
     ],
@@ -89,6 +95,7 @@
       "1",
       "Beispielquelle",
       "",
+      "",
       ""
     ],
     [
@@ -101,6 +108,7 @@
       "umgesetzt",
       "3",
       "Beispielquelle",
+      "",
       "",
       ""
     ],
@@ -115,6 +123,7 @@
       "1",
       "Beispielquelle",
       "",
+      "",
       ""
     ],
     [
@@ -127,6 +136,7 @@
       "umgesetzt",
       "2",
       "Beispielquelle",
+      "",
       "",
       ""
     ],
@@ -141,6 +151,7 @@
       "1",
       "Beispielquelle",
       "",
+      "",
       ""
     ],
     [
@@ -153,6 +164,7 @@
       "umgesetzt",
       "2",
       "Beispielquelle",
+      "",
       "",
       ""
     ],
@@ -167,6 +179,7 @@
       "1",
       "Beispielquelle",
       "",
+      "",
       ""
     ],
     [
@@ -179,6 +192,7 @@
       "geplant",
       "1",
       "Beispielquelle",
+      "",
       "",
       ""
     ],
@@ -193,7 +207,8 @@
       "2",
       "Beispielquelle",
       "",
-      "Beispielnotiz"
+      "Beispielnotiz",
+      ""
     ],
     [
       "TL15",
@@ -205,6 +220,7 @@
       "offen",
       "2",
       "Beispielquelle",
+      "",
       "",
       ""
     ],
@@ -219,6 +235,7 @@
       "2",
       "Beispielquelle",
       "",
+      "",
       ""
     ],
     [
@@ -231,6 +248,7 @@
       "geplant",
       "2",
       "Beispielquelle",
+      "",
       "",
       ""
     ],
@@ -245,7 +263,8 @@
       "3",
       "Beispielquelle",
       "https://example.org",
-      "Beispielnotiz"
+      "Beispielnotiz",
+      ""
     ],
     [
       "TL19",
@@ -257,6 +276,7 @@
       "offen",
       "2",
       "Beispielquelle",
+      "",
       "",
       ""
     ],
@@ -271,6 +291,7 @@
       "2",
       "Beispielquelle",
       "",
+      "",
       ""
     ],
     [
@@ -283,6 +304,7 @@
       "offen",
       "1",
       "Beispielquelle",
+      "",
       "",
       ""
     ],
@@ -297,6 +319,7 @@
       "2",
       "Beispielquelle",
       "",
+      "",
       ""
     ],
     [
@@ -309,6 +332,7 @@
       "geplant",
       "2",
       "Beispielquelle",
+      "",
       "",
       ""
     ],
@@ -323,6 +347,7 @@
       "2",
       "Beispielquelle",
       "",
+      "",
       ""
     ],
     [
@@ -335,6 +360,7 @@
       "offen",
       "1",
       "Beispielquelle",
+      "",
       "",
       ""
     ],
@@ -349,6 +375,7 @@
       "1",
       "Beispielquelle",
       "",
+      "",
       ""
     ],
     [
@@ -361,6 +388,7 @@
       "offen",
       "2",
       "Beispielquelle",
+      "",
       "",
       ""
     ],
@@ -375,7 +403,134 @@
       "1",
       "Beispielquelle",
       "",
+      "",
       ""
+    ],
+    [
+      "TL29",
+      "01.07.2027",
+      "",
+      "Monat",
+      "Beispiel: Satzung beschließen",
+      "Verein",
+      "offen",
+      "2",
+      "Beispielquelle",
+      "",
+      "",
+      "Weg A: Verein mit Vorstand"
+    ],
+    [
+      "TL30",
+      "01.11.2027",
+      "",
+      "Monat",
+      "Beispiel: Vorstand wählen",
+      "Rollen",
+      "offen",
+      "2",
+      "Beispielquelle",
+      "",
+      "",
+      "Weg A: Verein mit Vorstand"
+    ],
+    [
+      "TL31",
+      "01.04.2028",
+      "",
+      "Monat",
+      "Beispiel: Erste Mitgliederversammlung",
+      "Events",
+      "offen",
+      "3",
+      "Beispielquelle",
+      "",
+      "",
+      "Weg A: Verein mit Vorstand"
+    ],
+    [
+      "TL32",
+      "01.08.2027",
+      "",
+      "Monat",
+      "Beispiel: Ortsgruppen befragen",
+      "Network",
+      "offen",
+      "1",
+      "Beispielquelle",
+      "",
+      "",
+      "Weg B: Loses Netzwerk"
+    ],
+    [
+      "TL33",
+      "01.01.2028",
+      "",
+      "Monat",
+      "Beispiel: Lose Treffen einführen",
+      "Events",
+      "offen",
+      "1",
+      "Beispielquelle",
+      "",
+      "",
+      "Weg B: Loses Netzwerk"
+    ],
+    [
+      "TL34",
+      "01.05.2028",
+      "",
+      "Monat",
+      "Beispiel: Aufgaben auf Gruppen verteilen",
+      "Struktur",
+      "offen",
+      "2",
+      "Beispielquelle",
+      "",
+      "",
+      "Weg B: Loses Netzwerk"
+    ],
+    [
+      "TL35",
+      "01.09.2027",
+      "",
+      "Monat",
+      "Beispiel: Gespräche mit Partnern",
+      "Network",
+      "offen",
+      "2",
+      "Beispielquelle",
+      "",
+      "",
+      "Weg C: Dach einer größeren Organisation"
+    ],
+    [
+      "TL36",
+      "01.02.2028",
+      "",
+      "Monat",
+      "Beispiel: Kooperationsvertrag prüfen",
+      "Struktur",
+      "offen",
+      "2",
+      "Beispielquelle",
+      "",
+      "",
+      "Weg C: Dach einer größeren Organisation"
+    ],
+    [
+      "TL37",
+      "01.06.2028",
+      "",
+      "Monat",
+      "Beispiel: Übergang planen",
+      "Verein",
+      "offen",
+      "3",
+      "Beispielquelle",
+      "",
+      "",
+      "Weg C: Dach einer größeren Organisation"
     ]
   ]
 }

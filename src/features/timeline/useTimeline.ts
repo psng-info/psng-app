@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTalksData } from '@/data/repos/talks';
 import { useTimelineData } from '@/data/repos/timeline';
 import { buildTalksModel } from '@/domain/talks/model';
-import { lectureItems, parseTimeline } from '@/domain/timeline';
+import { lectureItems, parseTimeline, splitPaths } from '@/domain/timeline';
 import { useHasRole } from '@/features/access/CurrentUser';
 import { useToday } from '@/features/todos/useTodos';
 
@@ -20,11 +20,15 @@ export function useTimeline() {
     () => (talks.data ? lectureItems(buildTalksModel(talks.data, today).talks, today) : []),
     [talks.data, today],
   );
-  const items = useMemo(() => [...parsed.items, ...lectures], [parsed.items, lectures]);
+  const { items, paths } = useMemo(
+    () => splitPaths([...parsed.items, ...lectures]),
+    [parsed.items, lectures],
+  );
   return {
     ...query,
     enabled,
     items,
+    paths,
     issues: parsed.issues,
     today,
     lecturesFailed: talks.isError && !talks.data,

@@ -1,13 +1,7 @@
 import { Fragment, useState } from 'react';
-import {
-  dateLabel,
-  groupByMonth,
-  type MonthLoad,
-  type Period,
-  type TimelineItem,
-} from '@/domain/timeline';
+import { groupByMonth, type MonthLoad, type Period, type TimelineItem } from '@/domain/timeline';
 import { Button } from '@/ui/shadcn/button';
-import { ItemShape } from './ItemShape';
+import { TimelineRows } from './TimelineRows';
 
 const monthTitle = (d: Date): string =>
   d.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
@@ -72,27 +66,7 @@ export function TimelineList({
                 </span>
               )}
             </div>
-            <ul className="border-line bg-surface divide-line divide-y overflow-hidden rounded-lg border">
-              {g.items.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => onOpen(item)}
-                    aria-pressed={selectedId === item.id}
-                    className="hover:bg-surface-2 aria-pressed:bg-accent-soft flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left"
-                  >
-                    <ItemShape item={item} />
-                    <span className="min-w-0">
-                      <span className="block break-words">{item.title}</span>
-                      <span className="text-muted block text-[13px]">
-                        {dateLabel(item)} · {item.lane} · {item.status}
-                        {item.isBpsa && ' · BPSA'}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <TimelineRows items={g.items} selectedId={selectedId} onOpen={onOpen} />
           </section>
         </Fragment>
       ))}

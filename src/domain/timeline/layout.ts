@@ -67,7 +67,28 @@ function measure(
 
 const collides = (a: Span, b: Span): boolean => a[0] < b[1] + CLEARANCE && b[0] < a[1] + CLEARANCE;
 
-/** Verteilt die Punkte je Bereich auf Ebenen, sodass sich nichts überdeckt. */
+/** Verteilt die Punkte auf Ebenen, sodass sich nichts überdeckt. */
+export function stackItems(
+  items: TimelineItem[],
+  axis: Axis,
+  today: Date | null,
+): { placed: PlacedItem[]; levels: number } {
+  const measured = items
+    .filter((i) => visible(i, axis))
+    .map((i) => measure(i, axis, today))
+    .sort((a, b) => a.placed.x - b.placed.x);
+
+  const levels: Span[][] = [];
+  const placed = measured.map(({ placed: p, span }) => {
+    let level = levels.findIndex((spans) => !spans.some((s) => collides(s, span)));
+    if (level < 0) level = levels.push([]) - 1;
+    levels[level]?.push(span);
+    return { ...p, level };
+  });
+  return { placed, levels: levels.length };
+}
+
+/** Eine Zeile je Bereich mit Punkten. */
 export function layoutLanes(
   items: TimelineItem[],
   axis: Axis,
@@ -75,19 +96,11 @@ export function layoutLanes(
   today: Date | null = null,
 ): LaneLayout[] {
   return LANES.filter((lane) => lanes.has(lane)).flatMap((lane): LaneLayout[] => {
-    const measured = items
-      .filter((i) => i.lane === lane && visible(i, axis))
-      .map((i) => measure(i, axis, today))
-      .sort((a, b) => a.placed.x - b.placed.x);
-    if (!measured.length) return [];
-
-    const levels: Span[][] = [];
-    const placed = measured.map(({ placed: p, span }) => {
-      let level = levels.findIndex((spans) => !spans.some((s) => collides(s, span)));
-      if (level < 0) level = levels.push([]) - 1;
-      levels[level]?.push(span);
-      return { ...p, level };
-    });
-    return [{ lane, placed, levels: levels.length }];
+    const stacked = stackItems(
+      items.filter((i) => i.lane === lane),
+      axis,
+      today,
+    );
+    return stacked.placed.length ? [{ lane, ...stacked }] : [];
   });
 }

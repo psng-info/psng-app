@@ -20,6 +20,7 @@ export function TimelineDetail({
   const rows: [string, string][] = [
     ['Datum', dateLabel(item)],
     ['Bereich', item.lane],
+    ['Weg', item.path],
     ['Größe', SIZE_LABEL[item.size]],
     ['Quelle', item.source],
     ['Notiz', item.note],
