@@ -16,6 +16,7 @@ import {
   type SourceRole,
 } from '@/app/sources';
 import { useHasRole } from '@/features/access/CurrentUser';
+import { useShowBpsa } from '@/features/bpsa/useShowBpsa';
 import { AI_ENABLED } from '@/data/config';
 import { cn } from '@/ui/lib/utils';
 import { Button } from '@/ui/shadcn/button';
@@ -245,7 +246,7 @@ function Overview({ isHr }: { isHr: boolean }) {
 /** `#/hilfe`: zwei Hauptbereiche, Erklärung (Tour, Überblick) und Quellen (Sheets, Formulare, Doku). */
 export function HelpView() {
   const isHr = useHasRole('hr');
-  const isBpsa = useHasRole('bpsa');
+  const isBpsa = useShowBpsa();
   const { openIntro } = useIntro();
   const { openFeedback } = useFeedback();
   const isKoordination = useHasRole('koordination');
