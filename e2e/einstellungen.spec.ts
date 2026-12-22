@@ -208,19 +208,20 @@ test('Einstellungen: Net of PSNG Video-Auswahl wechselt Quelle, bleibt erhalten 
   });
 });
 
-test('Einstellungen: Mood-Meter aus blendet die Stimmung aus', async ({ page }) => {
+test('Einstellungen: Die Stimmung erscheint erst, wenn das Mood-Meter an ist', async ({ page }) => {
   await page.goto('/#/kandidaten');
-  await expect(page.getByText(/Stimmung:/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Kandidat:innen', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Handlungsbedarf/ })).toBeVisible();
+  await expect(page.getByText(/Stimmung:/)).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Einstellungen' }).first().click();
   const mood = page.getByRole('switch', { name: 'Mood-Meter' });
-  await expect(mood).toBeChecked();
-  await mood.click();
   await expect(mood).not.toBeChecked();
+  await mood.click();
+  await expect(mood).toBeChecked();
 
   await page.goto('/#/kandidaten');
-  await expect(page.getByRole('heading', { name: 'Kandidat:innen', level: 1 })).toBeVisible();
-  await expect(page.getByText(/Stimmung:/)).toHaveCount(0);
+  await expect(page.getByText(/Stimmung:/)).toBeVisible();
 });
 
 test('Einstellungen: „Tour starten“ startet die Tour', async ({ page }) => {
@@ -335,7 +336,7 @@ test('Tour: Blöcke mit Fortschritt, Talk-Detail wird geöffnet und wieder gesch
 
   // Weiter in den Block „Kandidat:innen“, dort lässt sich ebenfalls überspringen.
   await weiter.click();
-  await expect(dialog).toContainText('Kandidat:innen · 1 von 6');
+  await expect(dialog).toContainText('Kandidat:innen · 1 von 5');
   await skip.click();
   await expect(dialog).toContainText('Abschluss · 1 von 3');
   await expect(dialog.getByRole('heading', { name: 'Quellen und Hilfe' })).toBeVisible();
