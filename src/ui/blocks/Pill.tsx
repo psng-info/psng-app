@@ -47,8 +47,8 @@ export function Signal({ crit, children }: { crit: boolean; children: ReactNode 
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5',
-        crit ? 'text-crit font-bold' : 'text-muted',
+        'inline-flex items-center gap-1.5 self-start',
+        crit ? 'text-crit' : 'text-muted',
       )}
     >
       {crit && (
@@ -66,10 +66,12 @@ export function Signal({ crit, children }: { crit: boolean; children: ReactNode 
 export function MoreHints({ count }: { count: number }) {
   if (count < 1) return null;
   return (
-    <span className="text-muted">
+    <>
       {' '}
-      · {count} {count === 1 ? 'weiterer Hinweis' : 'weitere Hinweise'}
-    </span>
+      <span className="text-muted whitespace-nowrap">
+        · {count} {count === 1 ? 'weiterer Hinweis' : 'weitere Hinweise'}
+      </span>
+    </>
   );
 }
 
