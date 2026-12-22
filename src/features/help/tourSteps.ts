@@ -237,7 +237,7 @@ export const TOUR_STEPS: TourStep[] = [
     role: 'hr',
     needsMood: true,
     title: 'Stimmung',
-    text: 'Der Tacho fasst zusammen, wie es in der Pipeline läuft. „Woran das liegt“ nennt die Gründe. In den Einstellungen lässt er sich abschalten.',
+    text: 'Der Bogen fasst zusammen, wie es in der Pipeline läuft. „Woran das liegt“ nennt die Gründe. In den Einstellungen lässt er sich abschalten.',
     icon: Gauge,
     hash: '#/kandidaten',
     target: '[data-tour="hr-mood"]',
