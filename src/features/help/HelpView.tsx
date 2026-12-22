@@ -197,10 +197,12 @@ function Overview({ isHr }: { isHr: boolean }) {
       </Part>
       <Part title="Talks">
         <p>
-          Jeder Talk hat einen Ablauf in Schritten, jeweils mit Owner und Fälligkeit. Oben siehst du
-          den nächsten Talk und den Handlungsbedarf: pro Talk der wichtigste Hinweis, rot nur bei
-          Überfälligem. Nach dem Talk füllst du den Talk-Bericht direkt in der App aus. Er landet im
-          Sheet, genau wie die Antworten aus dem Formular.
+          Jeder Talk hat einen Ablauf in Schritten, jeweils mit Owner und Fälligkeit. Im Talk stehen
+          oben die drei nächsten Schritte zum Abhaken, darunter zugeklappt alle weiteren und die
+          erledigten. Auf der Seite siehst du oben den nächsten Talk und den Handlungsbedarf: pro
+          Talk der wichtigste Hinweis, rot nur bei Überfälligem. Nach dem Talk füllst du den
+          Talk-Bericht direkt in der App aus. Er landet im Sheet, genau wie die Antworten aus dem
+          Formular.
         </p>
       </Part>
       {isHr && (

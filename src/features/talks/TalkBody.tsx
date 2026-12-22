@@ -15,6 +15,7 @@ import { useTodosData } from '@/data/repos/todos';
 import { formatShort, relDays } from '@/domain/dates';
 import { speakerPhoto } from '@/domain/photos';
 import { col, type Row } from '@/domain/rows';
+import { isProcessFlag, splitSteps } from '@/domain/talks/model';
 import { cell, coord, hasYT, isHeld, isOff, onsite, tnOf } from '@/domain/talks/steps';
 import { PHASES, type StepState, type Talk, type TalkSpeaker } from '@/domain/talks/types';
 import { parseTodos, relatedTodos } from '@/domain/todos';
@@ -51,23 +52,22 @@ interface Ctx {
 const DIVIDER = 'border-line border-t pt-5';
 
 /**
- * Einklappbarer Abschnitt (`details`). Am Desktop (Detail als Spalte) immer offen, am Handy
- * startet er mit `defaultOpen`. Wer ihn selbst auf- oder zuklappt, behält den Zustand.
+ * Einklappbarer Abschnitt (`details`). Am Handy startet er zu, am Desktop (Detail als Spalte) offen,
+ * außer mit `startClosed`. Wer ihn selbst auf- oder zuklappt, behält den Zustand.
  */
 function Fold({
   summary,
-  defaultOpen,
+  startClosed = false,
   className,
   children,
 }: {
   summary: ReactNode;
-  /** Startzustand am Handy. */
-  defaultOpen: boolean;
+  startClosed?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   const isDesktop = useIsDesktop();
-  const [open, setOpen] = useState(isDesktop || defaultOpen);
+  const [open, setOpen] = useState(isDesktop && !startClosed);
   return (
     <details
       open={open}
@@ -157,11 +157,13 @@ const Prose = ({ children }: { children: string }) => (
 
 function FlagList({ talk }: { talk: Talk }) {
   const actions = useTalkActions();
-  if (!talk.flags.length) return null;
+  // Überfälliges, bald Fälliges und fehlende Owner zeigen die Schritte selbst.
+  const flags = talk.flags.filter((f) => !isProcessFlag(f));
+  if (!flags.length) return null;
   const busy = actions?.pendingTalks.has(talk.key) ?? false;
   return (
     <ul className="flex flex-col gap-2" aria-label="Hinweise">
-      {talk.flags.map((f, i) => (
+      {flags.map((f, i) => (
         <li
           key={i}
           className="flex flex-col items-start gap-1 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2"
@@ -219,7 +221,6 @@ function StepRow({ talk, step, ctx }: { talk: Talk; step: StepState; ctx: Ctx })
   return (
     <li
       aria-busy={pending || undefined}
-      data-tour={step.def.key === 'Talk-Bericht' ? 'talk-bericht' : undefined}
       className="border-line grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-1 gap-y-0 border-t py-0.5 first:border-t-0"
     >
       <span className="row-span-2 flex size-11 items-center justify-center self-start">
@@ -289,18 +290,62 @@ function StepRow({ talk, step, ctx }: { talk: Talk; step: StepState; ctx: Ctx })
           )}
         </div>
       )}
-      {actions && step.def.key === 'Talk-Bericht' && step.status !== 'implied' && (
-        <div className="col-span-full pr-1 pb-2 pl-11">
-          <ReportForm talk={talk} />
-        </div>
-      )}
     </li>
   );
 }
 
+/** Die nächsten offenen Schritte ganz oben, zum direkten Abhaken. */
+function NextSteps({ talk, ctx }: { talk: Talk; ctx: Ctx }) {
+  const { next, later, done } = splitSteps(talk);
+  if (next.length === 0 && (done.length === 0 || later.some((s) => s.status === 'unk')))
+    return null;
+  return (
+    <section aria-label="Als Nächstes" data-tour="talk-next-steps">
+      <SubHeading className="text-fg mb-1 text-[15px] leading-5">Als Nächstes</SubHeading>
+      {next.length > 0 ? (
+        <ul>
+          {next.map((s) => (
+            <StepRow key={s.def.key} talk={talk} step={s} ctx={ctx} />
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted text-[15px]">
+          {later.length > 0 ? 'Bis zum Talk ist alles erledigt.' : 'Alle Schritte sind erledigt.'}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** Schritte nach Phase gegliedert, leere Phasen fehlen. */
+function StepsByPhase({ talk, steps, ctx }: { talk: Talk; steps: StepState[]; ctx: Ctx }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {PHASES.map((name, i) => {
+        const list = steps.filter((s) => s.def.phase === i);
+        if (!list.length) return null;
+        return (
+          <div key={name}>
+            <h5 className="text-muted text-[13px] leading-[18px] font-bold">{name}</h5>
+            <ul>
+              {list.map((s) => (
+                <StepRow key={s.def.key} talk={talk} step={s} ctx={ctx} />
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function Ablauf({ talk, ctx }: { talk: Talk; ctx: Ctx }) {
+  const actions = useTalkActions();
   const p = progressOf(talk);
+  const { later, done } = splitSteps(talk);
+  const late = later.filter((s) => s.late).length;
   const na = talk.steps.filter((s) => s.status === 'na');
+  const report = talk.steps.find((s) => s.def.key === 'Talk-Bericht');
   return (
     <div className="min-w-0">
       <div data-tour="talk-striche">
@@ -310,34 +355,43 @@ function Ablauf({ talk, ctx }: { talk: Talk; ctx: Ctx }) {
         <ProgressSegments segments={p.segments} label={p.label} className="mb-2" />
         <SegmentLegend />
       </div>
-      <div className="mt-3 flex flex-col gap-4">
-        {PHASES.map((name, i) => {
-          const steps = talk.steps.filter((s) => s.def.phase === i && s.status !== 'na');
-          if (!steps.length) return null;
-          return (
-            <Fold
-              key={name}
-              // Am Handy sind erledigte Phasen zu, offene Schritte bleiben sichtbar.
-              defaultOpen={steps.some((s) => s.status !== 'done' && s.status !== 'implied')}
-              summary={
-                <>
-                  {name}
-                  <span className="font-body font-normal">
-                    · {steps.filter((s) => s.status === 'done' || s.status === 'implied').length}{' '}
-                    von {steps.length}
-                  </span>
-                </>
-              }
-            >
-              <ul>
-                {steps.map((s) => (
-                  <StepRow key={s.def.key} talk={talk} step={s} ctx={ctx} />
-                ))}
-              </ul>
-            </Fold>
-          );
-        })}
+      <div className="mt-2 flex flex-col">
+        {later.length > 0 && (
+          <Fold
+            startClosed
+            summary={
+              <>
+                Weitere Schritte
+                <span className="font-body font-normal">
+                  · {later.length}
+                  {late > 0 && <span className="text-crit">, davon {late} überfällig</span>}
+                </span>
+              </>
+            }
+          >
+            <StepsByPhase talk={talk} steps={later} ctx={ctx} />
+          </Fold>
+        )}
+        {done.length > 0 && (
+          <Fold
+            startClosed
+            summary={
+              <>
+                Erledigt<span className="font-body font-normal">· {done.length}</span>
+              </>
+            }
+          >
+            <StepsByPhase talk={talk} steps={done} ctx={ctx} />
+          </Fold>
+        )}
       </div>
+      {/* Fester Platz: Wandert der Schritt „Talk-Bericht“ in eine andere Gruppe, bleibt die Eingabe erhalten. */}
+      {actions && report && report.status !== 'na' && (
+        <div className="mt-3" data-tour="talk-bericht">
+          <SubHeading className="mb-1">Talk-Bericht</SubHeading>
+          <ReportForm talk={talk} />
+        </div>
+      )}
       {na.length > 0 && !isOff(talk) && (
         <p className="text-muted mt-3 text-xs">Entfällt: {na.map((s) => s.def.key).join(', ')}</p>
       )}
@@ -606,7 +660,7 @@ function RelatedTodos({ talk, today }: { talk: Talk; today: Date }) {
   return (
     <Fold
       className={DIVIDER}
-      defaultOpen={false}
+
       summary={
         <span className="inline-flex items-center gap-1.5">
           <ListTodo aria-hidden="true" className="size-4" />
@@ -649,7 +703,7 @@ function RelatedTodos({ talk, today }: { talk: Talk; today: Date }) {
 // --- Gesamt -------------------------------------------------------------
 
 /**
- * Inhalt des Talk-Details in einer Spalte: Hinweise, Ablauf, Eckdaten, Speaker, Abstract,
+ * Inhalt des Talk-Details in einer Spalte: Als Nächstes, Hinweise, Ablauf, Eckdaten, Speaker, Abstract,
  * Nachbereitung, verknüpfte To-dos, Notizen. Der Kopf (Titel, Schließen) kommt von TalkDetail.
  */
 export function TalkBody({ talk, ctx }: { talk: Talk; ctx: Ctx }) {
@@ -657,6 +711,7 @@ export function TalkBody({ talk, ctx }: { talk: Talk; ctx: Ctx }) {
   const sheetUrl = `https://docs.google.com/spreadsheets/d/${SHEET_IDS.lectures}/edit#gid=0&range=A${talk.row}`;
   return (
     <div className="flex flex-col gap-5">
+      <NextSteps talk={talk} ctx={ctx} />
       <FlagList talk={talk} />
       <Ablauf talk={talk} ctx={ctx} />
       <div className={DIVIDER}>
@@ -671,14 +726,14 @@ export function TalkBody({ talk, ctx }: { talk: Talk; ctx: Ctx }) {
         ))}
       </div>
       {cell(r, 'Abstract') && (
-        <Fold summary="Abstract" defaultOpen={false} className={DIVIDER}>
+        <Fold summary="Abstract" className={DIVIDER}>
           <Prose>{cell(r, 'Abstract')}</Prose>
         </Fold>
       )}
       {isHeld(talk) && <AfterTalk talk={talk} />}
       <RelatedTodos talk={talk} today={ctx.today} />
       {cell(r, 'Notizen') && (
-        <Fold summary="Notizen" defaultOpen={false} className={DIVIDER}>
+        <Fold summary="Notizen" className={DIVIDER}>
           <Prose>{cell(r, 'Notizen')}</Prose>
         </Fold>
       )}

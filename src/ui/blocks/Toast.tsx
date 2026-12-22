@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-/** Kleiner Hinweis unten, z. B. „T104 erledigt · Rückgängig“. */
+/** Kleiner Hinweis unten, z. B. „Flyer drucken“ erledigt · Rückgängig. */
 export interface ToastData {
   /** Neuer Wert = neuer Hinweis (startet die Zeit neu). */
   id: number;

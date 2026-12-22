@@ -202,7 +202,9 @@ describe('TodosView', () => {
     fireEvent.change(select, { target: { value: 'MT' } });
     await waitFor(() => expect(cell).toHaveBeenCalledTimes(1));
     expect(cell.mock.calls[0]?.[2]).toBe('MT');
-    expect(await screen.findByText('T116: Owner Meta')).toBeInTheDocument();
+    expect(
+      await screen.findByText('„Heute fälliges Beispiel-To-do“: Owner Meta'),
+    ).toBeInTheDocument();
   });
 
   it('Abhaken: Zeile wandert nach Erledigt, Hinweis mit Rückgängig schreibt den Status zurück', async () => {
@@ -210,7 +212,7 @@ describe('TodosView', () => {
     const cell = vi.spyOn(DemoAdapter.prototype, 'updateCell');
     fireEvent.click(await screen.findByRole('checkbox', { name: /Als erledigt markieren: T116/ }));
     await waitFor(() => expect(cell).toHaveBeenCalledTimes(3));
-    const toast = await screen.findByText('T116 erledigt');
+    const toast = await screen.findByText('„Heute fälliges Beispiel-To-do“ erledigt');
     expect(toast).toBeInTheDocument();
     // Bleibt sichtbar, jetzt unter „Erledigt“.
     const done = screen.getByRole('heading', { name: /Erledigt/, level: 2 });
@@ -220,7 +222,9 @@ describe('TodosView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Rückgängig' }));
     await waitFor(() => expect(cell).toHaveBeenCalledTimes(3));
     expect(cell.mock.calls[0]?.[2]).toBe('offen');
-    expect(await screen.findByText('Rückgängig: T116 wieder offen')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Rückgängig: „Heute fälliges Beispiel-To-do“ wieder offen'),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole('checkbox', { name: /Als erledigt markieren: T116/ })).toBeVisible(),
     );

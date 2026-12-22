@@ -152,11 +152,16 @@ export function TalksView({
   );
   const detailOpen = !!param;
   const detailRef = useRef<HTMLElement>(null);
+  /** Zuletzt hier angeklickter Talk: dafür springt die Seite nicht zur Zeile. */
+  const clickedKey = useRef<string | undefined>(undefined);
   const open = useCallback(
     (key: string): void => {
       // Schon offen: Detailkarte kurz hervorheben statt neu zu navigieren.
       if (key === param && isDesktop) flashElement(detailRef.current);
-      else navigate('talks', key);
+      else {
+        clickedKey.current = key;
+        navigate('talks', key);
+      }
     },
     [param, isDesktop],
   );
@@ -176,10 +181,23 @@ export function TalksView({
     return () => window.removeEventListener('keydown', onKey);
   }, [detailOpen, isDesktop, close]);
 
-  // Link mit Schlüssel: die Zeile ins Bild holen, ohne den Fokus zu stehlen.
+  // Link mit Schlüssel: die Zeile ins Bild holen, ohne den Fokus zu stehlen. Nach einem Klick bleibt die Seite stehen,
+  // außer die Detailspalte ist nicht zu sehen (z. B. unten bei den Zahlen).
   const selectedKey = selected?.key;
   useEffect(() => {
     if (!selectedKey) return;
+    const clicked = clickedKey.current === selectedKey;
+    clickedKey.current = undefined;
+    if (clicked) {
+      const box = detailRef.current?.getBoundingClientRect();
+      if (box && (box.top > window.innerHeight - 200 || box.bottom < 200)) {
+        detailRef.current?.scrollIntoView?.({
+          block: 'start',
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        });
+      }
+      return;
+    }
     document.querySelector(`[data-talk-key="${CSS.escape(selectedKey)}"]`)?.scrollIntoView?.({
       block: 'nearest',
       behavior: prefersReducedMotion() ? 'auto' : 'smooth',
@@ -360,7 +378,7 @@ export function TalksView({
                 <aside
                   ref={detailRef}
                   aria-label="Detail"
-                  className="border-line bg-surface sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-lg border p-5"
+                  className="border-line bg-surface sticky top-6 max-h-[calc(100dvh-3rem)] scroll-mt-6 overflow-y-auto rounded-lg border p-5"
                 >
                   {detailOpen ? (
                     detail

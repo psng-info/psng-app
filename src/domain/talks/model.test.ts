@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  splitSteps,
   TALK_TILES,
   actionItems,
   findLectureRow,
@@ -221,6 +222,49 @@ describe('Schritt-Status', () => {
   it('ohne Datum keine Fälligkeit', () => {
     const t = oneTalk({ ...base, Status: 'fix' });
     expect(stepOf(t, 'Raum/Zoom')).toMatchObject({ due: null, late: false, soon: false });
+  });
+});
+
+describe('splitSteps', () => {
+  const all = (t: ReturnType<typeof oneTalk>) => {
+    const g = splitSteps(t);
+    return [...g.next, ...g.later, ...g.done].map((s) => s.def.key).sort();
+  };
+  const applicable = (t: ReturnType<typeof oneTalk>) =>
+    t.steps
+      .filter((s) => s.status !== 'na')
+      .map((s) => s.def.key)
+      .sort();
+
+  it('kein Schritt geht verloren oder steht doppelt', () => {
+    const lectures: Record<string, string>[] = [
+      { Datum: '03.12.2026', Speaker: 'A', Status: 'fix', Format: 'vor Ort' },
+      { Datum: '10.11.2026', Speaker: 'A', Status: 'durchgeführt' },
+      { Datum: '01.06.2026', Speaker: 'A', Status: 'durchgeführt' },
+      { Speaker: 'A', Status: 'Idee' },
+    ];
+    for (const lecture of lectures) {
+      const t = oneTalk(lecture);
+      expect(all(t)).toEqual(applicable(t));
+    }
+  });
+
+  it('höchstens drei, die früheste Fälligkeit zuerst', () => {
+    const { next } = splitSteps(
+      oneTalk({ Datum: '03.12.2026', Speaker: 'A', Status: 'angefragt' }),
+    );
+    expect(next).toHaveLength(3);
+    const due = next.map((s) => s.def.offsetDays);
+    expect(due).toEqual([...due].sort((a, b) => a - b));
+  });
+
+  it('Aufgaben nach dem Talk erst, wenn er gehalten ist', () => {
+    const before = splitSteps(oneTalk({ Datum: '27.11.2026', Speaker: 'A', Status: 'fix' }));
+    expect(before.next.every((s) => s.def.offsetDays <= 0)).toBe(true);
+    const after = splitSteps(
+      oneTalk({ Datum: '20.11.2026', Speaker: 'A', Status: 'durchgeführt' }),
+    );
+    expect(after.next.map((s) => s.def.key)).toContain('Talk-Bericht');
   });
 });
 

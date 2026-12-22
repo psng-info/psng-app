@@ -52,6 +52,23 @@ describe('TalksView (Demo-Daten)', () => {
     expect(within(sheet).queryByText(/@/)).not.toBeInTheDocument();
   });
 
+  it('Detail: Als Nächstes mit drei Schritten, jeder weitere Schritt bleibt abhakbar und änderbar', async () => {
+    setup('03.12.2026 · Selina Marquardt');
+    const sheet = await screen.findByRole('dialog');
+    const next = await within(sheet).findByRole('region', { name: 'Als Nächstes' });
+    expect(within(next).getAllByRole('checkbox')).toHaveLength(3);
+    // Zugeklappt, aber da: jeder zutreffende Schritt genau einmal, jeweils mit Owner und Notiz.
+    const heading = within(sheet).getByText(/^Ablauf · \d+ von \d+/).textContent ?? '';
+    const [, done, total] = /(\d+) von (\d+)/.exec(heading) ?? [];
+    const edit = { name: /bearbeiten, Owner/, hidden: true };
+    expect(within(sheet).getAllByRole('button', edit)).toHaveLength(Number(total));
+    const boxes = { name: /^Als erledigt markieren:/, hidden: true };
+    expect(within(sheet).getAllByRole('checkbox', boxes)).toHaveLength(
+      Number(total) - Number(done),
+    );
+    expect(within(sheet).getByText('Bericht ausfüllen')).toBeVisible();
+  });
+
   it('Zahlen: Tabelle mit Spaltenüberschriften und Fußnote', async () => {
     setup();
     const table = await screen.findByRole('table', {

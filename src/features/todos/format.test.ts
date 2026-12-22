@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { makePerson } from '@/domain/people';
 import { parseTodos } from '@/domain/todos';
 import { TODAY, TODO_HEADER } from '@/domain/todos/test-helpers';
-import { hasNoOwner, ownerLabel, ownerPeople, ownerTitle } from './format';
+import { dueShort, hasNoOwner, ownerLabel, ownerPeople, ownerTitle } from './format';
+import { todoName } from './useTodoUndo';
 
 const HEADER = [...TODO_HEADER, 'Owner'];
 const todo = (row: Record<string, string>) =>
@@ -27,5 +28,23 @@ describe('Owner-Anzeige', () => {
     const none = todo({ ID: 'T2', Status: 'offen' });
     expect(ownerLabel(none, team)).toBe('Ohne Owner');
     expect(hasNoOwner(none)).toBe(true);
+  });
+});
+
+describe('Texte ohne Kürzel', () => {
+  it('Überfälliges in Worten', () => {
+    const due = (Deadline: string) =>
+      dueShort(todo({ ID: 'T1', Status: 'offen', Deadline }), TODAY);
+    expect(due('20.11.2026')).toEqual({ text: 'seit 6 Tagen fällig', late: true });
+    expect(due('25.11.2026')).toEqual({ text: 'seit gestern fällig', late: true });
+    expect(due('26.11.2026').text).toBe('heute');
+  });
+
+  it('Meldungen nennen den Titel, lange gekürzt, ohne Titel die ID', () => {
+    expect(todoName('T1', 'Flyer drucken')).toBe('„Flyer drucken“');
+    expect(todoName('T1', undefined)).toBe('T1');
+    const long = todoName('T1', 'x'.repeat(60));
+    expect(long).toHaveLength(42);
+    expect(long.endsWith('…“')).toBe(true);
   });
 });

@@ -27,11 +27,19 @@ export function ownerPhrase(team: readonly Person[], kuerzel: string): string {
     .join(', ');
 }
 
+/** Titel in Anführungszeichen, lange werden gekürzt. Ohne Titel die ID. */
+export function todoName(id: string, title: string | undefined): string {
+  const t = title?.trim();
+  if (!t) return id;
+  return `„${t.length > 40 ? `${t.slice(0, 39).trimEnd()}…` : t}“`;
+}
+
 /**
  * Legt die To-do-Aktionen auf den globalen Rückgängig-Stapel. Jeder Eintrag schreibt per Konfliktprüfung zurück
  * (siehe `revert*` in repos/todos.ts) und lädt danach die To-dos neu, auch wenn es einen Konflikt gab.
+ * Meldungen nennen den Titel (`titles`: ID → Titel), die ID steht nur im Detail.
  */
-export function useTodoUndo(team: readonly Person[]) {
+export function useTodoUndo(team: readonly Person[], titles: ReadonlyMap<string, string>) {
   const { push } = useUndo();
   const sheets = useSheets();
   const qc = useQueryClient();
@@ -50,36 +58,44 @@ export function useTodoUndo(team: readonly Person[]) {
         },
       });
 
+    const name = (id: string): string => todoName(id, titles.get(id));
+
     return {
       /** Nach dem Abhaken: `prev` ist der Stand davor. */
       completed: (id: string, prev: PreviousState, onUndone?: () => void): void =>
-        entry(`${id} erledigt`, `${id} wieder offen`, async () => {
+        entry(`${name(id)} erledigt`, `${name(id)} wieder offen`, async () => {
           await revertStatus(sheets, id, 'erledigt', prev, startOfDay(new Date()));
           onUndone?.();
         }),
       /** Nach „Wieder öffnen“: `before` ist der geschlossene Stand davor, `now` der neue Status. */
       reopened: (id: string, before: PreviousState, now: string): void =>
-        entry(`${id} wieder offen`, `${id} wieder erledigt`, () =>
+        entry(`${name(id)} wieder offen`, `${name(id)} wieder erledigt`, () =>
           revertStatus(sheets, id, now.trim() || 'offen', before, startOfDay(new Date())),
         ),
       ownerChanged: (id: string, now: string, before: string): void =>
         entry(
-          now.trim() ? `${id}: Owner ${ownerPhrase(team, now)}` : `${id}: Owner entfernt`,
+          now.trim()
+            ? `${name(id)}: Owner ${ownerPhrase(team, now)}`
+            : `${name(id)}: Owner entfernt`,
           before.trim()
-            ? `${id}: Owner wieder ${ownerPhrase(team, before)}`
-            : `${id}: wieder ohne Owner`,
+            ? `${name(id)}: Owner wieder ${ownerPhrase(team, before)}`
+            : `${name(id)}: wieder ohne Owner`,
           () => revertOwner(sheets, id, now, before),
         ),
       noteAdded: (id: string, change: NoteChange): void =>
-        entry(`Notiz zu ${id} gespeichert`, `Notiz zu ${id} entfernt`, () =>
+        entry(`Notiz zu ${name(id)} gespeichert`, `Notiz zu ${name(id)} entfernt`, () =>
           revertNote(sheets, id, change),
         ),
       /** Nach dem Anlegen. `onUndone` läuft, wenn die Zeile wieder geleert ist (z. B. offenes Detail schließen). */
       created: (id: string, title: string, onUndone?: () => void): void =>
-        entry(`${id} angelegt`, `${id} wieder entfernt`, async () => {
-          await clearCreatedTodo(sheets, id, title);
-          onUndone?.();
-        }),
+        entry(
+          `${todoName(id, title)} angelegt`,
+          `${todoName(id, title)} wieder entfernt`,
+          async () => {
+            await clearCreatedTodo(sheets, id, title);
+            onUndone?.();
+          },
+        ),
     };
-  }, [push, sheets, qc, team]);
+  }, [push, sheets, qc, team, titles]);
 }

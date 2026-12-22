@@ -2,20 +2,24 @@ import { formatShort } from '@/domain/dates';
 import { sameName, type Person } from '@/domain/people';
 import { tokensOf, type ConflictFn, type Todo } from '@/domain/todos';
 
-/** „31.12. · in 35 T.“, „20.11. · 6 T. drüber“, „26.11. · heute“. */
+/** „seit 6 Tagen fällig“, bei einem Tag „seit gestern fällig“. */
+const overdueText = (days: number): string =>
+  days === 1 ? 'seit gestern fällig' : `seit ${days} Tagen fällig`;
+
+/** „31.12. · in 35 T.“, „20.11. · seit 6 Tagen fällig“, „26.11. · heute“. */
 export function dueLabel(t: Todo, today: Date): string {
   if (!t.deadline || t.dd === null) return '';
-  const rel = t.dd === 0 ? 'heute' : t.dd > 0 ? `in ${t.dd} T.` : `${-t.dd} T. drüber`;
+  const rel = t.dd === 0 ? 'heute' : t.dd > 0 ? `in ${t.dd} T.` : overdueText(-t.dd);
   return `${formatShort(t.deadline, today)} · ${rel}`;
 }
 
 /**
- * Fälligkeit für die Zeilenliste: überfällig „14 T. drüber“, sonst „heute“, „morgen“ oder das Datum.
+ * Fälligkeit für die Zeilenliste: überfällig „seit 14 Tagen fällig“, sonst „heute“, „morgen“ oder das Datum.
  * `late` ist wahr nur für offene, überfällige To-dos. Leer ohne Deadline.
  */
 export function dueShort(t: Todo, today: Date): { text: string; late: boolean } {
   if (!t.deadline || t.dd === null) return { text: '', late: false };
-  if (t.late) return { text: `${-t.dd} T. drüber`, late: true };
+  if (t.late) return { text: overdueText(-t.dd), late: true };
   if (t.dd === 0) return { text: 'heute', late: false };
   if (t.dd === 1) return { text: 'morgen', late: false };
   return { text: formatShort(t.deadline, today), late: false };

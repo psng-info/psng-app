@@ -112,7 +112,8 @@ export function TodosView({
   const searchRef = useRef<HTMLInputElement>(null);
 
   const undo = useUndo();
-  const todoUndo = useTodoUndo(team);
+  const titles = useMemo(() => new Map(todos.map((t) => [t.id, t.title])), [todos]);
+  const todoUndo = useTodoUndo(team, titles);
 
   const onError = (e: Error): void => setProblem(errorText(e));
   const forgetRecent = (id: string): void =>
