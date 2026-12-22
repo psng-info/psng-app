@@ -9,6 +9,7 @@ import { useHasRole } from '@/features/access/CurrentUser';
 import { Welcome } from '@/features/access/Welcome';
 import { StartView } from '@/features/start/StartView';
 import { BpsaView } from '@/features/bpsa';
+import { useShowBpsa } from '@/features/bpsa/useShowBpsa';
 import { FeedbackBanner, FeedbackProvider } from '@/features/feedback';
 import { HelpView, IntroBanner, IntroProvider } from '@/features/help';
 import { HrView } from '@/features/hr';
@@ -46,9 +47,9 @@ export function App() {
 
 function Shell() {
   const isHr = useHasRole('hr');
-  const isBpsa = useHasRole('bpsa');
+  const isBpsa = useShowBpsa();
   const isKoordination = useHasRole('koordination');
-  // Ohne die passende Rolle gibt es #/bpsa und #/timeline nicht: wie jede unbekannte Route führen sie
+  // Ohne die passende Rolle (oder wenn BPSA ausgeblendet ist) gibt es #/bpsa und #/timeline nicht: wie jede unbekannte Route führen sie
   // zur Startseite (To-dos, Meine).
   const hashRoute = useHashRoute();
   const hidden =

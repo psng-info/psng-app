@@ -9,6 +9,7 @@ import { teamPhoto } from '@/domain/photos';
 import { longDay, mineSummary } from '@/domain/start';
 import { buildTalksModel } from '@/domain/talks/model';
 import { useCurrentUser, useHasRole, useTeam } from '@/features/access/CurrentUser';
+import { useShowBpsa } from '@/features/bpsa/useShowBpsa';
 import { firstName } from '@/features/access/welcomeLogic';
 import { useIntro } from '@/features/help/useIntro';
 import { useTodos } from '@/features/todos/useTodos';
@@ -20,7 +21,7 @@ export function StartView() {
   const user = useCurrentUser();
   const team = useTeam();
   const isHr = useHasRole('hr');
-  const isBpsa = useHasRole('bpsa');
+  const isBpsa = useShowBpsa();
   const isKoordination = useHasRole('koordination');
   const { openIntro, noticeVisible } = useIntro();
   const { data: todoData, todos, today } = useTodos();

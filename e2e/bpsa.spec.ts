@@ -51,3 +51,32 @@ test('PSNG-To-dos zeigen die Verknüpfung zurück (Rolle bpsa)', async ({ page }
   await expect(detail.getByRole('button', { name: /B01/ })).toBeVisible();
   await expect(page.locator('[data-todo-id="T52"]')).toContainText('B01');
 });
+
+test('Einstellungen: BPSA ausblenden entfernt Tab, To-dos und Verknüpfungen, auch nach Neuladen', async ({
+  page,
+}) => {
+  await page.goto('/#/todos');
+  await expect(page.locator('li[data-todo-id="B03"]')).toBeVisible();
+
+  await page.goto('/#/einstellungen');
+  const toggle = page.getByRole('switch', { name: 'BPSA anzeigen' });
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  await toggle.click();
+  await expect(page.getByRole('link', { name: 'BPSA', exact: true })).toHaveCount(0);
+
+  for (const route of ['/#/todos', '/#/todos/alle']) {
+    await page.goto(route);
+    await expect(rows(page).first()).toBeVisible();
+    await expect(page.locator('li[data-todo-id^="B"]')).toHaveCount(0);
+    await expect(rows(page).filter({ hasText: 'BPSA' })).toHaveCount(0);
+  }
+
+  // Die Adresse führt wie ohne Rolle zu den To-dos.
+  await page.goto('/#/bpsa');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'To-dos', level: 1 })).toBeVisible();
+
+  await page.goto('/#/einstellungen');
+  await toggle.click();
+  await expect(page.getByRole('link', { name: 'BPSA', exact: true }).first()).toBeVisible();
+});

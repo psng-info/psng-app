@@ -1,6 +1,6 @@
 import { Keyboard, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useMoodEnabled } from '@/app/settings';
+import { useBpsaEnabled, useMoodEnabled } from '@/app/settings';
 import { useUndo } from '@/app/undo';
 import { navigateTodos, todosHash, type TodoScope } from '@/app/router';
 import {
@@ -42,7 +42,7 @@ import { flashElement } from '@/ui/lib/flash';
 import { useIsDesktop } from '@/ui/lib/useMediaQuery';
 import { Button } from '@/ui/shadcn/button';
 import { Sheet, SheetContent } from '@/ui/shadcn/sheet';
-import { isClosedDone, ownerOptions } from './format';
+import { isClosedDone, orgOf, ownerOptions } from './format';
 import { Confetti } from './Confetti';
 import { GoalsSection } from './GoalsSection';
 import { NewTodoSheet } from './NewTodoSheet';
@@ -88,6 +88,7 @@ export function TodosView({
 }) {
   const psng = useTodos();
   const bpsa = useBpsaTodos();
+  const [bpsaOn] = useBpsaEnabled();
   const online = useOnline();
   const isDesktop = useIsDesktop();
   const team = useTeam();
@@ -215,10 +216,13 @@ export function TodosView({
   const period = useMemo(() => goalPeriod(todos, today), [todos, today]);
   const persons = useMemo(() => personOptions(todos, team, holders), [todos, team, holders]);
   const areas = useMemo(() => areaOptions(all), [all]);
-  const links = useMemo(
-    () => (psng.data ? linkTargets(all) : new Map<string, LinkTarget[]>()),
-    [psng.data, all],
-  );
+  const links = useMemo(() => {
+    if (!psng.data) return new Map<string, LinkTarget[]>();
+    const targets = linkTargets(all);
+    if (bpsaOn) return targets;
+    // BPSA ausgeblendet: auch Verweise weglassen, die im PSNG-Sheet selbst stehen.
+    return new Map([...targets].map(([id, ts]) => [id, ts.filter((l) => orgOf(l.id) !== 'bpsa')]));
+  }, [bpsaOn, psng.data, all]);
   const linkIds = useMemo(
     () => new Map([...links].map(([id, ts]) => [id, ts.map((l) => l.id)])),
     [links],

@@ -1,8 +1,9 @@
 import { Check, Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { useId } from 'react';
-import { useAiEnabled, useMoodEnabled, usePsngVideo, type PsngVideo } from '@/app/settings';
+import { useAiEnabled, useBpsaEnabled, useMoodEnabled, usePsngVideo, type PsngVideo } from '@/app/settings';
 import { PALETTES, useTheme, type Theme } from '@/app/theme';
 import { AI_ENABLED } from '@/data/config';
+import { useHasRole } from '@/features/access/CurrentUser';
 import { useFeedback } from '@/features/feedback';
 import { useIntro } from '@/features/help/useIntro';
 import { Section } from '@/ui/blocks';
@@ -222,12 +223,15 @@ function ToggleSwitch({
   );
 }
 
-/** `#/einstellungen`: Design, Mood-Meter, optionale KI-Funktionen und „Kurz erklärt“. Gilt pro Gerät. */
+/** `#/einstellungen`: Design, Mood-Meter, BPSA anzeigen (nur Rolle bpsa), optionale KI-Funktionen und „Kurz erklärt“. Gilt pro Gerät. */
 export function SettingsView() {
   const { openIntro } = useIntro();
   const { openFeedback } = useFeedback();
   const moodLabel = useId();
   const aiLabel = useId();
+  const bpsaLabel = useId();
+  const hasBpsa = useHasRole('bpsa');
+  const [bpsaOn, setBpsaOn] = useBpsaEnabled();
   const [moodOn, setMoodOn] = useMoodEnabled();
   const [aiOn, setAiOn] = useAiEnabled();
   return (
@@ -256,6 +260,15 @@ export function SettingsView() {
         >
           <ToggleSwitch on={moodOn} onToggle={() => setMoodOn(!moodOn)} labelId={moodLabel} />
         </Row>
+        {hasBpsa && (
+          <Row
+            title="BPSA anzeigen"
+            hint="Aus blendet den Tab BPSA und alle BPSA-To-dos aus. Gemeinsame Talks bleiben sichtbar."
+            labelId={bpsaLabel}
+          >
+            <ToggleSwitch on={bpsaOn} onToggle={() => setBpsaOn(!bpsaOn)} labelId={bpsaLabel} />
+          </Row>
+        )}
       </Section>
 
       {AI_ENABLED && (

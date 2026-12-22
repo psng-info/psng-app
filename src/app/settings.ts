@@ -98,6 +98,13 @@ export function useMoodEnabled(): [boolean, (on: boolean) => void] {
   return [value === 'on', setOn];
 }
 
+/** BPSA-Inhalte anzeigen (nur mit Rolle bpsa von Bedeutung)? Standard: an. */
+export function useBpsaEnabled(): [boolean, (on: boolean) => void] {
+  const [value, set] = useSetting<'on' | 'off'>('psng-bpsa', 'on', isOnOff);
+  const setOn = useCallback((on: boolean) => set(on ? 'on' : 'off'), [set]);
+  return [value === 'on', setOn];
+}
+
 /** KI-Funktionen („Mit Claude verarbeiten“) auf diesem Gerät einschalten? Standard: aus. */
 export function useAiEnabled(): [boolean, (on: boolean) => void] {
   const [value, set] = useSetting<'on' | 'off'>('psng-ai', 'off', isOnOff);
