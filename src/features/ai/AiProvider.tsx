@@ -27,13 +27,7 @@ const load = (): Queue => {
  * Hält die vorgemerkten Notizen. To-dos und Talks überleben ein Neuladen (localStorage), Notizen zu
  * Personen bleiben nur im Speicher. Beim Abmelden löscht `clearAllLocalData` den Eintrag.
  */
-export function AiProvider({
-  children,
-  enabled,
-}: {
-  children: ReactNode;
-  enabled?: boolean;
-}) {
+export function AiProvider({ children, enabled }: { children: ReactNode; enabled?: boolean }) {
   const [aiOn] = useAiEnabled();
   const active = enabled ?? (AI_ENABLED && aiOn);
   return active ? <Enabled>{children}</Enabled> : children;
@@ -89,18 +83,7 @@ function Enabled({ children }: { children: ReactNode }) {
       openInput,
       closeInput,
     }),
-    [
-      queue,
-      add,
-      edit,
-      remove,
-      addFree,
-      editFree,
-      removeFree,
-      inputOpen,
-      openInput,
-      closeInput,
-    ],
+    [queue, add, edit, remove, addFree, editFree, removeFree, inputOpen, openInput, closeInput],
   );
   return <AiContext.Provider value={api}>{children}</AiContext.Provider>;
 }

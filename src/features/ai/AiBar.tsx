@@ -73,9 +73,9 @@ export function AiBar() {
                 <button
                   type="button"
                   onClick={() => setListOpen(true)}
-                  className="hover:bg-surface-2 -ml-2 block min-h-11 w-full rounded-md px-2 text-left"
+                  className="hover:bg-surface-2 -mx-2 block min-h-11 w-[calc(100%+1rem)] rounded-md px-2 text-left"
                 >
-                  <span className="flex gap-2 font-medium">
+                  <span className="flex flex-wrap gap-x-2 font-medium">
                     {title}
                     {job === null ? (
                       <span className="text-accent font-normal underline underline-offset-2">
@@ -96,7 +96,7 @@ export function AiBar() {
             </div>
             {job === null ? (
               <Button type="button" onClick={() => start(false)}>
-                <Sparkles aria-hidden="true" />
+                <Sparkles aria-hidden="true" className="hidden sm:block" />
                 Mit Claude verarbeiten
               </Button>
             ) : (
